@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"docklet/internal/auth"
 	"docklet/internal/clientip"
 	"docklet/internal/config"
 	"docklet/internal/httpx"
@@ -19,6 +20,9 @@ type Server struct {
 	ip  *clientip.Resolver
 	ui  fs.FS
 	mux *http.ServeMux
+
+	auth      *auth.Service
+	hostLabel func() string
 }
 
 // Options are the dependencies New needs.
@@ -26,6 +30,9 @@ type Options struct {
 	Config *config.Config
 	Log    *slog.Logger
 	UI     fs.FS
+	Auth   *auth.Service
+	// HostLabel names the local machine on the sign-in screen (Docker's host name).
+	HostLabel func() string
 }
 
 // New builds the server and its routes.
@@ -36,6 +43,9 @@ func New(o Options) *Server {
 		ip:  clientip.New(o.Config.TrustedProxies),
 		ui:  o.UI,
 		mux: http.NewServeMux(),
+
+		auth:      o.Auth,
+		hostLabel: o.HostLabel,
 	}
 	s.routes()
 	return s
@@ -45,6 +55,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		httpx.JSON(w, http.StatusOK, map[string]string{"status": "ok", "version": version.Version})
 	})
+	s.authRoutes()
 	s.mux.Handle("/api/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, httpx.Errorf(http.StatusNotFound, "not_found", "No such API endpoint."))
 	}))
@@ -54,6 +65,7 @@ func (s *Server) routes() {
 // Handler returns the full middleware chain.
 func (s *Server) Handler() http.Handler {
 	var h http.Handler = s.mux
+	h = requireHeader(h)
 	h = securityHeaders(h)
 	h = logRequests(s.log)(h)
 	h = s.ip.Middleware(h)

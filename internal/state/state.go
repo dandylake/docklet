@@ -25,6 +25,14 @@ type State struct {
 	Secret   string     `json:"secret,omitempty"` // base64; used when DOCKLET_SECRET is unset
 	Admin    *Admin     `json:"admin,omitempty"`
 	Sessions []*Session `json:"sessions,omitempty"`
+	Devices  []*Device  `json:"devices,omitempty"`
+}
+
+// Device is a browser that skips the 2FA code until ExpiresAt ("Remember this device").
+type Device struct {
+	ID        string    `json:"id"` // SHA-256 of the cookie token
+	CreatedAt time.Time `json:"createdAt"`
+	ExpiresAt time.Time `json:"expiresAt"`
 }
 
 // Admin is the single admin account.
@@ -60,14 +68,13 @@ type Code struct {
 
 // Session is a signed-in browser.
 type Session struct {
-	ID              string    `json:"id"` // SHA-256 of the cookie token, never the token itself
-	CreatedAt       time.Time `json:"createdAt"`
-	LastSeen        time.Time `json:"lastSeen"`
-	IP              string    `json:"ip"`
-	UserAgent       string    `json:"userAgent"`
-	TwoFactor       bool      `json:"twoFactor"`                 // signed in with a 2FA code or recovery code
-	RememberedUntil time.Time `json:"rememberedUntil,omitzero"` // device skips 2FA until then
-	DeviceID        string    `json:"deviceId,omitempty"`       // SHA-256 of the remember-device token
+	ID        string    `json:"id"` // SHA-256 of the cookie token, never the token itself
+	CreatedAt time.Time `json:"createdAt"`
+	LastSeen  time.Time `json:"lastSeen"`
+	IP        string    `json:"ip"`
+	UserAgent string    `json:"userAgent"`
+	TwoFactor bool      `json:"twoFactor"`          // passed a 2FA check (code, recovery code or remembered device)
+	DeviceID  string    `json:"deviceId,omitempty"` // remembered device this browser holds, if any
 }
 
 // Store guards the state file.

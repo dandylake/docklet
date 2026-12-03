@@ -16,8 +16,11 @@ import (
 	"syscall"
 	"time"
 
+	"docklet/internal/activity"
+	"docklet/internal/auth"
 	"docklet/internal/config"
 	"docklet/internal/server"
+	"docklet/internal/state"
 	"docklet/internal/version"
 	"docklet/web"
 )
@@ -25,6 +28,12 @@ import (
 func main() {
 	if len(os.Args) > 1 {
 		switch os.Args[1] {
+		case "reset-2fa":
+			if err := reset2FA(); err != nil {
+				fmt.Fprintln(os.Stderr, "docklet reset-2fa:", err)
+				os.Exit(1)
+			}
+			return
 		case "agent":
 			fmt.Fprintln(os.Stderr, "docklet agent: agent mode arrives in a later release")
 			os.Exit(2)
@@ -62,7 +71,21 @@ func runPanel() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	srv := server.New(server.Options{Config: cfg, Log: log, UI: web.Dist()})
+	store, err := state.Open(cfg.StateDir)
+	if err != nil {
+		return err
+	}
+	act := activity.Open(cfg.StateDir)
+	authSvc, err := auth.New(auth.Options{Store: store, Secret: cfg.Secret, PresetEmail: cfg.Email,
+		PresetPassword: cfg.Password, Activity: act, Log: log})
+	if err != nil {
+		return err
+	}
+	if code, exp, ok := authSvc.SetupCode(); ok {
+		printSetupCode(code, exp)
+	}
+
+	srv := server.New(server.Options{Config: cfg, Log: log, UI: web.Dist(), Auth: authSvc})
 	hs := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           srv.Handler(),
@@ -84,5 +107,40 @@ func runPanel() error {
 	if err := hs.Shutdown(shutdownCtx); err != nil && !errors.Is(err, context.DeadlineExceeded) {
 		return err
 	}
+	return nil
+}
+
+// printSetupCode writes the one-time setup code to the logs. The setup screen tells
+// people to find it with: docker logs docklet 2>&1 | grep "Setup code"
+func printSetupCode(code string, expires time.Time) {
+	fmt.Fprintf(os.Stderr, "\n"+
+		"  ┌──────────────────────────────────────────────────────────┐\n"+
+		"  │  Setup code: %s                                   │\n"+
+		"  │  Open Docklet in a browser and enter this code to claim  │\n"+
+		"  │  the install. It expires at %s or when setup ends.    │\n"+
+		"  └──────────────────────────────────────────────────────────┘\n\n",
+		code, expires.Format("15:04"))
+}
+
+// reset2FA turns off two-factor sign-in, for an admin who lost both the authenticator
+// and the recovery codes. Run it on the server: docker exec docklet docklet reset-2fa
+func reset2FA() error {
+	cfg, err := config.FromEnv()
+	if err != nil {
+		return err
+	}
+	store, err := state.Open(cfg.StateDir)
+	if err != nil {
+		return err
+	}
+	changed, err := auth.Reset2FA(store, activity.Open(cfg.StateDir))
+	if err != nil {
+		return err
+	}
+	if !changed {
+		fmt.Println("Two-factor sign-in was already off.")
+		return nil
+	}
+	fmt.Println("Two-factor sign-in is off. Sign in with your password, then set it up again in Settings.")
 	return nil
 }

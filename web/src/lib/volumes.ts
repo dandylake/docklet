@@ -16,6 +16,7 @@ export interface ContainerSummary {
   Names: string[];
   State: string;
   Labels?: Record<string, string> | null;
+  Ports?: { PrivatePort: number; PublicPort?: number }[] | null;
   Mounts?: { Type: string; Name?: string; Source?: string; Destination: string; RW: boolean }[] | null;
   NetworkSettings?: { Networks?: Record<string, { IPAddress?: string; NetworkID?: string }> | null } | null;
 }

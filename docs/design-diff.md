@@ -111,3 +111,34 @@ Compared with `png/06-volumes.png` (list, inspect panel, Create volume dialog).
   - Docker silently returns the existing volume when a name is taken, so Docklet checks first and says "A volume named … already exists."
   - After Create, a toast confirms and the new volume opens in the panel.
 - **Dates.** Month names are three letters everywhere ("14 Sep"), as on the boards. The browser's en-GB format would write "Sept".
+
+## 07 · Networks
+
+Compared with `png/07-networks.png` (list, inspect panel, Create network dialog).
+
+- **Order.** Custom networks are sorted by name, then the built-ins: bridge, host, none. The board's order (proxy first) has no stated rule.
+- **Membership** comes from the container list, so the chips show stopped containers too, dimmed, as on the board.
+- **Origin line:**
+  - "Compose project · X" comes from Compose's label.
+  - "Created in Docklet" comes from the `docklet.created=true` label that Create network adds.
+  - Other custom networks show "Created <date>".
+  - "· external in N projects" counts the Compose projects of connected containers that aren't the network's own.
+- **Remove… stays focusable** when it can't be used, as on the board (`aria-disabled`). Its tooltip says "Built into Docker" or "Disconnect its containers first".
+- **Remove dialog** uses the Remove container layout (plan decision 4). It says that Compose projects that use the network as external won't start without it.
+- **Inspect panel:**
+  - IPs come from the network's inspect. Stopped containers show "stopped" instead of an IP.
+  - Options appear when the network has any, and labels are listed one per line.
+  - The note under the members gives a real example from this network ("for example http://grafana:3000", using the first running container and its lowest port). The board's sentence about the reverse proxy is dropped, since it only fits a proxy network.
+  - Built-in and internal networks get their own notes. For example, containers on the default bridge can't reach each other by name.
+- **host and none** have no Connect container… or Disconnect, because Docker refuses both.
+- **Disconnect** acts right away, as the board shows, and confirms with a toast. It isn't destructive: you can connect the container again.
+- **Connect container… (no design).** A small dialog:
+  - Container picker: containers not on the network yet, excluding ones on host or none.
+  - Optional IPv4 address, checked against the subnet.
+- **Create network:**
+  - The name starts empty, with the board's example as placeholder text.
+  - Subnet must be CIDR. Gateway must be an IPv4 address inside the subnet, and needs a subnet.
+  - "Usable from Compose projects" sets `Attachable` (plan decision 9). Every network created here gets the `docklet.created=true` label.
+  - **Added:** for macvlan and ipvlan, an optional "Parent interface" field (sets `parent`). Without it, Docker uses a dummy interface and the LAN can't reach the network, which defeats the point of those drivers.
+  - The driver cards are a radio group (arrow keys move between them).
+- **Prune unused…** is disabled ("Coming in a later milestone").

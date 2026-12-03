@@ -193,6 +193,9 @@ func (s *Server) handleVerify(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 	if se, err := s.auth.Authenticate(cookieValue(r, cookieSession), s.client(r)); err == nil {
 		s.auth.Logout(se.ID)
+		if s.hub != nil {
+			s.hub.CloseSession(se.ID)
+		}
 	}
 	s.setCookie(w, r, cookieSession, "", -1)
 	w.WriteHeader(http.StatusNoContent)

@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"context"
 	"crypto/hmac"
 	"crypto/sha1"
 	"encoding/base32"
@@ -24,6 +25,7 @@ import (
 	"docklet/internal/auth"
 	"docklet/internal/config"
 	"docklet/internal/state"
+	"docklet/internal/stream"
 )
 
 func init() { auth.UseFastHashingForTests() }
@@ -65,7 +67,11 @@ func newHarness(t *testing.T, proxies string) *harness {
 		t.Fatal(err)
 	}
 	ui := fstest.MapFS{"index.html": {Data: []byte("<!doctype html>")}}
-	srv := New(Options{Config: cfg, Log: log, UI: ui, Auth: svc})
+	hub := stream.New(stream.Options{Log: log, Router: func(string) (stream.RunFunc, error) {
+		return func(ctx context.Context, emit stream.Emit) { <-ctx.Done() }, nil
+	}})
+	t.Cleanup(hub.Close)
+	srv := New(Options{Config: cfg, Log: log, UI: ui, Auth: svc, Hub: hub})
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
 	return &harness{t: t, ts: ts, svc: svc, store: store, clock: clk, dir: dir}
@@ -545,5 +551,16 @@ func TestTamperedCookieRejected(t *testing.T) {
 	c.Value = string(flip) + c.Value[1:]
 	if r := b.do("GET", "/api/sessions", nil); r.status != 401 {
 		t.Fatalf("tampered cookie accepted: %d", r.status)
+	}
+}
+
+func TestStreamNeedsSession(t *testing.T) {
+	h := newHarness(t, "")
+	if r := h.browser().do("GET", "/api/stream", nil); r.status != 401 {
+		t.Fatalf("stream without a session: %d", r.status)
+	}
+	b := h.claim()
+	if r := b.do("POST", "/api/stream/subscriptions", map[string]any{"stream": "nope", "add": []string{"x"}}); r.status != 404 {
+		t.Fatalf("subscribe to unknown stream: %d %v", r.status, r.body)
 	}
 }

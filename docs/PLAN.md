@@ -154,6 +154,17 @@ Each step ends with tests passing and a conventional commit.
 15. `feat(web): settings security` (only if Q3 is yes).
 16. `build: Dockerfile, compose, proxy example` and a full run of the done criteria.
 
+**Status, 3 Dec 2026:** all 16 steps are committed. The done criteria were run on Docker Engine 29.4 with the `docklet:m1` image and throwaway `docklet-test-*` containers:
+- a fresh `docker compose up` printed the setup code;
+- claiming, 2FA, sign-out and 2FA sign-in worked;
+- the containers were listed; stop, start and restart worked;
+- live logs followed, and console commands returned their output and exit codes;
+- Images, Volumes and Networks listed;
+- behind Caddy over HTTPS:
+  - cookies were Secure, HttpOnly and SameSite=Strict;
+  - the client IP came from the trusted proxy, and a spoofed header from an untrusted peer was ignored;
+  - live logs streamed over SSE.
+
 After each screen I record the differences I kept in `docs/design-diff.md`, compared against a screenshot taken with the fake engine serving the boards' sample data.
 
 ## 6. Tooling and deployment

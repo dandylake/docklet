@@ -1,0 +1,27 @@
+# Docklet on one machine: the panel with its built-in local agent.
+#
+#   docker compose up -d
+#   docker logs docklet 2>&1 | grep "Setup code"
+#
+# Then open http://<this machine>:9000 and enter the setup code. Before exposing it to
+# the internet, put it behind HTTPS: see deploy/compose.https.yml.
+services:
+  docklet:
+    build: .
+    image: ${DOCKLET_IMAGE:-docklet}
+    container_name: docklet
+    restart: unless-stopped
+    ports: ["9000:9000"]
+    environment:
+      DOCKLET_ROOTS: data=/data
+      # Skip the setup screen with a preset admin (both needed, password 12+ characters):
+      # DOCKLET_EMAIL: you@example.com
+      # DOCKLET_PASSWORD: a-long-unique-passphrase
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /srv:/data
+      - /var/lib/docker/volumes:/var/lib/docker/volumes
+      - docklet_state:/state
+
+volumes:
+  docklet_state:

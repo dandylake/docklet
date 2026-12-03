@@ -13,9 +13,11 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
+	"unicode/utf8"
 
 	"docklet/internal/activity"
 	"docklet/internal/agent"
@@ -136,13 +138,43 @@ func runPanel() error {
 // printSetupCode writes the one-time setup code to the logs. The setup screen tells
 // people to find it with: docker logs docklet 2>&1 | grep "Setup code"
 func printSetupCode(code string, expires time.Time) {
-	fmt.Fprintf(os.Stderr, "\n"+
-		"  ┌──────────────────────────────────────────────────────────┐\n"+
-		"  │  Setup code: %s                                   │\n"+
-		"  │  Open Docklet in a browser and enter this code to claim  │\n"+
-		"  │  the install. It expires at %s or when setup ends.    │\n"+
-		"  └──────────────────────────────────────────────────────────┘\n\n",
-		code, expires.Format("15:04"))
+	fmt.Fprint(os.Stderr, setupBox(code, expires))
+}
+
+// setupBox draws the setup code in a box sized to its lines. The expiry names its
+// time zone, since a container's clock is often UTC while its reader's isn't.
+func setupBox(code string, expires time.Time) string {
+	lines := []string{
+		"Setup code: " + code,
+		"Open Docklet in a browser and enter this code to claim the",
+		"install. It expires at " + expires.Format("15:04 MST") + " (in " + untilText(time.Until(expires)) + ")",
+		"or when setup ends.",
+	}
+	w := 0
+	for _, l := range lines {
+		w = max(w, utf8.RuneCountInString(l))
+	}
+	var b strings.Builder
+	b.WriteString("\n  ┌" + strings.Repeat("─", w+4) + "┐\n")
+	for _, l := range lines {
+		b.WriteString("  │  " + l + strings.Repeat(" ", w-utf8.RuneCountInString(l)) + "  │\n")
+	}
+	b.WriteString("  └" + strings.Repeat("─", w+4) + "┘\n\n")
+	return b.String()
+}
+
+func untilText(d time.Duration) string {
+	m := int(d.Round(time.Minute).Minutes())
+	if m >= 60 && m%60 == 0 {
+		if m == 60 {
+			return "1 hour"
+		}
+		return fmt.Sprintf("%d hours", m/60)
+	}
+	if m == 1 {
+		return "1 minute"
+	}
+	return fmt.Sprintf("%d minutes", m)
 }
 
 // reset2FA turns off two-factor sign-in, for an admin who lost both the authenticator

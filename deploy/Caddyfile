@@ -1,0 +1,11 @@
+# Caddy in front of Docklet. With DOCKLET_DOMAIN set to a public name that points at
+# this machine, Caddy gets a Let's Encrypt certificate. Without it, Caddy serves
+# https://localhost with its own local CA (your browser will warn until you trust it).
+{$DOCKLET_DOMAIN:localhost} {
+	{$DOCKLET_TLS:tls internal}
+	encode zstd gzip
+	reverse_proxy docklet:9000 {
+		# Live logs, the event stream and console output must not be buffered.
+		flush_interval -1
+	}
+}

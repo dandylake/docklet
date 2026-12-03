@@ -1,0 +1,37 @@
+# HTTPS in front of Docklet with Caddy. From the repository root:
+#
+#   docker compose -f docker-compose.yml -f deploy/compose.https.yml up -d
+#
+# For a public domain:
+#   DOCKLET_DOMAIN=docklet.example.com DOCKLET_TLS= docker compose -f docker-compose.yml -f deploy/compose.https.yml up -d
+#
+# Docklet's port is no longer published; only Caddy is reachable. Docklet trusts the
+# client IP and protocol headers only from the proxy network below.
+services:
+  docklet:
+    ports: !reset []
+    environment:
+      DOCKLET_TRUSTED_PROXIES: 172.31.250.0/24
+    networks: [proxy]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOCKLET_DOMAIN: ${DOCKLET_DOMAIN:-localhost}
+      DOCKLET_TLS: ${DOCKLET_TLS-tls internal}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    networks: [proxy]
+    depends_on: [docklet]
+
+networks:
+  proxy:
+    ipam:
+      config:
+        - subnet: 172.31.250.0/24
+
+volumes:
+  caddy_data:

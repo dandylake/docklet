@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Docklet — Editor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0B0D}
+a{color:#E8EAED;text-decoration:none}a:hover{color:#FFFFFF}
+button{font:inherit;cursor:pointer}
+input:focus{outline:2px solid #4C82FB;outline-offset:1px}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background:#2C2F36;border-radius:999px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:#4A4F59;border-width:2px;background-clip:padding-box}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:#2C2F36 transparent}}
+</style>
+</helmet>
+<div style="height: 100vh; background: #0A0B0D; color: #E8EAED; font-family: Inter, system-ui, sans-serif; font-size: 13px; display: flex; flex-direction: column; gap: 4px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; background: #141519; padding: 0 16px; min-height: 52px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; letter-spacing: -0.02em"><svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 0h36a14 14 0 0 1 14 14v36a14 14 0 0 1-14 14H14A14 14 0 0 1 0 50V14A14 14 0 0 1 14 0z" fill="#0A0B0D"></path><rect x="1" y="1" width="62" height="62" rx="13" fill="none" stroke="#2C2F36" stroke-width="2"></rect><path d="M16 24l9 8-9 8" fill="none" stroke="#4C82FB" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"></path><rect x="30" y="38" width="18" height="4.5" rx="2.25" fill="#FFFFFF"></rect><rect x="36" y="15" width="14" height="11" rx="2.5" fill="#2EBD85"></rect></svg>Docklet</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: stretch; align-self: stretch; gap: 4px; flex: 1 1 400px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="6"><a href="{{n.href}}" style="{{n.style}}">{{n.label}}</a></sc-for>
+</nav>
+<a href="RunDialog.dc.html" style="display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 6px; background: #26282D; color: #E8EAED; font-weight: 500"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Run…</a>
+</header>
+
+<section aria-label="Editor" style="flex: 1; min-height: 0; background: #141519; display: flex; flex-direction: column">
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #26282D">
+<a href="Files.dc.html" style="display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 6px; color: #C4C8CF; font-size: 12px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>Files</a>
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8A919E; flex: 1 1 240px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{pathLabel}}</span>
+<div role="group" aria-label="Editor tools" style="display: flex; gap: 2px; background: #0A0B0D; padding: 3px; border-radius: 6px">
+<button onClick="{{toggleFind}}" style="{{findBtn}}">Find</button>
+<button onClick="{{toggleWrap}}" style="{{wrapBtn}}">Wrap</button>
+<button style="border: 0; border-radius: 4px; padding: 5px 10px; font-size: 12px; background: none; color: #8A919E">{{lang}} ▾</button>
+</div>
+<sc-if value="{{isStack}}" hint-placeholder-val="{{ true }}"><button style="height: 30px; padding: 0 12px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-size: 12px; font-weight: 500">Save &amp; redeploy</button></sc-if>
+<button onClick="{{save}}" style="{{saveStyle}}">{{saveLabel}}</button>
+</div>
+
+<div role="tablist" aria-label="Open files" style="display: flex; align-items: stretch; background: #101114; border-bottom: 1px solid #26282D; overflow-x: auto">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><div style="{{t.wrap}}"><button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#A9C3FF" stroke-width="1.8" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM14 3v5h5"></path></svg>{{t.name}}</button><span aria-label="{{t.stateLabel}}" style="{{t.dot}}">{{t.close}}</span></div></sc-for>
+</div>
+
+<sc-if value="{{conflict}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; background: rgba(245,165,36,0.10); border-bottom: 1px solid rgba(245,165,36,0.30)">
+<span style="color: #F5A524; font-weight: 700">!</span><span style="flex: 1 1 320px">compose.yaml changed on disk at 05:24 (by another session or a process on the host). Saving now would overwrite that change.</span>
+<button style="height: 28px; padding: 0 10px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-size: 12px">Compare</button>
+<button onClick="{{dismissConflict}}" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-size: 12px">Reload from disk</button>
+<button onClick="{{dismissConflict}}" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 0; background: #26282D; color: #F5A524; font-size: 12px">Overwrite</button>
+</div>
+</sc-if>
+
+<div style="flex: 1; min-height: 0; display: flex; position: relative; background: #0E0F12">
+<div style="flex: 1; min-width: 0; overflow: auto; padding: 8px 0; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 21px">
+<sc-for list="{{lines}}" as="l" hint-placeholder-count="22"><div style="{{l.row}}"><span style="{{l.mark}}"></span><span style="{{l.numStyle}}">{{l.num}}</span><span style="{{l.codeStyle}}"><sc-for list="{{l.tokens}}" as="k" hint-placeholder-count="3"><span style="{{k.s}}">{{k.t}}</span></sc-for></span></div></sc-for>
+</div>
+<div aria-hidden="true" style="width: 72px; flex: none; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; border-left: 1px solid #1E2025; opacity: 0.7">
+<sc-for list="{{mini}}" as="m" hint-placeholder-count="22"><span style="{{m}}"></span></sc-for>
+</div>
+<sc-if value="{{finding}}" hint-placeholder-val="{{ false }}">
+<div role="search" style="position: absolute; top: 8px; right: 90px; display: flex; align-items: center; gap: 6px; padding: 6px; background: #1B1D22; border: 1px solid #2C2F36; border-radius: 8px; box-shadow: 0 10px 28px rgba(0,0,0,0.5)">
+<input value="8096" aria-label="Find" style="width: 160px; height: 28px; background: #0A0B0D; border: 1px solid #4C82FB; border-radius: 4px; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 0 8px">
+<span style="font-size: 12px; color: #C4C8CF; padding: 0 4px">1 of 2</span>
+<button aria-label="Previous match" style="width: 26px; height: 26px; border: 0; border-radius: 4px; background: none; color: #C4C8CF">↑</button><button aria-label="Next match" style="width: 26px; height: 26px; border: 0; border-radius: 4px; background: none; color: #C4C8CF">↓</button>
+<button style="height: 26px; padding: 0 8px; border: 0; border-radius: 4px; background: #26282D; color: #C4C8CF; font-size: 12px">Replace</button>
+<button onClick="{{toggleFind}}" aria-label="Close find" style="width: 26px; height: 26px; border: 0; border-radius: 4px; background: none; color: #8A919E">×</button>
+</div>
+</sc-if>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 7px 14px; border-top: 1px solid #26282D; font-size: 11px; color: #8A919E; font-family: 'JetBrains Mono', monospace">
+<span>Ln 7, Col 18</span><span>Spaces: 2</span><span>UTF-8</span><span>LF</span><span>{{lang}}</span><span>{{fileMeta}}</span>
+<button onClick="{{toggleConflict}}" style="margin-left: auto; background: none; border: 0; color: #8A919E; font-family: Inter, sans-serif; font-size: 11px; padding: 0">{{conflictToggle}}</button>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'compose.yaml', find: true, wrap: false, saved: false, conflict: false }; }
+  renderVals() {
+    const G = '#2EBD85', A = '#F5A524', B = '#4C82FB', MUTED = '#8A919E';
+    const st = this.state;
+    const nav = [['Dashboard', 'Main.dc.html'], ['Containers', 'Containers.dc.html'], ['Images', 'Images.dc.html'], ['Volumes', 'Volumes.dc.html'], ['Networks', 'Networks.dc.html'], ['Files', 'Files.dc.html']].map(([label, href]) => ({ label, href,
+      style: 'display: flex; align-items: center; padding: 0 10px; font-weight: 500; border-bottom: 2px solid ' + (label === 'Files' ? B + '; color: #E8EAED' : 'transparent; color: ' + MUTED) }));
+    const files = {
+      'compose.yaml': { path: 'homelab-01 · stacks / media / compose.yaml', lang: 'YAML', meta: '1.3 KB · 0644 · 1000:1000', stack: true, dirty: !st.saved, changed: [7, 8], text: [
+        '# media stack, deployed from Docklet', 'services:', '  jellyfin:', '    image: jellyfin/jellyfin:10.10', '    container_name: jellyfin', '    restart: unless-stopped', '    mem_limit: 2g', '    cpus: "2.0"', '    ports:', '      - "8096:8096"', '    volumes:', '      - jellyfin_config:/config', '      - /srv/media:/media:ro', '', '  jellyseerr:', '    image: fallenbagel/jellyseerr:2.1', '    restart: unless-stopped', '    ports:', '      - "5055:5055"', '    environment:', '      - TZ=America/Toronto', '    depends_on: [jellyfin]', '', 'volumes:', '  jellyfin_config:'] },
+      'nginx.conf': { path: 'homelab-01 · files / www / site-v2 / nginx.conf', lang: 'Nginx', meta: '2.9 KB · 0644 · root:root', stack: false, dirty: false, changed: [], text: [
+        'server {', '    listen 80;', '    server_name site.example.com;', '    root /usr/share/nginx/html;', '', '    # cache static assets for a week', '    location ~* \\.(css|js|png|svg)$ {', '        expires 7d;', '        add_header Cache-Control "public";', '    }', '', '    location / {', '        try_files $uri $uri/ /index.html;', '    }', '}'] },
+      'index.html': { path: 'homelab-01 · files / www / site-v2 / index.html', lang: 'HTML', meta: '18.4 KB · 0644 · 1000:1000', stack: false, dirty: false, changed: [], text: [
+        '<!doctype html>', '<html lang="en">', '<head>', '  <meta charset="utf-8">', '  <title>Site v2</title>', '  <link rel="stylesheet" href="/css/main.css">', '</head>', '<body>', '  <header class="top">', '    <img src="/logo.png" alt="Logo" width="120">', '  </header>', '  <main id="app"></main>', '  <script src="/js/app.js"><\/script>', '</body>', '</html>'] }
+    };
+    const f = files[st.tab];
+    const dirty = f.dirty;
+    const tabs = Object.keys(files).map((name) => { const on = name === st.tab, d = files[name].dirty;
+      return { name, on: on ? 'true' : 'false', pick: () => this.setState({ tab: name }), close: d ? '' : '×', stateLabel: d ? 'Unsaved changes' : 'Close',
+        wrap: 'display: flex; align-items: center; gap: 4px; padding-right: 10px; border-right: 1px solid #1E2025; ' + (on ? 'background: #0E0F12; box-shadow: inset 0 2px 0 ' + B : ''),
+        style: 'display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 6px 0 14px; border: 0; background: none; font-size: 12px; font-family: \'JetBrains Mono\', monospace; color: ' + (on ? '#E8EAED' : MUTED),
+        dot: d ? 'width: 8px; height: 8px; margin: 0 4px; border-radius: 50%; background: #E8EAED' : 'width: 16px; text-align: center; color: ' + MUTED + '; font-size: 14px' }; });
+    const C = { key: '#A9C3FF', str: '#8FD3A8', num: '#F2C46D', com: '#6B7280', tag: '#F08D9A', attr: '#A9C3FF', plain: '#D5D8DE', dir: '#C9A7F5' };
+    const re = /(#.*$)|("[^"]*"|'[^']*')|(<\/?[\w!-]+|\/?>)|([\w.-]+)(?=\s*[:=])|(\b\d[\d.:]*[a-z]?\b)/g;
+    const tokenize = (line) => {
+      const out = []; let last = 0, m;
+      const lead = f.lang === 'Nginx' ? line.match(/^(\s*)([a-z_]+)/) : null;
+      if (lead && !line.trim().startsWith('#') && !line.trim().startsWith('}')) { out.push({ t: lead[1], s: '' }, { t: lead[2], s: 'color: ' + C.dir }); last = lead[0].length; }
+      re.lastIndex = last;
+      while ((m = re.exec(line))) {
+        if (m.index > last) out.push({ t: line.slice(last, m.index), s: 'color: ' + C.plain });
+        const col = m[1] && f.lang !== 'HTML' ? C.com : m[2] ? C.str : m[3] ? C.tag : m[4] ? (f.lang === 'HTML' ? C.attr : C.key) : m[5] ? C.num : C.plain;
+        out.push({ t: m[0], s: 'color: ' + col + (m[1] && f.lang !== 'HTML' ? '; font-style: italic' : '') });
+        last = m.index + m[0].length;
+      }
+      if (last < line.length) out.push({ t: line.slice(last), s: 'color: ' + C.plain });
+      if (!out.length) out.push({ t: ' ', s: '' });
+      return out;
+    };
+    const cur = 7;
+    const lines = f.text.map((text, i) => { const n = i + 1, changed = f.changed.includes(n), here = n === cur && st.tab === 'compose.yaml';
+      const hit = st.find && st.tab === 'compose.yaml' && text.includes('8096');
+      return { num: n, tokens: tokenize(text),
+        row: 'display: flex; align-items: stretch; ' + (here ? 'background: #16181D' : hit ? 'background: rgba(245,165,36,0.10)' : ''),
+        mark: 'width: 3px; flex: none; margin-right: 6px; background: ' + (changed ? G : 'transparent'),
+        numStyle: 'width: 36px; flex: none; text-align: right; padding-right: 18px; user-select: none; color: ' + (here ? '#C4C8CF' : '#4A4F59'),
+        codeStyle: 'flex: 1; padding-right: 24px; ' + (st.wrap ? 'white-space: pre-wrap; overflow-wrap: anywhere' : 'white-space: pre') }; });
+    const mini = f.text.map((t, i) => { const w = Math.min(100, t.length * 2.2); return 'display: block; height: 2px; border-radius: 1px; width: ' + w + '%; margin-left: ' + Math.min(30, (t.length - t.trimStart().length) * 2.2) + '%; background: ' + (f.changed.includes(i + 1) ? G : '#3A3E46'); });
+    const chip = (on) => 'border: 0; border-radius: 4px; padding: 5px 10px; font-size: 12px; ' + (on ? 'background: #26282D; color: #E8EAED' : 'background: none; color: ' + MUTED);
+    return { nav, tabs, lines, mini, pathLabel: f.path, lang: f.lang, fileMeta: f.meta, isStack: f.stack,
+      finding: st.find, toggleFind: () => this.setState({ find: !st.find }), findBtn: chip(st.find),
+      toggleWrap: () => this.setState({ wrap: !st.wrap }), wrapBtn: chip(st.wrap),
+      saveLabel: dirty ? 'Save  ⌘S' : 'Saved', save: () => this.setState({ saved: true }),
+      saveStyle: 'height: 30px; padding: 0 12px; border-radius: 6px; border: 0; font-size: 12px; font-weight: 600; ' + (dirty ? 'background: #4C82FB; color: #FFFFFF' : 'background: #1E2025; color: ' + MUTED),
+      conflict: st.conflict, dismissConflict: () => this.setState({ conflict: false }),
+      toggleConflict: () => this.setState({ conflict: !st.conflict }), conflictToggle: st.conflict ? 'Hide conflict state' : 'Preview: file changed on disk' };
+  }
+}
+</script>
+</body>
+</html>

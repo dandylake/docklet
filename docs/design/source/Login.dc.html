@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Docklet — Sign in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0B0D}
+a{color:#4C82FB;text-decoration:none}a:hover{color:#7FA6FF}
+button{font:inherit;cursor:pointer}
+input:focus{outline:2px solid #4C82FB;outline-offset:1px}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;margin:0;width:16px;height:16px;flex:none;box-sizing:border-box;border:1.5px solid #4A4F59;border-radius:4px;background:#0A0B0D;display:inline-grid;place-content:center;cursor:pointer;vertical-align:middle;transition:background .12s,border-color .12s}
+input[type=checkbox]:hover{border-color:#8A919E}
+input[type=checkbox]::before{content:"";width:4px;height:8px;border:solid #FFFFFF;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg) scale(0);transition:transform .12s}
+input[type=checkbox]:checked{background:#4C82FB;border-color:#4C82FB}
+input[type=checkbox]:checked::before{transform:translateY(-1px) rotate(45deg) scale(1)}
+input[type=checkbox]:focus{outline:none}input[type=checkbox]:focus-visible{outline:2px solid #4C82FB;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; background: #0A0B0D; color: #E8EAED; font-family: Inter, system-ui, sans-serif; font-size: 13px; display: flex; flex-direction: column; align-items: center; padding: 96px 16px 48px; gap: 28px">
+
+<div style="display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: -0.02em"><svg width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 0h36a14 14 0 0 1 14 14v36a14 14 0 0 1-14 14H14A14 14 0 0 1 0 50V14A14 14 0 0 1 14 0z" fill="#0A0B0D"></path><rect x="1" y="1" width="62" height="62" rx="13" fill="none" stroke="#2C2F36" stroke-width="2"></rect><path d="M16 24l9 8-9 8" fill="none" stroke="#4C82FB" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"></path><rect x="30" y="38" width="18" height="4.5" rx="2.25" fill="#FFFFFF"></rect><rect x="36" y="15" width="14" height="11" rx="2.5" fill="#2EBD85"></rect></svg>Docklet</div>
+
+<div style="width: 100%; max-width: 380px; background: #141519; border: 1px solid #26282D; border-radius: 10px; padding: 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+
+<sc-if value="{{isPassword}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em">Sign in</h1><span style="color: #8A919E">homelab-01 · docklet.example.com</span></div>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #8A919E">Username</span><input value="admin" aria-label="Username" autocomplete="username" style="height: 40px; background: #0A0B0D; border: 1px solid #2C2F36; border-radius: 6px; color: #E8EAED; font: inherit; padding: 0 12px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #8A919E">Password</span><input type="password" value="correct-horse-battery" aria-label="Password" autocomplete="current-password" style="{{pwStyle}}"></label>
+<sc-if value="{{showError}}" hint-placeholder-val="{{ false }}"><div role="alert" style="display: flex; gap: 8px; padding: 10px 12px; border-radius: 6px; background: rgba(240,97,109,0.10); color: #F0616D; font-size: 12px; line-height: 1.45"><span style="font-weight: 700">!</span><span>Wrong username or password. 3 more attempts before sign-in from this IP is paused for 15 minutes.</span></div></sc-if>
+<button onClick="{{signIn}}" style="height: 40px; border-radius: 6px; border: 0; background: #4C82FB; color: #FFFFFF; font-weight: 600">Sign in</button>
+<button onClick="{{toggleError}}" style="align-self: center; background: none; border: 0; color: #8A919E; font-size: 12px; padding: 0">{{errorToggleLabel}}</button>
+</sc-if>
+
+<sc-if value="{{isCode}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em">Two-factor code</h1><span style="color: #8A919E; line-height: 1.5">Enter the 6-digit code from your authenticator app.</span></div>
+<div style="display: flex; gap: 8px"><sc-for list="{{digits}}" as="d" hint-placeholder-count="6"><input value="{{d.v}}" aria-label="{{d.label}}" inputmode="numeric" maxlength="1" style="width: 100%; min-width: 0; height: 52px; background: #0A0B0D; border: 1px solid #2C2F36; border-radius: 6px; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 22px; text-align: center"></sc-for></div>
+<label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #C4C8CF"><input type="checkbox" checked style="accent-color: #4C82FB">Remember this device for 30 days</label>
+<a href="Main.dc.html" style="height: 40px; border-radius: 6px; background: #4C82FB; color: #FFFFFF; font-weight: 600; display: flex; align-items: center; justify-content: center">Verify</a>
+<div style="display: flex; justify-content: space-between; font-size: 12px"><button onClick="{{back}}" style="background: none; border: 0; color: #8A919E; padding: 0">← Back</button><button onClick="{{useRecovery}}" style="background: none; border: 0; color: #4C82FB; padding: 0">Use a recovery code</button></div>
+</sc-if>
+
+<sc-if value="{{isRecovery}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em">Use a recovery code</h1><span style="color: #8A919E; line-height: 1.5">Each recovery code works once. After signing in, set up 2FA again or generate new codes in Settings.</span></div>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #8A919E">Recovery code</span><input placeholder="XXXX-XXXX" aria-label="Recovery code" style="height: 44px; background: #0A0B0D; border: 1px solid #2C2F36; border-radius: 6px; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 18px; letter-spacing: 0.15em; text-align: center"></label>
+<a href="Main.dc.html" style="height: 40px; border-radius: 6px; background: #4C82FB; color: #FFFFFF; font-weight: 600; display: flex; align-items: center; justify-content: center">Sign in</a>
+<button onClick="{{toCode}}" style="align-self: flex-start; background: none; border: 0; color: #8A919E; font-size: 12px; padding: 0">← Back to code</button>
+</sc-if>
+</div>
+
+<p style="margin: 0; max-width: 380px; text-align: center; font-size: 12px; color: #8A919E; line-height: 1.5">Lost both your authenticator and recovery codes? Run <span style="font-family: 'JetBrains Mono', monospace; color: #C4C8CF">docker exec docklet docklet reset-2fa</span> on the server.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { view: 'password', err: false }; }
+  renderVals() {
+    const v = this.state.view, err = this.state.err;
+    const digits = ['4', '8', '2', '', '', ''].map((d, i) => ({ v: d, label: 'Digit ' + (i + 1) }));
+    return { isPassword: v === 'password', isCode: v === 'code', isRecovery: v === 'recovery', digits,
+      showError: err, errorToggleLabel: err ? 'Hide error state' : 'Show wrong-password state',
+      pwStyle: 'height: 40px; background: #0A0B0D; border: 1px solid ' + (err ? '#F0616D' : '#2C2F36') + '; border-radius: 6px; color: #E8EAED; font: inherit; padding: 0 12px',
+      signIn: () => this.setState({ view: 'code', err: false }), toggleError: () => this.setState({ err: !err }),
+      back: () => this.setState({ view: 'password' }), useRecovery: () => this.setState({ view: 'recovery' }), toCode: () => this.setState({ view: 'code' }) };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Docklet — Containers</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0B0D}
+a{color:#E8EAED;text-decoration:none}a:hover{color:#FFFFFF}
+button{font:inherit;cursor:pointer}
+.tr:hover{background:#1B1D22}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background:#2C2F36;border-radius:999px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:#4A4F59;border-width:2px;background-clip:padding-box}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:#2C2F36 transparent}}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;margin:0;width:16px;height:16px;flex:none;box-sizing:border-box;border:1.5px solid #4A4F59;border-radius:4px;background:#0A0B0D;display:inline-grid;place-content:center;cursor:pointer;vertical-align:middle;transition:background .12s,border-color .12s}
+input[type=checkbox]:hover{border-color:#8A919E}
+input[type=checkbox]::before{content:"";width:4px;height:8px;border:solid #FFFFFF;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg) scale(0);transition:transform .12s}
+input[type=checkbox]:checked{background:#4C82FB;border-color:#4C82FB}
+input[type=checkbox]:checked::before{transform:translateY(-1px) rotate(45deg) scale(1)}
+input[type=checkbox]:focus{outline:none}input[type=checkbox]:focus-visible{outline:2px solid #4C82FB;outline-offset:2px}
+</style>
+</helmet>
+<div style="height: 100vh; background: #0A0B0D; color: #E8EAED; font-family: Inter, system-ui, sans-serif; font-size: 13px; display: flex; flex-direction: column; gap: 4px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; background: #141519; padding: 0 16px; min-height: 52px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; letter-spacing: -0.02em"><svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 0h36a14 14 0 0 1 14 14v36a14 14 0 0 1-14 14H14A14 14 0 0 1 0 50V14A14 14 0 0 1 14 0z" fill="#0A0B0D"></path><rect x="1" y="1" width="62" height="62" rx="13" fill="none" stroke="#2C2F36" stroke-width="2"></rect><path d="M16 24l9 8-9 8" fill="none" stroke="#4C82FB" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"></path><rect x="30" y="38" width="18" height="4.5" rx="2.25" fill="#FFFFFF"></rect><rect x="36" y="15" width="14" height="11" rx="2.5" fill="#2EBD85"></rect></svg>Docklet</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: stretch; align-self: stretch; gap: 4px; flex: 1 1 400px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="6"><a href="{{n.href}}" style="{{n.style}}">{{n.label}}</a></sc-for>
+</nav>
+<label style="display: flex; align-items: center; gap: 8px; background: #0A0B0D; border-radius: 6px; padding: 0 10px; height: 32px; flex: 0 1 320px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A919E" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input aria-label="Search everything" placeholder="Search containers, images, volumes, files" style="background: none; border: 0; outline: none; color: #E8EAED; font: inherit; width: 100%"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E; border: 1px solid #2C2F36; border-radius: 4px; padding: 1px 5px">/</span></label>
+<a href="RunDialog.dc.html" style="display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 6px; background: #26282D; color: #E8EAED; font-weight: 500"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Run…</a>
+<a href="Settings.dc.html" aria-label="Settings" style="width: 32px; height: 32px; border-radius: 6px; display: grid; place-items: center; background: #26282D; color: #E8EAED"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></a>
+</header>
+
+<section aria-label="Containers" style="background: #141519; min-width: 0; flex: 1; min-height: 0; overflow: auto">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 14px 16px; border-bottom: 1px solid #26282D">
+<div style="display: flex; flex-direction: column; gap: 2px; margin-right: 8px">
+<h1 style="margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em">Containers</h1>
+<span style="font-size: 12px; color: #8A919E">homelab-01 · 14 containers in 4 projects</span>
+</div>
+<div role="group" aria-label="Filter by state" style="display: flex; gap: 2px; background: #0A0B0D; padding: 3px; border-radius: 6px"><sc-for list="{{filters}}" as="f" hint-placeholder-count="4"><button onClick="{{f.pick}}" style="{{f.style}}">{{f.label}} <span style="{{f.countStyle}}">{{f.count}}</span></button></sc-for></div>
+<label style="display: flex; align-items: center; gap: 8px; background: #0A0B0D; border-radius: 6px; padding: 0 10px; height: 32px; flex: 1 1 220px; max-width: 320px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A919E" stroke-width="2" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"></path></svg><input aria-label="Filter containers" placeholder="Filter by name, image or port" style="background: none; border: 0; outline: none; color: #E8EAED; font: inherit; width: 100%"></label>
+<div style="display: flex; align-items: center; gap: 8px; margin-left: auto">
+<span style="font-size: 12px; color: #8A919E">Group</span>
+<div role="group" aria-label="Grouping" style="display: flex; gap: 2px; background: #0A0B0D; padding: 3px; border-radius: 6px"><sc-for list="{{groupModes}}" as="g" hint-placeholder-count="2"><button onClick="{{g.pick}}" style="{{g.style}}">{{g.label}}</button></sc-for></div>
+</div>
+</div>
+
+<sc-if value="{{hasSelection}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; background: #1B1D22; border-bottom: 1px solid #26282D">
+<span style="font-weight: 500; margin-right: 8px">{{selectedLabel}}</span>
+<button style="height: 28px; padding: 0 10px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-size: 12px">Start</button>
+<button style="height: 28px; padding: 0 10px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-size: 12px">Stop</button>
+<button style="height: 28px; padding: 0 10px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-size: 12px">Restart</button>
+<button style="height: 28px; padding: 0 10px; border-radius: 6px; border: 0; background: #26282D; color: #F0616D; font-size: 12px">Remove…</button>
+<button onClick="{{clearSel}}" style="margin-left: auto; height: 28px; padding: 0 10px; border-radius: 6px; border: 0; background: none; color: #8A919E; font-size: 12px">Clear selection</button>
+</div>
+</sc-if>
+
+<div>
+<table style="width: 100%; border-collapse: collapse; min-width: 1080px; font-size: 12px">
+<thead style="position: sticky; top: 0; z-index: 1; background: #141519; box-shadow: 0 1px 0 #26282D"><tr style="color: #8A919E; font-size: 11px; text-align: left">
+<th style="width: 36px; padding: 8px 0 8px 16px; font-weight: 400"><input type="checkbox" aria-label="Select all" onChange="{{toggleAll}}" checked="{{allChecked}}" style="accent-color: #4C82FB"></th>
+<th style="padding: 8px; font-weight: 400">Name</th><th style="padding: 8px; font-weight: 400">State</th><th style="padding: 8px; font-weight: 400; text-align: right">CPU</th><th style="padding: 8px; font-weight: 400; text-align: right">Memory</th><th style="padding: 8px; font-weight: 400">Ports</th><th style="padding: 8px; font-weight: 400">Uptime</th><th style="padding: 8px; font-weight: 400; text-align: right">Restarts</th><th style="padding: 8px 16px; font-weight: 400; text-align: right">Actions</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
+<sc-if value="{{r.isGroup}}" hint-placeholder-val="{{ false }}">
+<tr style="background: #101114; border-top: 1px solid #26282D; height: 36px">
+<td style="padding: 0 0 0 16px"><button onClick="{{r.toggle}}" aria-label="{{r.toggleLabel}}" style="width: 22px; height: 22px; border: 0; background: none; color: #8A919E; display: grid; place-items: center; padding: 0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="{{r.chev}}"></path></svg></button></td>
+<td colspan="7" style="padding: 0 8px"><span style="font-weight: 600">{{r.name}}</span><span style="color: #8A919E; margin-left: 10px">{{r.summary}}</span><span style="{{r.flagStyle}}">{{r.flag}}</span></td>
+<td style="padding: 0 16px; text-align: right; white-space: nowrap"><button style="height: 24px; padding: 0 8px; border-radius: 4px; border: 0; background: none; color: #8A919E; font-size: 12px">Restart all</button><button style="height: 24px; padding: 0 8px; border-radius: 4px; border: 0; background: none; color: #8A919E; font-size: 12px">Stop all</button></td>
+</tr>
+</sc-if>
+<sc-if value="{{r.isRow}}" hint-placeholder-val="{{ true }}">
+<tr class="tr" style="{{r.rowStyle}}">
+<td style="padding: 0 0 0 16px"><input type="checkbox" aria-label="{{r.selLabel}}" checked="{{r.checked}}" onChange="{{r.select}}" style="accent-color: #4C82FB"></td>
+<td style="padding: 0 8px; white-space: nowrap"><a href="ContainerDetail.dc.html" style="font-weight: 500">{{r.name}}</a><div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E">{{r.image}}</div></td>
+<td style="padding: 0 8px; white-space: nowrap"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="{{r.dot}}"></span><span style="{{r.stateStyle}}">{{r.state}}</span></span></td>
+<td style="padding: 0 8px; text-align: right; font-family: 'JetBrains Mono', monospace">{{r.cpu}}</td>
+<td style="{{r.memStyle}}">{{r.mem}}</td>
+<td style="padding: 0 8px; font-family: 'JetBrains Mono', monospace; white-space: nowrap"><sc-for list="{{r.ports}}" as="p" hint-placeholder-count="1"><a href="#" style="color: #4C82FB; margin-right: 8px">{{p}}</a></sc-for><span style="color: #8A919E">{{r.noPorts}}</span></td>
+<td style="padding: 0 8px; font-family: 'JetBrains Mono', monospace; color: #C4C8CF; white-space: nowrap">{{r.uptime}}</td>
+<td style="{{r.restartStyle}}">{{r.restarts}}</td>
+<td style="padding: 0 16px; text-align: right; white-space: nowrap">
+<a href="ContainerDetail.dc.html" style="display: inline-flex; align-items: center; height: 26px; padding: 0 10px; margin-left: 4px; border-radius: 4px; border: 1px solid #2C2F36; color: #C4C8CF; font-size: 12px">Logs</a>
+<button style="height: 28px; padding: 0 10px; margin-left: 4px; border-radius: 4px; border: 1px solid #2C2F36; background: none; color: #C4C8CF; font-size: 12px">Files</button>
+<button style="height: 28px; padding: 0 10px; margin-left: 4px; border-radius: 4px; border: 1px solid #2C2F36; background: none; color: #C4C8CF; font-size: 12px; min-width: 54px">{{r.toggleAction}}</button>
+<button aria-label="More actions" style="height: 28px; width: 28px; margin-left: 4px; border-radius: 4px; border: 1px solid #2C2F36; background: none; color: #C4C8CF; vertical-align: middle"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+</td>
+</tr>
+</sc-if>
+</sc-for>
+</tbody>
+</table>
+</div>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 12px 16px; border-top: 1px solid #26282D; font-size: 12px; color: #8A919E">
+<span>{{footer}}</span>
+<span>CPU is a share of the whole machine · stats refresh every 2 s while this page is open</span>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { filter: 'All', group: 'Project', sel: {}, collapsed: {} }; }
+  renderVals() {
+    const G = '#2EBD85', R = '#F0616D', A = '#F5A524', B = '#4C82FB', MUTED = '#8A919E';
+    const seg = (on) => 'border: 0; border-radius: 4px; padding: 5px 10px; font-size: 12px; ' + (on ? 'background: #26282D; color: #E8EAED' : 'background: none; color: ' + MUTED);
+    const nav = [['Dashboard', 'Main.dc.html'], ['Containers', 'Containers.dc.html'], ['Images', 'Images.dc.html'], ['Volumes', 'Volumes.dc.html'], ['Networks', 'Networks.dc.html'], ['Files', 'Files.dc.html']].map(([label, href], i) => ({ label, href,
+      style: 'display: flex; align-items: center; padding: 0 10px; font-weight: 500; border-bottom: 2px solid ' + (i === 1 ? B + '; color: #E8EAED' : 'transparent; color: ' + MUTED) }));
+    // [project, name, image, kind, cpu, memMB, limitMB, ports, uptime, restarts, note]
+    const all = [
+      ['cloud', 'nextcloud', 'nextcloud:29-apache', 'unhealthy', 1.5, 1230, 1536, ['8080'], '3h 12m', 0],
+      ['cloud', 'postgres', 'postgres:16', 'running', 0.3, 412, 0, ['5432'], '12d', 0],
+      ['cloud', 'redis', 'redis:7-alpine', 'running', 0.1, 9, 64, [], '12d', 0],
+      ['media', 'worker', 'acme/worker:2.3', 'restarting', 0, 0, 0, [], '—', 4],
+      ['media', 'imgproxy', 'darthsim/imgproxy:v3', 'oom', 0, 0, 512, ['8081'], '—', 1],
+      ['monitoring', 'grafana', 'grafana/grafana:11.2', 'running', 0.1, 96, 512, ['3000'], '13m', 1],
+      ['monitoring', 'prometheus', 'prom/prometheus:v2.54', 'running', 0.1, 210, 0, ['9090'], '12d', 0],
+      ['monitoring', 'uptime-kuma', 'louislam/uptime-kuma:1', 'running', 0.1, 88, 0, ['3001'], '12d', 0],
+      ['edge', 'traefik', 'traefik:v3.1', 'running', 0.1, 41, 0, ['80', '443'], '12d', 0],
+      ['edge', 'nginx-proxy', 'nginx:1.27-alpine', 'running', 0.1, 18, 0, ['8443'], '12d', 0],
+      ['', 'homeassistant', 'ghcr.io/home-assistant/home-assistant:2024.11', 'running', 0.6, 340, 0, ['8123'], '6d', 0],
+      ['', 'pihole', 'pihole/pihole:2024.07', 'running', 0.1, 64, 0, ['53', '8053'], '12d', 0],
+      ['', 'mosquitto', 'eclipse-mosquitto:2', 'running', 0.1, 6, 0, ['1883'], '12d', 0],
+      ['', 'backup-job', 'restic/restic:0.17', 'exited', 0, 0, 0, [], '—', 0]
+    ];
+    const kinds = {
+      running: ['Running', G, '#C4C8CF'], unhealthy: ['Unhealthy', A, A], restarting: ['Crash loop', R, R],
+      oom: ['OOM killed', R, R], exited: ['Exited (0)', MUTED, MUTED]
+    };
+    const isAttn = (k) => k === 'unhealthy' || k === 'restarting' || k === 'oom';
+    const f = this.state.filter;
+    const pass = (k) => f === 'All' || (f === 'Running' && (k === 'running' || k === 'unhealthy')) || (f === 'Attention' && isAttn(k)) || (f === 'Stopped' && k === 'exited');
+    const counts = { All: 14, Running: 11, Attention: 3, Stopped: 1 };
+    const filters = ['All', 'Running', 'Attention', 'Stopped'].map((label) => ({ label: label === 'Attention' ? 'Needs attention' : label, count: counts[label],
+      countStyle: "font-family: 'JetBrains Mono', monospace; margin-left: 4px; color: " + (label === 'Attention' ? A : MUTED),
+      style: seg(f === label), pick: () => this.setState({ filter: label }) }));
+    const groupModes = ['Project', 'None'].map((label) => ({ label, style: seg(this.state.group === label), pick: () => this.setState({ group: label }) }));
+    const sel = this.state.sel;
+    const fmt = (mb) => mb >= 1024 ? (mb / 1024).toFixed(1) + ' GB' : mb + ' MB';
+    const toRow = (c) => {
+      const [proj, name, image, kind, cpu, mem, lim, ports, uptime, restarts] = c;
+      const [state, dotC, textC] = kinds[kind];
+      const up = kind === 'running' || kind === 'unhealthy';
+      const near = lim && mem / lim >= 0.8;
+      return { isRow: true, isGroup: false, name, image, state, ports, noPorts: ports.length ? '' : '—', uptime, restarts,
+        dot: 'width: 7px; height: 7px; border-radius: 50%; background: ' + dotC,
+        stateStyle: 'color: ' + textC + (textC === '#C4C8CF' ? '' : '; font-weight: 500'),
+        cpu: up ? cpu.toFixed(1) + '%' : '—',
+        mem: up ? fmt(mem) + (lim ? ' / ' + fmt(lim) : '') : (lim ? 'limit ' + fmt(lim) : '—'),
+        memStyle: "padding: 0 8px; text-align: right; white-space: nowrap; font-family: 'JetBrains Mono', monospace; color: " + (near ? A : '#E8EAED'),
+        restartStyle: "padding: 0 8px; text-align: right; font-family: 'JetBrains Mono', monospace; color: " + (restarts > 2 ? R : '#C4C8CF'),
+        toggleAction: up || kind === 'restarting' ? 'Stop' : 'Start',
+        checked: !!sel[name], selLabel: 'Select ' + name,
+        select: () => this.setState({ sel: { ...sel, [name]: !sel[name] } }),
+        rowStyle: 'height: 44px; border-top: 1px solid #1E2025' + (sel[name] ? '; background: rgba(76,130,251,0.08)' : '') };
+    };
+    const visible = all.filter((c) => pass(c[3]));
+    let rows = [];
+    if (this.state.group === 'Project') {
+      const order = ['cloud', 'media', 'monitoring', 'edge', ''];
+      order.forEach((p) => {
+        const items = visible.filter((c) => c[0] === p);
+        if (!items.length) return;
+        const total = all.filter((c) => c[0] === p);
+        const run = total.filter((c) => c[3] === 'running' || c[3] === 'unhealthy').length;
+        const bad = total.filter((c) => isAttn(c[3])).length;
+        const open = !this.state.collapsed[p];
+        rows.push({ isGroup: true, isRow: false, name: p || 'Standalone', summary: (p ? 'Compose project · ' : 'No project · ') + run + ' of ' + total.length + ' running',
+          flag: bad ? bad + ' need attention' : '', flagStyle: 'margin-left: 10px; color: ' + A,
+          chev: open ? 'm6 9 6 6 6-6' : 'm9 6 6 6-6 6', toggleLabel: (open ? 'Collapse ' : 'Expand ') + (p || 'standalone'),
+          toggle: () => this.setState({ collapsed: { ...this.state.collapsed, [p]: open } }) });
+        if (open) rows = rows.concat(items.map(toRow));
+      });
+    } else {
+      rows = visible.map(toRow);
+    }
+    const n = Object.values(sel).filter(Boolean).length;
+    const allChecked = visible.length > 0 && visible.every((c) => sel[c[1]]);
+    return { nav, filters, groupModes, rows, hasSelection: n > 0, selectedLabel: n + ' selected', allChecked,
+      clearSel: () => this.setState({ sel: {} }),
+      toggleAll: () => { const s = {}; if (!allChecked) visible.forEach((c) => { s[c[1]] = true; }); this.setState({ sel: s }); },
+      footer: 'Showing ' + visible.length + ' of 14 containers' };
+  }
+}
+</script>
+</body>
+</html>

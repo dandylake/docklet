@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Docklet — Files</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0B0D}
+a{color:#E8EAED;text-decoration:none}a:hover{color:#FFFFFF}
+button{font:inherit;cursor:pointer}
+input:focus{outline:2px solid #4C82FB;outline-offset:1px}
+.tr:hover{background:#1B1D22}
+.loc:hover{background:#1A1C20;color:#E8EAED}
+.mi:hover{background:#26282D}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background:#2C2F36;border-radius:999px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:#4A4F59;border-width:2px;background-clip:padding-box}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:#2C2F36 transparent}}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;margin:0;width:16px;height:16px;flex:none;box-sizing:border-box;border:1.5px solid #4A4F59;border-radius:4px;background:#0A0B0D;display:inline-grid;place-content:center;cursor:pointer;vertical-align:middle;transition:background .12s,border-color .12s}
+input[type=checkbox]:hover{border-color:#8A919E}
+input[type=checkbox]::before{content:"";width:4px;height:8px;border:solid #FFFFFF;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg) scale(0);transition:transform .12s}
+input[type=checkbox]:checked{background:#4C82FB;border-color:#4C82FB}
+input[type=checkbox]:checked::before{transform:translateY(-1px) rotate(45deg) scale(1)}
+input[type=checkbox]:focus{outline:none}input[type=checkbox]:focus-visible{outline:2px solid #4C82FB;outline-offset:2px}
+</style>
+</helmet>
+<div style="height: 100vh; background: #0A0B0D; color: #E8EAED; font-family: Inter, system-ui, sans-serif; font-size: 13px; display: flex; flex-direction: column; gap: 4px; position: relative">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; background: #141519; padding: 0 16px; min-height: 52px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; letter-spacing: -0.02em"><svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 0h36a14 14 0 0 1 14 14v36a14 14 0 0 1-14 14H14A14 14 0 0 1 0 50V14A14 14 0 0 1 14 0z" fill="#0A0B0D"></path><rect x="1" y="1" width="62" height="62" rx="13" fill="none" stroke="#2C2F36" stroke-width="2"></rect><path d="M16 24l9 8-9 8" fill="none" stroke="#4C82FB" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"></path><rect x="30" y="38" width="18" height="4.5" rx="2.25" fill="#FFFFFF"></rect><rect x="36" y="15" width="14" height="11" rx="2.5" fill="#2EBD85"></rect></svg>Docklet</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: stretch; align-self: stretch; gap: 4px; flex: 1 1 400px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="6"><a href="{{n.href}}" style="{{n.style}}">{{n.label}}</a></sc-for>
+</nav>
+<label style="display: flex; align-items: center; gap: 8px; background: #0A0B0D; border-radius: 6px; padding: 0 10px; height: 32px; flex: 0 1 320px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A919E" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input aria-label="Search everything" placeholder="Search containers, images, volumes, files" style="background: none; border: 0; outline: none; color: #E8EAED; font: inherit; width: 100%"></label>
+<a href="RunDialog.dc.html" style="display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 6px; background: #26282D; color: #E8EAED; font-weight: 500"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Run…</a>
+<a href="Settings.dc.html" aria-label="Settings" style="width: 32px; height: 32px; border-radius: 6px; display: grid; place-items: center; background: #26282D; color: #E8EAED"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></a>
+</header>
+
+<div style="flex: 1; min-height: 0; display: flex; flex-wrap: wrap; gap: 4px">
+
+<nav aria-label="Locations" style="flex: 1 1 240px; max-width: 100%; background: #141519; padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; overflow: auto; box-sizing: border-box; max-height: 100%">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 0 8px 10px"><span style="font-weight: 600">homelab-01</span><span style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: #8A919E"><span style="width: 6px; height: 6px; border-radius: 50%; background: #2EBD85"></span>Local</span></div>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<span style="padding: 10px 8px 4px; font-size: 11px; color: #8A919E; letter-spacing: 0.04em">{{g.title}}</span>
+<sc-for list="{{g.items}}" as="i" hint-placeholder-count="3"><a href="#" class="loc" style="{{i.style}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{i.iconStyle}}"><path d="{{i.icon}}"></path></svg><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{i.name}}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E">{{i.meta}}</span></a></sc-for>
+</sc-for>
+<div style="margin-top: 12px; padding: 10px 8px 0; border-top: 1px solid #26282D; display: flex; align-items: center; justify-content: space-between; color: #8A919E"><span style="font-weight: 600; color: #C4C8CF">nas-01</span><span style="font-size: 11px">Remote · 6 locations ›</span></div>
+</nav>
+
+<section aria-label="Files" style="flex: 999 1 640px; min-width: 0; background: #141519; display: flex; flex-direction: column; min-height: 0; max-height: 100%">
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid #1E2025">
+<div style="display: flex; gap: 2px"><button aria-label="Back" style="width: 30px; height: 30px; border-radius: 6px; border: 0; background: none; color: #C4C8CF"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></button><button aria-label="Forward" style="width: 30px; height: 30px; border-radius: 6px; border: 0; background: none; color: #5B616B"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button><button aria-label="Up one folder" style="width: 30px; height: 30px; border-radius: 6px; border: 0; background: none; color: #C4C8CF"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></button></div>
+<nav aria-label="Path" style="display: flex; align-items: center; gap: 2px; flex: 1 1 320px; min-width: 0; height: 32px; padding: 0 8px; border-radius: 6px; background: #0A0B0D; font-family: 'JetBrains Mono', monospace; font-size: 12px; overflow: hidden">
+<sc-for list="{{crumbs}}" as="c" hint-placeholder-count="4"><a href="#" style="{{c.style}}">{{c.name}}</a><span style="color: #5B616B">{{c.sep}}</span></sc-for>
+</nav>
+<label style="display: flex; align-items: center; gap: 8px; background: #0A0B0D; border-radius: 6px; padding: 0 10px; height: 32px; flex: 0 1 220px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8A919E" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input aria-label="Filter this folder" placeholder="Filter this folder" style="background: none; border: 0; outline: none; color: #E8EAED; font: inherit; font-size: 12px; width: 100%"></label>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 14px; border-bottom: 1px solid #26282D; min-height: 34px">
+<sc-if value="{{noSel}}" hint-placeholder-val="{{ true }}">
+<button style="height: 30px; padding: 0 10px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-size: 12px; font-weight: 500">New file</button>
+<button style="height: 30px; padding: 0 10px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-size: 12px; font-weight: 500">New folder</button>
+<button onClick="{{startUpload}}" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-size: 12px; font-weight: 500">Upload</button>
+<button style="height: 30px; padding: 0 10px; border-radius: 6px; border: 0; background: #26282D; color: #5B616B; font-size: 12px; font-weight: 500" disabled>Paste</button>
+</sc-if>
+<sc-if value="{{hasSel}}" hint-placeholder-val="{{ false }}">
+<span style="font-weight: 500; margin-right: 6px">{{selLabel}}</span>
+<sc-for list="{{selActions}}" as="a" hint-placeholder-count="7"><button onClick="{{a.go}}" style="{{a.style}}">{{a.label}}</button></sc-for>
+<button onClick="{{clearSel}}" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 0; background: none; color: #8A919E; font-size: 12px">Clear</button>
+</sc-if>
+<span style="margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 12px; color: #8A919E">Hidden files<button role="switch" aria-checked="{{hiddenOn}}" aria-label="Show hidden files" onClick="{{toggleHidden}}" style="{{hiddenTrack}}"><span style="width: 14px; height: 14px; border-radius: 50%; background: #FFFFFF"></span></button></span>
+</div>
+
+<div style="flex: 1; min-height: 0; overflow: auto; position: relative">
+<table style="width: 100%; border-collapse: collapse; min-width: 760px; font-size: 12px">
+<thead style="position: sticky; top: 0; z-index: 1; background: #141519; box-shadow: 0 1px 0 #26282D"><tr style="color: #8A919E; font-size: 11px; text-align: left"><th style="width: 34px; padding: 8px 0 8px 14px; font-weight: 400"><input type="checkbox" aria-label="Select all" onChange="{{selectAll}}" checked="{{allSel}}" style="accent-color: #4C82FB"></th><th style="padding: 8px; font-weight: 400">Name ↑</th><th style="padding: 8px; font-weight: 400; text-align: right">Size</th><th style="padding: 8px; font-weight: 400">Modified</th><th style="padding: 8px; font-weight: 400">Permissions</th><th style="padding: 8px; font-weight: 400">Owner</th><th style="width: 44px"><span style="position: absolute; left: -9999px">Actions</span></th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="10">
+<tr class="tr" style="{{r.rowStyle}}">
+<td style="padding: 0 0 0 14px"><input type="checkbox" aria-label="{{r.selLabel}}" checked="{{r.sel}}" onChange="{{r.toggle}}" style="accent-color: #4C82FB"></td>
+<td style="padding: 0 8px"><a href="{{r.href}}" style="display: flex; align-items: center; gap: 10px; min-width: 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="{{r.fill}}" stroke="{{r.stroke}}" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="{{r.icon}}"></path></svg><span style="{{r.nameStyle}}">{{r.name}}</span><sc-if value="{{r.hasBadge}}" hint-placeholder-val="{{ false }}"><span style="padding: 1px 6px; border-radius: 4px; background: #1E2025; color: #8A919E; font-size: 10px">{{r.badge}}</span></sc-if></a></td>
+<td style="padding: 0 8px; text-align: right; font-family: 'JetBrains Mono', monospace; color: #C4C8CF">{{r.size}}</td>
+<td style="padding: 0 8px; color: #C4C8CF; white-space: nowrap">{{r.mod}}</td>
+<td style="padding: 0 8px; font-family: 'JetBrains Mono', monospace; color: #8A919E">{{r.perm}}</td>
+<td style="padding: 0 8px; font-family: 'JetBrains Mono', monospace; color: #8A919E">{{r.owner}}</td>
+<td style="padding: 0 10px 0 0; text-align: right; position: relative"><button onClick="{{r.openMenu}}" aria-label="{{r.menuLabel}}" style="width: 28px; height: 28px; border-radius: 4px; border: 0; background: none; color: #C4C8CF"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+<sc-if value="{{r.menuOpen}}" hint-placeholder-val="{{ false }}">
+<div role="menu" style="position: absolute; right: 10px; top: 34px; z-index: 5; width: 220px; padding: 6px; border-radius: 8px; background: #1B1D22; border: 1px solid #2C2F36; box-shadow: 0 12px 32px rgba(0,0,0,0.5); text-align: left; display: flex; flex-direction: column">
+<sc-for list="{{menu}}" as="m" hint-placeholder-count="10"><sc-if value="{{m.sep}}" hint-placeholder-val="{{ false }}"><span style="height: 1px; margin: 4px 6px; background: #2C2F36"></span></sc-if><sc-if value="{{m.item}}" hint-placeholder-val="{{ true }}"><button role="menuitem" class="mi" onClick="{{m.go}}" style="{{m.style}}"><span>{{m.label}}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E">{{m.key}}</span></button></sc-if></sc-for>
+</div>
+</sc-if>
+</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 9px 14px; border-top: 1px solid #26282D; font-size: 12px; color: #8A919E"><span>{{status}}</span><span>Drop files anywhere to upload · 84 GB free on /data</span></div>
+</section>
+</div>
+
+<sc-if value="{{uploading}}" hint-placeholder-val="{{ false }}">
+<div role="status" aria-label="Uploads" style="position: absolute; right: 16px; bottom: 16px; width: 340px; background: #1B1D22; border: 1px solid #2C2F36; border-radius: 10px; box-shadow: 0 16px 40px rgba(0,0,0,0.5); display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid #2C2F36"><span style="font-weight: 600; flex: 1">Uploading 3 files · 61%</span><button onClick="{{stopUpload}}" style="background: none; border: 0; color: #8A919E; font-size: 12px; padding: 0">Cancel all</button></div>
+<sc-for list="{{uploads}}" as="u" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 5px; padding: 10px 14px"><span style="display: flex; justify-content: space-between; gap: 8px; font-size: 12px"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{u.name}}</span><span style="{{u.stateStyle}}">{{u.state}}</span></span><span style="height: 4px; border-radius: 2px; background: #2C2F36; overflow: hidden; display: flex"><span style="{{u.bar}}"></span></span><span style="font-size: 11px; color: #8A919E">{{u.detail}}</span></div></sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{extracting}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(5,6,7,0.72); display: flex; align-items: flex-start; justify-content: center; padding: 120px 16px; z-index: 10">
+<div role="dialog" aria-label="Extract archive" style="width: 100%; max-width: 480px; background: #141519; border: 1px solid #26282D; border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 style="margin: 0; font-size: 16px; font-weight: 600">Extract site-v2.zip</h2><span style="font-size: 12px; color: #8A919E">128 files · 24.3 MB unpacked · zip</span></div>
+<div role="radiogroup" aria-label="Where" style="display: flex; flex-direction: column; gap: 8px"><sc-for list="{{whereOpts}}" as="w" hint-placeholder-count="2"><button role="radio" aria-checked="{{w.on}}" onClick="{{w.pick}}" style="{{w.style}}"><span style="{{w.dot}}"></span><span style="display: flex; flex-direction: column; gap: 2px; text-align: left"><span style="font-weight: 500">{{w.label}}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E">{{w.path}}</span></span></button></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><span style="font-size: 12px; color: #8A919E">If a file already exists</span><div role="group" aria-label="Existing files" style="display: flex; gap: 2px; background: #0A0B0D; padding: 3px; border-radius: 6px"><sc-for list="{{conflictOpts}}" as="c" hint-placeholder-count="3"><button onClick="{{c.pick}}" style="{{c.style}}">{{c.label}}</button></sc-for></div></div>
+<span style="font-size: 11px; color: #8A919E">Entries with absolute paths or ../ are skipped for safety.</span>
+<div style="display: flex; justify-content: flex-end; gap: 8px"><button onClick="{{closeExtract}}" style="height: 32px; padding: 0 14px; border-radius: 6px; border: 0; background: none; color: #C4C8CF">Cancel</button><button onClick="{{closeExtract}}" style="height: 32px; padding: 0 16px; border-radius: 6px; border: 0; background: #4C82FB; color: #FFFFFF; font-weight: 600">Extract</button></div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: { 'site-v2.zip': true }, hidden: false, menu: '', uploading: true, extracting: false, where: 'new', onConflict: 'Ask' }; }
+  renderVals() {
+    const G = '#2EBD85', R = '#F0616D', A = '#F5A524', B = '#4C82FB', MUTED = '#8A919E';
+    const st = this.state;
+    const seg = (on) => 'border: 0; border-radius: 4px; padding: 5px 10px; font-size: 12px; ' + (on ? 'background: #26282D; color: #E8EAED' : 'background: none; color: ' + MUTED);
+    const nav = [['Dashboard', 'Main.dc.html'], ['Containers', 'Containers.dc.html'], ['Images', 'Images.dc.html'], ['Volumes', 'Volumes.dc.html'], ['Networks', 'Networks.dc.html'], ['Files', 'Files.dc.html']].map(([label, href]) => ({ label, href,
+      style: 'display: flex; align-items: center; padding: 0 10px; font-weight: 500; border-bottom: 2px solid ' + (label === 'Files' ? B + '; color: #E8EAED' : 'transparent; color: ' + MUTED) }));
+    const I = { folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', db: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zm0 0v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6', box: 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8', file: 'M6 3h8l5 5v13H6zM14 3v5h5', zip: 'M6 3h8l5 5v13H6zM14 3v5h5M10 6h2M10 9h2M10 12h2M10 15h2v3h-2z', img: 'M5 4h14v16H5zM8 15l3-3 3 3 2-2 3 3M9 9h.01', code: 'M6 3h8l5 5v13H6zM14 3v5h5M10 13l-2 2 2 2M14 13l2 2-2 2', lock: 'M6 3h8l5 5v13H6zM14 3v5h5M10 15h5v4h-5zM11 15v-2a1.5 1.5 0 0 1 3 0v2' };
+    const loc = (name, icon, meta, on) => ({ name, icon, meta, iconStyle: 'flex: none; color: ' + (on ? B : MUTED),
+      style: 'display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 6px; font-size: 12px; ' + (on ? 'background: #1E2025; color: #E8EAED; font-weight: 500' : 'color: #C4C8CF') });
+    const groups = [
+      { title: 'FOLDERS', items: [loc('files', I.folder, '/data', true), loc('stacks', I.folder, '/srv/stacks', false)] },
+      { title: 'VOLUMES', items: [loc('nextcloud_data', I.db, '2.4G', false), loc('pg_data', I.db, '1.9G', false), loc('grafana_data', I.db, '210M', false), loc('old_cache', I.db, 'unused', false)] },
+      { title: 'CONTAINERS', items: [loc('nextcloud', I.box, '', false), loc('postgres', I.box, '', false), loc('grafana', I.box, '', false), loc('traefik', I.box, '', false)] }
+    ];
+    const parts = ['files', 'www', 'site-v2'];
+    const crumbs = parts.map((name, i) => ({ name, sep: i < parts.length - 1 ? '/' : '', style: 'padding: 3px 5px; border-radius: 4px; white-space: nowrap; color: ' + (i === parts.length - 1 ? '#E8EAED' : MUTED) }));
+    const F = (name, kind, size, mod, perm, owner, extra) => ({ name, kind, size, mod, perm, owner, ...(extra || {}) });
+    const all = [
+      F('.git', 'folder', '—', '2 hours ago', 'drwxr-xr-x', '1000', { hidden: true }),
+      F('assets', 'folder', '—', 'Yesterday 21:40', 'drwxr-xr-x', '1000'),
+      F('css', 'folder', '—', 'Yesterday 21:40', 'drwxr-xr-x', '1000'),
+      F('js', 'folder', '—', 'Yesterday 21:40', 'drwxr-xr-x', '1000'),
+      F('.env', 'lock', '412 B', '28 Nov', '-rw-------', '1000', { hidden: true }),
+      F('compose.yaml', 'code', '1.2 KB', 'Today 05:22', '-rw-r--r--', '1000', { href: 'FileEditor.dc.html' }),
+      F('index.html', 'code', '18.4 KB', 'Yesterday 21:40', '-rw-r--r--', '1000', { href: 'FileEditor.dc.html' }),
+      F('logo.png', 'img', '48.2 KB', '12 Nov', '-rw-r--r--', '1000'),
+      F('nginx.conf', 'code', '2.9 KB', '3 days ago', '-rw-r--r--', 'root', { href: 'FileEditor.dc.html' }),
+      F('README.md', 'file', '3.1 KB', '12 Nov', '-rw-r--r--', '1000', { href: 'FileEditor.dc.html' }),
+      F('site-v2.zip', 'zip', '14.2 MB', 'Yesterday 21:12', '-rw-r--r--', '1000', { badge: 'zip' }),
+      F('backup-2026-11-30.tar.gz', 'zip', '211 MB', '30 Nov', '-rw-r--r--', 'root', { badge: 'tar.gz' })
+    ];
+    const look = { folder: [I.folder, '#4C82FB', 'rgba(76,130,251,0.18)'], zip: [I.zip, A, 'none'], img: [I.img, G, 'none'], code: [I.code, '#A9C3FF', 'none'], file: [I.file, '#C4C8CF', 'none'], lock: [I.lock, A, 'none'] };
+    const visible = all.filter((f) => st.hidden || !f.hidden);
+    const sel = st.sel;
+    const rows = visible.map((f) => {
+      const [icon, stroke, fill] = look[f.kind];
+      const on = !!sel[f.name];
+      return { ...f, icon, stroke, fill, sel: on, selLabel: 'Select ' + f.name, href: f.href || '#',
+        hasBadge: !!f.badge, badge: f.badge || '', menuOpen: st.menu === f.name, menuLabel: 'Actions for ' + f.name,
+        nameStyle: 'overflow: hidden; text-overflow: ellipsis; white-space: nowrap; ' + (f.kind === 'folder' ? 'font-weight: 500' : '') + (f.hidden ? '; color: ' + MUTED : ''),
+        rowStyle: 'height: 38px; border-top: 1px solid #1E2025' + (on ? '; background: rgba(76,130,251,0.10)' : ''),
+        toggle: () => this.setState({ sel: { ...sel, [f.name]: !on }, menu: '' }),
+        openMenu: () => this.setState({ menu: st.menu === f.name ? '' : f.name }) };
+    });
+    const selected = visible.filter((f) => sel[f.name]);
+    const n = selected.length;
+    const isArchive = n === 1 && selected[0].kind === 'zip';
+    const act = (label, go, danger) => ({ label, go: go || (() => {}), style: 'height: 30px; padding: 0 10px; border-radius: 6px; border: 0; background: #26282D; font-size: 12px; font-weight: 500; color: ' + (danger ? R : '#E8EAED') });
+    const openExtract = () => this.setState({ extracting: true, menu: '' });
+    const selActions = [act('Download'), ...(isArchive ? [act('Extract…', openExtract)] : [act('Compress…')]), act('Copy'), act('Cut'), act('Move to…'), ...(n === 1 ? [act('Rename')] : []), act('Permissions…'), act('Delete…', null, true)];
+    const mi = (label, key, go, danger) => ({ item: true, sep: false, label, key: key || '', go: go || (() => this.setState({ menu: '' })), style: 'display: flex; justify-content: space-between; align-items: center; height: 30px; padding: 0 10px; border: 0; border-radius: 4px; background: none; font-size: 12px; color: ' + (danger ? R : '#E8EAED') });
+    const sep = { item: false, sep: true };
+    const menu = [mi('Open', '↵'), mi('Edit', 'E'), mi('Download', ''), sep, mi('Rename', 'F2'), mi('Copy', '⌘C'), mi('Cut', '⌘X'), mi('Move to…', ''), sep, mi('Extract…', '', openExtract), mi('Compress…', ''), mi('Permissions…', ''), sep, mi('Delete…', '⌫', null, true)];
+    const totalSel = n === 1 ? selected[0].size : n + ' items';
+    const up = (name, pct, state, detail, c) => ({ name, state, detail, stateStyle: 'flex: none; font-family: \'JetBrains Mono\', monospace; color: ' + c, bar: 'width: ' + pct + '%; background: ' + c });
+    const uploads = [up('photos-2026.zip', 64, '64%', 'Chunk 3 of 5 · 312 of 486 MB · resumable', B), up('favicon.ico', 100, 'Done', '15 KB', G), up('hero.mp4', 0, 'Waiting', '92 MB · asks before overwriting hero.mp4', MUTED)];
+    const where = st.where;
+    const whereOpts = [['new', 'Into a new folder', '/data/www/site-v2/site-v2/'], ['here', 'Into this folder', '/data/www/site-v2/']].map(([k, label, path]) => ({ label, path, on: where === k ? 'true' : 'false', pick: () => this.setState({ where: k }),
+      style: 'display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 6px; border: 1px solid ' + (where === k ? B : '#2C2F36') + '; background: ' + (where === k ? 'rgba(76,130,251,0.08)' : 'none') + '; color: #E8EAED',
+      dot: 'flex: none; width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box; border: ' + (where === k ? '4px solid ' + B : '2px solid #4A4F59') }));
+    const conflictOpts = ['Ask', 'Skip', 'Overwrite'].map((label) => ({ label, style: seg(st.onConflict === label), pick: () => this.setState({ onConflict: label }) }));
+    return { nav, groups, crumbs, rows, menu, noSel: n === 0, hasSel: n > 0, selLabel: n + ' selected', selActions,
+      clearSel: () => this.setState({ sel: {} }), allSel: visible.length > 0 && n === visible.length,
+      selectAll: () => { const s = {}; if (n !== visible.length) visible.forEach((f) => { s[f.name] = true; }); this.setState({ sel: s }); },
+      hiddenOn: st.hidden ? 'true' : 'false', toggleHidden: () => this.setState({ hidden: !st.hidden }),
+      hiddenTrack: 'width: 30px; height: 18px; border-radius: 999px; border: 0; padding: 2px; display: flex; background: ' + (st.hidden ? B : '#2C2F36') + '; justify-content: ' + (st.hidden ? 'flex-end' : 'flex-start'),
+      status: visible.length + ' items' + (n ? ' · ' + n + ' selected (' + totalSel + ')' : '') + ' · /data/www/site-v2',
+      uploading: st.uploading, uploads, startUpload: () => this.setState({ uploading: true }), stopUpload: () => this.setState({ uploading: false }),
+      extracting: st.extracting, whereOpts, conflictOpts, closeExtract: () => this.setState({ extracting: false }) };
+  }
+}
+</script>
+</body>
+</html>

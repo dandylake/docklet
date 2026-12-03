@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Docklet — States</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0B0D}
+a{color:#4C82FB;text-decoration:none}
+button{font:inherit;cursor:pointer}
+input:focus{outline:2px solid #4C82FB;outline-offset:1px}
+.row:hover{background:#1A1C20}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;margin:0;width:16px;height:16px;flex:none;box-sizing:border-box;border:1.5px solid #4A4F59;border-radius:4px;background:#0A0B0D;display:inline-grid;place-content:center;cursor:pointer;vertical-align:middle;transition:background .12s,border-color .12s}
+input[type=checkbox]:hover{border-color:#8A919E}
+input[type=checkbox]::before{content:"";width:4px;height:8px;border:solid #FFFFFF;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg) scale(0);transition:transform .12s}
+input[type=checkbox]:checked{background:#4C82FB;border-color:#4C82FB}
+input[type=checkbox]:checked::before{transform:translateY(-1px) rotate(45deg) scale(1)}
+input[type=checkbox]:focus{outline:none}input[type=checkbox]:focus-visible{outline:2px solid #4C82FB;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 1440px; box-sizing: border-box; padding: 48px; background: #0A0B0D; color: #E8EAED; font-family: Inter, system-ui, sans-serif; font-size: 13px; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E; letter-spacing: 0.06em">DOCKLET · STATES</span><h1 style="margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.02em">Problems, empty screens and notifications</h1><p style="margin: 0; color: #8A919E; max-width: 760px; line-height: 1.5">What people see when something is missing, broken or done. Every problem says what happened, why if Docklet knows, and the next thing to try.</p></div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 40px; align-items: start">
+
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E; letter-spacing: 0.06em">ANY PAGE · DOCKER UNREACHABLE</span>
+<div style="background: #141519; border-radius: 10px; border: 1px solid #1E2025; overflow: hidden; display: flex; flex-direction: column; padding: 36px 32px; align-items: center; text-align: center; gap: 14px">
+<span style="width: 48px; height: 48px; border-radius: 12px; background: rgba(240,97,109,0.12); display: grid; place-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F0616D" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5zM4 4l16 16"></path></svg></span>
+<h2 style="margin: 0; font-size: 18px; font-weight: 600">Can't reach Docker on homelab-01</h2>
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #F0616D">permission denied: /var/run/docker.sock</span>
+<div style="width: 100%; max-width: 460px; text-align: left; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 8px; background: #0F1013">
+<span style="font-weight: 500">Things to check</span>
+<span style="font-size: 12px; color: #C4C8CF; line-height: 1.5">1. The socket is mounted into Docklet: <span style="font-family: 'JetBrains Mono', monospace">-v /var/run/docker.sock:/var/run/docker.sock</span></span>
+<span style="font-size: 12px; color: #C4C8CF; line-height: 1.5">2. Docker is running on the host: <span style="font-family: 'JetBrains Mono', monospace">systemctl status docker</span></span>
+<span style="font-size: 12px; color: #C4C8CF; line-height: 1.5">3. With rootless Docker, mount <span style="font-family: 'JetBrains Mono', monospace">$XDG_RUNTIME_DIR/docker.sock</span> instead.</span>
+</div>
+<div style="display: flex; gap: 8px; align-items: center"><button style="height: 32px; padding: 0 12px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-weight: 500">Retry now</button><span style="font-size: 12px; color: #8A919E">Retrying automatically in 8 s</span></div>
+<span style="font-size: 12px; color: #8A919E">Host folders in Files still work without Docker.</span>
+</div></div>
+
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E; letter-spacing: 0.06em">ANY PAGE · REMOTE HOST OFFLINE</span>
+<div style="background: #141519; border-radius: 10px; border: 1px solid #1E2025; overflow: hidden; display: flex; flex-direction: column">
+<div role="status" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; background: rgba(245,165,36,0.10); border-bottom: 1px solid rgba(245,165,36,0.3)"><span style="width: 8px; height: 8px; border-radius: 50%; background: #F5A524"></span><span style="flex: 1 1 260px"><b>pi-garage is offline.</b> Last seen 3 days ago. Showing its last known state; actions are paused.</span><a href="SettingsHosts.dc.html" style="font-size: 12px">Troubleshoot</a></div>
+<div style="padding: 6px 0; opacity: 0.55">
+<sc-for list="{{staleRows}}" as="r" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #1E2025; font-size: 12px"><span style="width: 7px; height: 7px; border-radius: 50%; background: #4A4F59"></span><span style="flex: 1; font-weight: 500">{{r.n}}</span><span style="color: #8A919E">{{r.s}}</span><button style="height: 26px; padding: 0 10px; border-radius: 4px; border: 1px solid #2C2F36; background: none; color: #5B616B; font-size: 12px" aria-disabled="true">Restart</button></div></sc-for>
+</div>
+<span style="padding: 10px 16px 14px; font-size: 12px; color: #8A919E">The agent reconnects on its own. If it doesn't, check that the machine is on and the agent container is running.</span>
+</div></div>
+
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E; letter-spacing: 0.06em">FILES · CONTAINER CAN'T BE BROWSED</span>
+<div style="background: #141519; border-radius: 10px; border: 1px solid #1E2025; overflow: hidden; display: flex; flex-direction: column; padding: 28px; gap: 12px">
+<span style="display: flex; align-items: center; gap: 10px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F5A524" stroke-width="1.8" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"></path></svg><h2 style="margin: 0; font-size: 16px; font-weight: 600">static-site can't be browsed file by file</h2></span>
+<p style="margin: 0; color: #C4C8CF; line-height: 1.5">Its image (gcr.io/distroless/static) has no shell or <span style="font-family: 'JetBrains Mono', monospace">stat</span> program, which Docklet uses to list folders inside a container.</p>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 8px; background: #0F1013">
+<span style="font-weight: 500">What you can do</span>
+<span style="display: flex; align-items: center; gap: 10px; font-size: 12px; color: #C4C8CF"><span style="flex: 1">Download the whole filesystem as a .tar</span><button style="height: 28px; padding: 0 10px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-size: 12px">Download</button></span>
+<span style="display: flex; align-items: center; gap: 10px; font-size: 12px; color: #C4C8CF"><span style="flex: 1">Browse its volume <span style="font-family: 'JetBrains Mono', monospace">site_content</span> → /srv</span><a href="Files.dc.html" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-size: 12px; display: inline-flex; align-items: center; color: #E8EAED">Open volume</a></span>
+</div>
+</div></div>
+
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E; letter-spacing: 0.06em">FILES · DROP TO UPLOAD</span>
+<div style="background: #141519; border-radius: 10px; border: 1px solid #1E2025; overflow: hidden; display: flex; flex-direction: column; padding: 16px">
+<div style="height: 236px; border: 2px dashed #4C82FB; border-radius: 8px; background: rgba(76,130,251,0.07); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px">
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#4C82FB" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"></path></svg>
+<span style="font-size: 16px; font-weight: 600">Drop to upload</span>
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C4C8CF">into /data/www/site-v2</span>
+<span style="font-size: 12px; color: #8A919E">Folders keep their structure. Existing names will ask first.</span>
+</div>
+</div></div>
+
+<div style="display: flex; flex-direction: column; gap: 10px; grid-column: span 2"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E; letter-spacing: 0.06em">EDITOR · FILES IT WON'T OPEN OR SAVE</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{editor}}" as="e" hint-placeholder-count="3"><div style="background: #141519; border-radius: 10px; border: 1px solid #1E2025; overflow: hidden; display: flex; flex-direction: column; padding: 22px; gap: 10px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8A919E">{{e.file}}</span><h3 style="margin: 0; font-size: 15px; font-weight: 600">{{e.title}}</h3><p style="margin: 0; font-size: 12px; color: #C4C8CF; line-height: 1.5">{{e.body}}</p><span style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px"><sc-for list="{{e.actions}}" as="a" hint-placeholder-count="2"><button style="{{a.s}}">{{a.t}}</button></sc-for></span></div></sc-for>
+</div></div>
+
+<div style="display: flex; flex-direction: column; gap: 10px; grid-column: span 2"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E; letter-spacing: 0.06em">EMPTY AND LOADING</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<div style="background: #141519; border-radius: 10px; border: 1px solid #1E2025; overflow: hidden; display: flex; flex-direction: column; padding: 32px 24px; align-items: center; text-align: center; gap: 10px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#4C82FB" stroke-width="1.6" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"></path></svg><h3 style="margin: 0; font-size: 15px; font-weight: 600">No containers yet</h3><p style="margin: 0; font-size: 12px; color: #8A919E; line-height: 1.5">Paste a <span style="font-family: 'JetBrains Mono', monospace">docker run</span> command or a Compose file to start one.</p><a href="RunDialog.dc.html" style="height: 32px; padding: 0 12px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-weight: 500; display: inline-flex; align-items: center; color: #E8EAED">Run…</a></div>
+<div style="background: #141519; border-radius: 10px; border: 1px solid #1E2025; overflow: hidden; display: flex; flex-direction: column; padding: 32px 24px; align-items: center; text-align: center; gap: 10px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A919E" stroke-width="1.6" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><h3 style="margin: 0; font-size: 15px; font-weight: 600">Nothing matches "plex"</h3><p style="margin: 0; font-size: 12px; color: #8A919E; line-height: 1.5">Filtering Running containers by name, image and port.</p><button style="height: 32px; padding: 0 12px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-weight: 500">Clear filters</button></div>
+<div style="background: #141519; border-radius: 10px; border: 1px solid #1E2025; overflow: hidden; display: flex; flex-direction: column; padding: 18px; gap: 10px" aria-label="Loading" aria-busy="true"><sc-for list="{{skeleton}}" as="k" hint-placeholder-count="5"><div style="display: flex; align-items: center; gap: 12px; height: 28px"><span style="width: 16px; height: 16px; border-radius: 4px; background: #1E2025"></span><span style="{{k.a}}"></span><span style="flex: 1"></span><span style="{{k.b}}"></span></div></sc-for><span style="font-size: 12px; color: #8A919E; text-align: center">Loading containers… (shown after 300 ms)</span></div>
+</div></div>
+
+<div style="display: flex; flex-direction: column; gap: 10px; grid-column: span 2"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E; letter-spacing: 0.06em">NOTIFICATIONS · BOTTOM RIGHT, NEWEST ON TOP</span>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="display: flex; flex-direction: column; gap: 10px; width: 380px">
+<sc-for list="{{toasts}}" as="t" hint-placeholder-count="4"><div role="{{t.role}}" style="{{t.box}}"><span style="{{t.icon}}">{{t.glyph}}</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-weight: 500">{{t.title}}</span><span style="font-size: 12px; color: #8A919E; line-height: 1.45">{{t.body}}</span><sc-if value="{{t.hasBar}}" hint-placeholder-val="{{ false }}"><span style="height: 3px; margin-top: 4px; border-radius: 2px; background: #2C2F36; display: flex"><span style="width: 46%; border-radius: 2px; background: #4C82FB"></span></span></sc-if></span><span style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px"><button aria-label="Dismiss" style="width: 20px; height: 20px; border: 0; background: none; color: #8A919E; padding: 0">×</button><sc-if value="{{t.hasAction}}" hint-placeholder-val="{{ false }}"><button style="background: none; border: 0; padding: 0; color: #4C82FB; font-size: 12px; font-weight: 500">{{t.action}}</button></sc-if></span></div></sc-for>
+</div>
+<div style="flex: 1 1 400px; display: flex; flex-direction: column; gap: 8px; color: #C4C8CF; font-size: 12px; line-height: 1.6; padding-top: 4px">
+<span style="font-weight: 600; color: #E8EAED; font-size: 13px">Rules</span>
+<span>• Success and info close after 5 seconds; errors and warnings stay until dismissed.</span>
+<span>• At most 4 on screen; older ones collapse into "3 more".</span>
+<span>• Long jobs (pulls, deploys, uploads) show progress and keep running if dismissed; they reappear when done.</span>
+<span>• Warnings for problems Docklet notices on its own (a container turning unhealthy, a host going offline) link to the thing affected.</span>
+<span>• Every notification is also written to the activity log.</span>
+</div>
+</div></div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const G = '#2EBD85', R = '#F0616D', A = '#F5A524', B = '#4C82FB';
+    const sbtn = 'height: 28px; padding: 0 10px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-size: 12px';
+    const editor = [
+      { file: 'photos.db', title: 'This looks like a binary file', body: 'It contains data that isn’t text, so editing it here would likely corrupt it.', actions: [{ t: 'Download', s: sbtn }, { t: 'Open as text anyway', s: sbtn.replace('#E8EAED', '#8A919E') }] },
+      { file: 'access.log · 212 MB', title: 'Too large to edit', body: 'The editor opens files up to 5 MB (change in Settings → General). You can still read the end of it.', actions: [{ t: 'View last 1,000 lines', s: sbtn }, { t: 'Download', s: sbtn }] },
+      { file: 'nginx.conf', title: 'Couldn’t save: permission denied', body: 'The file is owned by root (0644) and this folder is mounted read-only into Docklet. Your changes are still in the editor.', actions: [{ t: 'Save as a copy…', s: sbtn }, { t: 'Copy changes', s: sbtn }] }
+    ];
+    const toast = (kind, title, body, action, bar) => { const c = { ok: G, err: R, warn: A, info: B }[kind];
+      return { title, body, action: action || '', hasAction: !!action, hasBar: !!bar, role: kind === 'err' || kind === 'warn' ? 'alert' : 'status',
+        glyph: { ok: '✓', err: '!', warn: '!', info: '↓' }[kind],
+        icon: 'flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: ' + c + '; background: ' + c + '22',
+        box: 'display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 8px; background: #1B1D22; border: 1px solid #2C2F36; box-shadow: 0 12px 28px rgba(0,0,0,0.45)' + (kind === 'err' ? '; border-left: 0; box-shadow: inset 0 0 0 1px rgba(240,97,109,0.35), 0 12px 28px rgba(0,0,0,0.45)' : '') }; };
+    const toasts = [
+      toast('err', 'Upload failed: hero.mp4', 'Connection lost after chunk 3 of 5. Resuming continues from there.', 'Resume'),
+      toast('info', 'Pulling jellyfin/jellyfin:10.10', '563 MB of 1.21 GB', '', true),
+      toast('warn', 'nextcloud became unhealthy', 'Health check failed 3 times in a row.', 'View logs'),
+      toast('ok', 'Restarted grafana', 'Took 4 seconds.', '')
+    ];
+    const skeleton = [70, 55, 80, 45, 62].map((w) => ({ a: 'width: ' + w * 2 + 'px; height: 10px; border-radius: 5px; background: #1E2025', b: 'width: 56px; height: 10px; border-radius: 5px; background: #1E2025' }));
+    const staleRows = [{ n: 'zigbee2mqtt', s: 'Running 3 days ago' }, { n: 'frigate', s: 'Running 3 days ago' }, { n: 'esphome', s: 'Exited 3 days ago' }];
+    return { editor, toasts, skeleton, staleRows };
+  }
+}
+</script>
+</body>
+</html>

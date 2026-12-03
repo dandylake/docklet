@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Docklet — App icon options</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1440px; min-height: 940px; box-sizing: border-box; background: #0A0B0D; color: #E8EAED; font-family: Inter, system-ui, sans-serif; padding: 48px 56px; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8A919E; letter-spacing: 0.08em">DOCKLET · APP ICON</span>
+<h1 style="margin: 0; font-size: 32px; font-weight: 600; letter-spacing: -0.02em">Pick an icon</h1>
+<p style="margin: 0; color: #8A919E; font-size: 14px">Six directions, each shown as the app icon, at favicon sizes, on a light background and in the top bar.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px">
+<sc-for list="{{options}}" as="o" hint-placeholder-count="6">
+<div style="background: #141519; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; align-items: center; gap: 24px">
+<svg width="120" height="120" viewBox="0 0 64 64" role="img" aria-label="{{o.name}} icon"><sc-for list="{{o.shapes}}" as="p" hint-placeholder-count="5"><path d="{{p.d}}" fill="{{p.fill}}" stroke="{{p.stroke}}" stroke-width="{{p.sw}}" stroke-linecap="round" stroke-linejoin="round"></path></sc-for></svg>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #4C82FB">{{o.num}}</span>
+<span style="font-size: 18px; font-weight: 600">{{o.name}}</span>
+<span style="font-size: 13px; color: #8A919E; line-height: 1.45">{{o.idea}}</span>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 14px; border-top: 1px solid #26282D; padding-top: 16px">
+<svg width="48" height="48" viewBox="0 0 64 64" aria-hidden="true"><sc-for list="{{o.shapes}}" as="p" hint-placeholder-count="5"><path d="{{p.d}}" fill="{{p.fill}}" stroke="{{p.stroke}}" stroke-width="{{p.sw}}" stroke-linecap="round" stroke-linejoin="round"></path></sc-for></svg>
+<svg width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><sc-for list="{{o.shapes}}" as="p" hint-placeholder-count="5"><path d="{{p.d}}" fill="{{p.fill}}" stroke="{{p.stroke}}" stroke-width="{{p.sw}}" stroke-linecap="round" stroke-linejoin="round"></path></sc-for></svg>
+<svg width="16" height="16" viewBox="0 0 64 64" aria-hidden="true"><sc-for list="{{o.shapes}}" as="p" hint-placeholder-count="5"><path d="{{p.d}}" fill="{{p.fill}}" stroke="{{p.stroke}}" stroke-width="{{p.sw}}" stroke-linecap="round" stroke-linejoin="round"></path></sc-for></svg>
+<span style="display: flex; align-items: center; gap: 10px; background: #E8EAED; border-radius: 8px; padding: 8px 10px; margin-left: auto">
+<svg width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><sc-for list="{{o.shapes}}" as="p" hint-placeholder-count="5"><path d="{{p.d}}" fill="{{p.fill}}" stroke="{{p.stroke}}" stroke-width="{{p.sw}}" stroke-linecap="round" stroke-linejoin="round"></path></sc-for></svg>
+<span style="color: #0A0B0D; font-weight: 700; font-size: 15px; letter-spacing: -0.02em">Docklet</span>
+</span>
+</div>
+<div style="display: flex; align-items: center; gap: 18px; background: #0A0B0D; border-radius: 6px; padding: 0 14px; height: 44px">
+<span style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; letter-spacing: -0.02em"><svg width="22" height="22" viewBox="0 0 64 64" aria-hidden="true"><sc-for list="{{o.shapes}}" as="p" hint-placeholder-count="5"><path d="{{p.d}}" fill="{{p.fill}}" stroke="{{p.stroke}}" stroke-width="{{p.sw}}" stroke-linecap="round" stroke-linejoin="round"></path></sc-for></svg>Docklet</span>
+<span style="font-size: 12px; font-weight: 500; color: #E8EAED; border-bottom: 2px solid #4C82FB; padding: 12px 0 10px">Dashboard</span>
+<span style="font-size: 12px; font-weight: 500; color: #8A919E">Containers</span>
+<span style="font-size: 12px; font-weight: 500; color: #8A919E">Files</span>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const BLUE = '#4C82FB', DEEP = '#2F5FD0', LIGHT = '#A9C3FF', GREEN = '#2EBD85', TILE = '#1E2025', INK = '#0A0B0D', WHITE = '#FFFFFF';
+    const rr = (x, y, w, h, r) => 'M' + (x + r) + ' ' + y + 'h' + (w - 2 * r) + 'a' + r + ' ' + r + ' 0 0 1 ' + r + ' ' + r + 'v' + (h - 2 * r) + 'a' + r + ' ' + r + ' 0 0 1 -' + r + ' ' + r + 'h-' + (w - 2 * r) + 'a' + r + ' ' + r + ' 0 0 1 -' + r + ' -' + r + 'v-' + (h - 2 * r) + 'a' + r + ' ' + r + ' 0 0 1 ' + r + ' -' + r + 'z';
+    const circ = (cx, cy, r) => 'M' + (cx - r) + ' ' + cy + 'a' + r + ' ' + r + ' 0 1 0 ' + (2 * r) + ' 0a' + r + ' ' + r + ' 0 1 0 -' + (2 * r) + ' 0z';
+    const tile = (c) => ({ d: rr(0, 0, 64, 64, 14), fill: c, stroke: 'none', sw: 0 });
+    const f = (d, fill) => ({ d, fill, stroke: 'none', sw: 0 });
+    const s = (d, stroke, sw) => ({ d, fill: 'none', stroke, sw });
+    const options = [
+      { name: 'Stack', idea: 'Three stacked containers with a live status light. Reads as "running services" at any size.',
+        shapes: [tile(TILE), f(rr(13, 15, 38, 9, 3), LIGHT), f(rr(13, 28, 38, 9, 3), BLUE), f(rr(13, 41, 38, 9, 3), DEEP), f(circ(45, 19.5, 2.5), GREEN)] },
+      { name: 'Container D', idea: 'The D of Docklet built from a shipping container, with corrugated doors in the counter.',
+        shapes: [tile(BLUE), f('M17 14h15a18 18 0 0 1 0 36H17z', WHITE), f('M25 22h7a10 10 0 0 1 0 20h-7z', BLUE), f(rr(27.5, 25, 2.5, 14, 1.25), WHITE), f(rr(32.5, 25, 2.5, 14, 1.25), WHITE)] },
+      { name: 'Pier', idea: 'A small container sitting on a dock over the water. The most literal take on the name.',
+        shapes: [tile(TILE), f(rr(17, 22, 30, 17, 2.5), BLUE), f(rr(23, 25, 2, 11, 1), DEEP), f(rr(29, 25, 2, 11, 1), DEEP), f(rr(35, 25, 2, 11, 1), DEEP), f(rr(41, 25, 2, 11, 1), DEEP), f(rr(10, 41, 44, 4, 2), WHITE), f(rr(15, 45, 4, 7, 1.5), WHITE), f(rr(45, 45, 4, 7, 1.5), WHITE), s('M11 56q4.5-3 9 0t9 0 9 0 9 0 9 0', LIGHT, 2.5)] },
+      { name: 'Cube', idea: 'An isometric container block in three shades of blue. Solid and geometric, like an exchange logo.',
+        shapes: [tile(INK), f('M32 11 52 22.5 32 34 12 22.5z', LIGHT), f('M12 22.5 32 34v20.5L12 43z', BLUE), f('M52 22.5 32 34v20.5L52 43z', DEEP)] },
+      { name: 'Grid', idea: 'A 2×2 dashboard grid with one tile lit. Leans into the control-panel side of the app.',
+        shapes: [tile(TILE), f(rr(14, 14, 16, 16, 4), BLUE), f(rr(34, 14, 16, 16, 4), '#34373F'), f(rr(14, 34, 16, 16, 4), '#34373F'), f(rr(34, 34, 16, 16, 4), LIGHT), f(circ(42, 22, 3), GREEN)] },
+      { name: 'Prompt', idea: 'A shell prompt with a container block. Signals logs, exec and the file editor.',
+        shapes: [tile(INK), s(rr(1, 1, 62, 62, 13), '#2C2F36', 2), s('M16 24l9 8-9 8', BLUE, 4.5), f(rr(30, 38, 18, 4.5, 2.25), WHITE), f(rr(36, 15, 14, 11, 2.5), GREEN)] }
+    ].map((o, i) => ({ ...o, num: '0' + (i + 1) }));
+    return { options };
+  }
+}
+</script>
+</body>
+</html>

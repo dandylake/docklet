@@ -1,0 +1,204 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Icons.dc.html": {
+      "h": 940,
+      "title": "App icon options",
+      "w": 1440,
+      "x": 1686,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Dashboard",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "Containers.dc.html": {
+      "expand": "fill",
+      "h": 960,
+      "is_interactive": true,
+      "title": "Containers",
+      "w": 1440,
+      "x": 0,
+      "y": 1020
+    },
+    "ContainerDetail.dc.html": {
+      "expand": "fill",
+      "h": 960,
+      "is_interactive": true,
+      "title": "Container detail",
+      "w": 1440,
+      "x": 1686,
+      "y": 1020
+    },
+    "RunDialog.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Run dialog",
+      "w": 1440,
+      "x": 3372,
+      "y": 1020
+    },
+    "Setup.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "First-run setup",
+      "w": 1440,
+      "x": 0,
+      "y": 2100
+    },
+    "Login.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Sign in",
+      "w": 1440,
+      "x": 1686,
+      "y": 2100
+    },
+    "Settings.dc.html": {
+      "expand": "fill",
+      "h": 1240,
+      "is_interactive": true,
+      "title": "Settings \u00b7 Security",
+      "w": 1440,
+      "x": 3372,
+      "y": 2100
+    },
+    "SettingsGeneral.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "is_interactive": true,
+      "title": "Settings \u00b7 General",
+      "w": 1440,
+      "x": 0,
+      "y": 3460
+    },
+    "SettingsHosts.dc.html": {
+      "expand": "fill",
+      "h": 960,
+      "is_interactive": true,
+      "title": "Settings \u00b7 Hosts",
+      "w": 1440,
+      "x": 1686,
+      "y": 3460
+    },
+    "SettingsActivity.dc.html": {
+      "expand": "fill",
+      "h": 960,
+      "is_interactive": true,
+      "title": "Settings \u00b7 Activity log",
+      "w": 1440,
+      "x": 3372,
+      "y": 3460
+    },
+    "SettingsAbout.dc.html": {
+      "expand": "fill",
+      "h": 960,
+      "is_interactive": true,
+      "title": "Settings \u00b7 About",
+      "w": 1440,
+      "x": 5058,
+      "y": 3460
+    },
+    "Files.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Files",
+      "w": 1440,
+      "x": 0,
+      "y": 4680
+    },
+    "FileEditor.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "File editor",
+      "w": 1440,
+      "x": 1686,
+      "y": 4680
+    },
+    "Images.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Images",
+      "w": 1440,
+      "x": 3372,
+      "y": 4680
+    },
+    "Volumes.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Volumes",
+      "w": 1440,
+      "x": 5058,
+      "y": 4680
+    },
+    "Networks.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Networks",
+      "w": 1440,
+      "x": 0,
+      "y": 5700
+    },
+    "Dialogs.dc.html": {
+      "h": 2140,
+      "is_interactive": true,
+      "title": "Dialogs",
+      "w": 1440,
+      "x": 1686,
+      "y": 5700
+    },
+    "States.dc.html": {
+      "h": 2100,
+      "title": "States",
+      "w": 1440,
+      "x": 3372,
+      "y": 5700
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-03T09:26:54Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {},
+  "order": [
+    "Main.dc.html",
+    "Icons.dc.html",
+    "Containers.dc.html",
+    "ContainerDetail.dc.html",
+    "RunDialog.dc.html",
+    "Setup.dc.html",
+    "Login.dc.html",
+    "Settings.dc.html",
+    "SettingsGeneral.dc.html",
+    "SettingsHosts.dc.html",
+    "SettingsActivity.dc.html",
+    "SettingsAbout.dc.html",
+    "Files.dc.html",
+    "FileEditor.dc.html",
+    "Images.dc.html",
+    "Volumes.dc.html",
+    "Networks.dc.html",
+    "Dialogs.dc.html",
+    "States.dc.html"
+  ],
+  "pages": [],
+  "title": "Docklet"
+}

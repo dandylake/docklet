@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Docklet — Networks</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0B0D}
+a{color:#E8EAED;text-decoration:none}a:hover{color:#FFFFFF}
+button{font:inherit;cursor:pointer}
+input:focus,select:focus{outline:2px solid #4C82FB;outline-offset:1px}
+.tr:hover{background:#1B1D22}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background:#2C2F36;border-radius:999px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:#4A4F59;border-width:2px;background-clip:padding-box}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:#2C2F36 transparent}}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;margin:0;width:16px;height:16px;flex:none;box-sizing:border-box;border:1.5px solid #4A4F59;border-radius:4px;background:#0A0B0D;display:inline-grid;place-content:center;cursor:pointer;vertical-align:middle;transition:background .12s,border-color .12s}
+input[type=checkbox]:hover{border-color:#8A919E}
+input[type=checkbox]::before{content:"";width:4px;height:8px;border:solid #FFFFFF;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg) scale(0);transition:transform .12s}
+input[type=checkbox]:checked{background:#4C82FB;border-color:#4C82FB}
+input[type=checkbox]:checked::before{transform:translateY(-1px) rotate(45deg) scale(1)}
+input[type=checkbox]:focus{outline:none}input[type=checkbox]:focus-visible{outline:2px solid #4C82FB;outline-offset:2px}
+</style>
+</helmet>
+<div style="height: 100vh; background: #0A0B0D; color: #E8EAED; font-family: Inter, system-ui, sans-serif; font-size: 13px; display: flex; flex-direction: column; gap: 4px; position: relative">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; background: #141519; padding: 0 16px; min-height: 52px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; letter-spacing: -0.02em"><svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 0h36a14 14 0 0 1 14 14v36a14 14 0 0 1-14 14H14A14 14 0 0 1 0 50V14A14 14 0 0 1 14 0z" fill="#0A0B0D"></path><rect x="1" y="1" width="62" height="62" rx="13" fill="none" stroke="#2C2F36" stroke-width="2"></rect><path d="M16 24l9 8-9 8" fill="none" stroke="#4C82FB" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"></path><rect x="30" y="38" width="18" height="4.5" rx="2.25" fill="#FFFFFF"></rect><rect x="36" y="15" width="14" height="11" rx="2.5" fill="#2EBD85"></rect></svg>Docklet</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: stretch; align-self: stretch; gap: 4px; flex: 1 1 400px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="6"><a href="{{n.href}}" style="{{n.style}}">{{n.label}}</a></sc-for>
+</nav>
+<label style="display: flex; align-items: center; gap: 8px; background: #0A0B0D; border-radius: 6px; padding: 0 10px; height: 32px; flex: 0 1 320px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A919E" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input aria-label="Search everything" placeholder="Search containers, images, volumes, files" style="background: none; border: 0; outline: none; color: #E8EAED; font: inherit; width: 100%"></label>
+<a href="RunDialog.dc.html" style="display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 6px; background: #26282D; color: #E8EAED; font-weight: 500"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Run…</a>
+<a href="Settings.dc.html" aria-label="Settings" style="width: 32px; height: 32px; border-radius: 6px; display: grid; place-items: center; background: #26282D; color: #E8EAED"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></a>
+</header>
+
+<div style="flex: 1; min-height: 0; display: flex; flex-wrap: wrap; gap: 4px">
+<section aria-label="Networks" style="flex: 999 1 640px; min-width: 0; background: #141519; display: flex; flex-direction: column; max-height: 100%">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 14px 16px; border-bottom: 1px solid #26282D">
+<div style="display: flex; flex-direction: column; gap: 2px; margin-right: 8px"><h1 style="margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em">Networks</h1><span style="font-size: 12px; color: #8A919E">{{subtitle}}</span></div>
+<div role="group" aria-label="Filter" style="display: flex; gap: 2px; background: #0A0B0D; padding: 3px; border-radius: 6px"><sc-for list="{{filters}}" as="f" hint-placeholder-count="3"><button onClick="{{f.pick}}" style="{{f.style}}">{{f.label}} <span style="font-family: 'JetBrains Mono', monospace; margin-left: 4px; color: #8A919E">{{f.count}}</span></button></sc-for></div>
+<label style="display: flex; align-items: center; gap: 8px; background: #0A0B0D; border-radius: 6px; padding: 0 10px; height: 32px; flex: 1 1 200px; max-width: 300px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A919E" stroke-width="2" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"></path></svg><input aria-label="Filter networks" placeholder="Filter by name, subnet or container" style="background: none; border: 0; outline: none; color: #E8EAED; font: inherit; width: 100%"></label>
+<div style="display: flex; gap: 8px; margin-left: auto"><button onClick="{{openCreate}}" style="height: 32px; padding: 0 12px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-weight: 500">Create network…</button><button style="height: 32px; padding: 0 12px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-weight: 500">Prune unused…</button></div>
+</div>
+
+<div style="flex: 1; min-height: 0; overflow: auto">
+<table style="width: 100%; border-collapse: collapse; min-width: 940px; font-size: 12px">
+<thead style="position: sticky; top: 0; z-index: 1; background: #141519; box-shadow: 0 1px 0 #26282D"><tr style="color: #8A919E; font-size: 11px; text-align: left"><th style="padding: 8px 16px; font-weight: 400">Name</th><th style="padding: 8px; font-weight: 400">Driver</th><th style="padding: 8px; font-weight: 400">Subnet</th><th style="padding: 8px; font-weight: 400">Gateway</th><th style="padding: 8px; font-weight: 400">Containers</th><th style="padding: 8px 16px; font-weight: 400; text-align: right">Actions</th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<tr class="tr" style="{{r.rowStyle}}">
+<td style="padding: 0 16px; white-space: nowrap"><button onClick="{{r.inspect}}" style="display: flex; flex-direction: column; gap: 2px; align-items: flex-start; background: none; border: 0; padding: 0; text-align: left"><span style="display: flex; align-items: center; gap: 8px"><span style="font-family: 'JetBrains Mono', monospace; font-weight: 500; color: #E8EAED">{{r.name}}</span><sc-for list="{{r.flags}}" as="g" hint-placeholder-count="1"><span style="{{g.style}}">{{g.t}}</span></sc-for></span><span style="font-size: 11px; color: #8A919E">{{r.origin}}</span></button></td>
+<td style="padding: 0 8px; color: #C4C8CF">{{r.driver}}</td>
+<td style="padding: 0 8px; font-family: 'JetBrains Mono', monospace; color: #C4C8CF">{{r.subnet}}</td>
+<td style="padding: 0 8px; font-family: 'JetBrains Mono', monospace; color: #8A919E">{{r.gateway}}</td>
+<td style="padding: 6px 8px"><span style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{r.members}}" as="m" hint-placeholder-count="2"><a href="ContainerDetail.dc.html" style="{{m.style}}"><span style="{{m.dot}}"></span>{{m.n}}</a></sc-for><span style="font-size: 11px; color: #8A919E">{{r.empty}}</span></span></td>
+<td style="padding: 0 16px; text-align: right; white-space: nowrap"><button onClick="{{r.inspect}}" style="height: 28px; padding: 0 10px; margin-left: 4px; border-radius: 4px; border: 1px solid #2C2F36; background: none; color: #C4C8CF; font-size: 12px">Inspect</button><button aria-disabled="{{r.locked}}" title="{{r.why}}" style="{{r.removeStyle}}">Remove…</button></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 16px; border-top: 1px solid #26282D; font-size: 12px; color: #8A919E"><span>{{footer}}</span><span>bridge, host and none are built into Docker and can't be removed.</span></div>
+</section>
+
+<sc-if value="{{hasDetail}}" hint-placeholder-val="{{ true }}">
+<aside aria-label="Network details" style="flex: 1 1 360px; min-width: 0; max-height: 100%; overflow: auto; background: #141519; display: flex; flex-direction: column">
+<div style="display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; border-bottom: 1px solid #26282D"><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-family: 'JetBrains Mono', monospace; font-weight: 500">{{d.name}}</span><span style="font-size: 12px; color: #8A919E">{{d.sub}}</span></div><button onClick="{{closeDetail}}" aria-label="Close details" style="width: 28px; height: 28px; border-radius: 6px; border: 0; background: none; color: #8A919E">×</button></div>
+<div style="padding: 10px 16px; display: flex; flex-direction: column">
+<sc-for list="{{d.facts}}" as="f" hint-placeholder-count="7"><div style="display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid #1E2025; font-size: 12px"><span style="color: #8A919E; flex: none">{{f.k}}</span><span style="font-family: 'JetBrains Mono', monospace; text-align: right; overflow-wrap: anywhere">{{f.v}}</span></div></sc-for>
+</div>
+<div style="padding: 6px 16px 16px; display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; align-items: center; justify-content: space-between"><span style="font-weight: 600; font-size: 12px">{{d.countLabel}}</span><button style="height: 28px; padding: 0 10px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-size: 12px">Connect container…</button></span>
+<sc-for list="{{d.members}}" as="m" hint-placeholder-count="4"><div style="display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #1E2025; font-size: 12px"><span style="{{m.dot}}"></span><a href="ContainerDetail.dc.html" style="flex: 1; font-weight: 500">{{m.n}}</a><span style="font-family: 'JetBrains Mono', monospace; color: #C4C8CF">{{m.ip}}</span><button aria-label="{{m.label}}" style="height: 24px; padding: 0 8px; border-radius: 4px; border: 1px solid #2C2F36; background: none; color: #8A919E; font-size: 11px">Disconnect</button></div></sc-for>
+<span style="font-size: 11px; color: #8A919E; line-height: 1.5">{{d.note}}</span>
+</div>
+</aside>
+</sc-if>
+</div>
+
+<sc-if value="{{creating}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(5,6,7,0.72); display: flex; align-items: flex-start; justify-content: center; padding: 100px 16px; z-index: 10">
+<div role="dialog" aria-label="Create network" style="width: 100%; max-width: 500px; background: #141519; border: 1px solid #26282D; border-radius: 10px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; padding: 14px 18px; border-bottom: 1px solid #26282D"><h2 style="margin: 0; font-size: 16px; font-weight: 600; flex: 1">Create network</h2><button onClick="{{closeCreate}}" aria-label="Close" style="width: 28px; height: 28px; border-radius: 6px; border: 0; background: none; color: #8A919E">×</button></div>
+<div style="padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #8A919E">Name</span><input value="backend" aria-label="Name" style="height: 36px; background: #0A0B0D; border: 1px solid #2C2F36; border-radius: 6px; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 0 10px; box-sizing: border-box; width: 100%"></label>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #8A919E">Driver</span><div role="radiogroup" aria-label="Driver" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px"><sc-for list="{{drivers}}" as="v" hint-placeholder-count="3"><button role="radio" aria-checked="{{v.on}}" onClick="{{v.pick}}" style="{{v.style}}"><span style="font-weight: 500">{{v.label}}</span><span style="font-size: 11px; color: #8A919E">{{v.hint}}</span></button></sc-for></div></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #8A919E">Subnet (optional)</span><input placeholder="auto, e.g. 172.23.0.0/16" aria-label="Subnet" style="height: 36px; background: #0A0B0D; border: 1px solid #2C2F36; border-radius: 6px; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 0 10px; box-sizing: border-box; width: 100%"></label>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #8A919E">Gateway (optional)</span><input placeholder="auto" aria-label="Gateway" style="height: 36px; background: #0A0B0D; border: 1px solid #2C2F36; border-radius: 6px; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 0 10px; box-sizing: border-box; width: 100%"></label>
+</div>
+<label style="display: flex; align-items: flex-start; gap: 10px; font-size: 12px"><input type="checkbox" style="margin-top: 1px"><span style="display: flex; flex-direction: column; gap: 2px"><span style="color: #E8EAED; font-weight: 500">Internal</span><span style="color: #8A919E">Containers can talk to each other but not to the internet.</span></span></label>
+<label style="display: flex; align-items: flex-start; gap: 10px; font-size: 12px"><input type="checkbox" checked style="margin-top: 1px"><span style="display: flex; flex-direction: column; gap: 2px"><span style="color: #E8EAED; font-weight: 500">Usable from Compose projects</span><span style="color: #8A919E">Reference it as an external network in compose.yaml.</span></span></label>
+</div>
+<div style="display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid #26282D"><button onClick="{{closeCreate}}" style="height: 32px; padding: 0 14px; border-radius: 6px; border: 0; background: none; color: #C4C8CF">Cancel</button><button onClick="{{closeCreate}}" style="height: 32px; padding: 0 16px; border-radius: 6px; border: 0; background: #4C82FB; color: #FFFFFF; font-weight: 600">Create</button></div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { filter: 'All', detail: 'proxy', create: false, driver: 'bridge' }; }
+  renderVals() {
+    const G = '#2EBD85', R = '#F0616D', A = '#F5A524', B = '#4C82FB', MUTED = '#8A919E';
+    const st = this.state;
+    const seg = (on) => 'border: 0; border-radius: 4px; padding: 5px 10px; font-size: 12px; ' + (on ? 'background: #26282D; color: #E8EAED' : 'background: none; color: ' + MUTED);
+    const nav = [['Dashboard', 'Main.dc.html'], ['Containers', 'Containers.dc.html'], ['Images', 'Images.dc.html'], ['Volumes', 'Volumes.dc.html'], ['Networks', 'Networks.dc.html'], ['Files', 'Files.dc.html']].map(([label, href]) => ({ label, href,
+      style: 'display: flex; align-items: center; padding: 0 10px; font-weight: 500; border-bottom: 2px solid ' + (label === 'Networks' ? B + '; color: #E8EAED' : 'transparent; color: ' + MUTED) }));
+    // [name, origin, builtin, driver, subnet, gateway, internal, members [[name, ip, running]]]
+    const raw = [
+      ['proxy', 'Created in Docklet · external in 3 projects', false, 'bridge', '172.20.0.0/16', '172.20.0.1', false, [['traefik', '172.20.0.2', true], ['nginx-proxy', '172.20.0.3', true], ['nextcloud', '172.20.0.7', true], ['grafana', '172.20.0.9', true], ['uptime-kuma', '172.20.0.10', true]]],
+      ['cloud_default', 'Compose project · cloud', false, 'bridge', '172.18.0.0/16', '172.18.0.1', false, [['nextcloud', '172.18.0.3', true], ['postgres', '172.18.0.2', true], ['redis', '172.18.0.4', true]]],
+      ['monitoring_default', 'Compose project · monitoring', false, 'bridge', '172.19.0.0/16', '172.19.0.1', false, [['grafana', '172.19.0.2', true], ['prometheus', '172.19.0.3', true], ['uptime-kuma', '172.19.0.4', true]]],
+      ['media_default', 'Compose project · media', false, 'bridge', '172.21.0.0/16', '172.21.0.1', true, [['worker', '—', false], ['imgproxy', '—', false]]],
+      ['old_test', 'Created 2 Aug', false, 'bridge', '172.22.0.0/16', '172.22.0.1', false, []],
+      ['bridge', 'Docker default', true, 'bridge', '172.17.0.0/16', '172.17.0.1', false, [['mosquitto', '172.17.0.2', true], ['backup-job', '—', false]]],
+      ['host', 'Uses the machine’s own network', true, 'host', '—', '—', false, [['homeassistant', 'host', true], ['pihole', 'host', true]]],
+      ['none', 'No networking', true, 'null', '—', '—', false, []]
+    ];
+    const kind = (r) => r[2] ? 'Built-in' : 'Custom';
+    const counts = { All: raw.length, Custom: raw.filter((r) => !r[2]).length, 'Built-in': raw.filter((r) => r[2]).length };
+    const filters = ['All', 'Custom', 'Built-in'].map((label) => ({ label, count: counts[label], style: seg(st.filter === label), pick: () => this.setState({ filter: label }) }));
+    const visible = raw.filter((r) => st.filter === 'All' || kind(r) === st.filter);
+    const dot = (on) => 'width: 6px; height: 6px; border-radius: 50%; flex: none; background: ' + (on ? G : '#4A4F59');
+    const flag = (t, c) => ({ t, style: 'padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 600; background: #1E2025; color: ' + c });
+    const rows = visible.map((r) => { const [name, origin, builtin, driver, subnet, gateway, internal, members] = r;
+      const locked = builtin || members.length > 0;
+      return { name, origin, driver, subnet, gateway, flags: [...(builtin ? [flag('built-in', MUTED)] : []), ...(internal ? [flag('internal', A)] : [])],
+        members: members.map(([n, , run]) => ({ n, dot: dot(run), style: 'display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 4px; background: #1E2025; color: ' + (run ? '#C4C8CF' : MUTED) })),
+        empty: members.length ? '' : 'no containers', locked: locked ? 'true' : 'false',
+        why: builtin ? 'Built into Docker' : members.length ? 'Disconnect its containers first' : 'Remove this network',
+        rowStyle: 'border-top: 1px solid #1E2025; height: 48px' + (st.detail === name ? '; background: #17191D' : ''),
+        inspect: () => this.setState({ detail: name }),
+        removeStyle: 'height: 28px; padding: 0 10px; margin-left: 4px; border-radius: 4px; border: 1px solid #2C2F36; background: none; font-size: 12px; color: ' + (locked ? '#4A4F59' : R) }; });
+    const dr = raw.find((r) => r[0] === st.detail);
+    let d = { name: '', sub: '', facts: [], members: [], countLabel: '', note: '' };
+    if (dr) {
+      const [name, origin, builtin, driver, subnet, gateway, internal, members] = dr;
+      d = { name, sub: origin,
+        facts: [['ID', name === 'proxy' ? '9c41e7b02d5a' : 'a3f1…'], ['Driver', driver], ['Scope', 'local'], ['Subnet', subnet], ['Gateway', gateway], ['Internal', internal ? 'yes' : 'no'], ['IPv6', 'off'], ['Labels', name.endsWith('_default') ? 'com.docker.compose.network=default' : 'none']].map(([k, v]) => ({ k, v })),
+        countLabel: members.length + ' connected container' + (members.length === 1 ? '' : 's'),
+        members: members.map(([n, ip, run]) => ({ n, ip, dot: dot(run), label: 'Disconnect ' + n })),
+        note: name === 'proxy' ? 'Containers on this network can reach each other by name, for example http://grafana:3000. Your reverse proxy uses it to reach the apps it publishes.' : builtin ? 'Built into Docker. Containers can be connected and disconnected, but the network can’t be removed.' : 'Containers on this network can reach each other by name.' };
+    }
+    const drivers = [['bridge', 'Default, isolated'], ['macvlan', 'Own IP on your LAN'], ['ipvlan', 'Shares host MAC']].map(([label, hint]) => ({ label, hint, on: st.driver === label ? 'true' : 'false', pick: () => this.setState({ driver: label }),
+      style: 'display: flex; flex-direction: column; gap: 2px; align-items: flex-start; padding: 8px 10px; border-radius: 6px; text-align: left; color: #E8EAED; border: 1px solid ' + (st.driver === label ? B : '#2C2F36') + '; background: ' + (st.driver === label ? 'rgba(76,130,251,0.08)' : 'none') }));
+    return { nav, filters, rows, subtitle: raw.length + ' networks · ' + counts.Custom + ' custom · ' + raw.filter((r) => !r[2] && !r[7].length).length + ' unused',
+      footer: 'Showing ' + visible.length + ' of ' + raw.length + ' networks',
+      hasDetail: !!dr, d, closeDetail: () => this.setState({ detail: '' }),
+      creating: st.create, openCreate: () => this.setState({ create: true }), closeCreate: () => this.setState({ create: false }), drivers };
+  }
+}
+</script>
+</body>
+</html>

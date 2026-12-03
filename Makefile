@@ -1,0 +1,56 @@
+# Docklet build targets. `make dev` runs the Go server and Vite together.
+SHELL := /bin/bash
+GO ?= go
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+LDFLAGS := -s -w -X docklet/internal/version.Version=$(VERSION)
+
+.PHONY: dev dev-fake build web test test-go test-web image clean
+
+web/node_modules: web/package.json
+	cd web && npm install
+	@touch web/node_modules
+
+web: web/node_modules
+	cd web && npm run build
+	@touch web/dist/.keep
+
+build: web
+	CGO_ENABLED=0 $(GO) build -trimpath -ldflags '$(LDFLAGS)' -o bin/docklet ./cmd/docklet
+
+# Go server on :9000 (state in ./.state) plus Vite on :5173 proxying /api to it.
+# Open http://localhost:5173.
+dev: web/node_modules
+	@mkdir -p .state web/dist && touch web/dist/.keep
+	@trap 'kill 0' EXIT; \
+	DOCKLET_STATE=$${DOCKLET_STATE:-./.state} DOCKLET_ADDR=$${DOCKLET_ADDR:-127.0.0.1:9000} DOCKLET_DEV=1 \
+	  $(GO) run ./cmd/docklet & \
+	(cd web && npm run dev) & \
+	wait
+
+# Same as dev, but against a fake Docker engine seeded with the design boards' sample data.
+dev-fake: web/node_modules
+	@mkdir -p .state web/dist && touch web/dist/.keep
+	@trap 'kill 0' EXIT; \
+	$(GO) run ./cmd/fakedocker -socket ./.state/fake-docker.sock & \
+	sleep 2; \
+	DOCKER_HOST=unix://$(CURDIR)/.state/fake-docker.sock DOCKLET_STATE=./.state DOCKLET_ADDR=127.0.0.1:9000 DOCKLET_DEV=1 \
+	  $(GO) run ./cmd/docklet & \
+	(cd web && npm run dev) & \
+	wait
+
+test: test-go test-web
+
+test-go:
+	$(GO) vet ./...
+	$(GO) test -race ./...
+
+test-web: web/node_modules
+	cd web && npm run typecheck && npm test
+
+image:
+	docker build -t docklet .
+
+# Removes the built binary only; `make web` rebuilds web/dist in place.
+clean:
+	$(GO) clean
+	rm -f bin/docklet

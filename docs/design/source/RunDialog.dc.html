@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Docklet — Run</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#050607}
+a{color:#4C82FB;text-decoration:none}a:hover{color:#7FA6FF}
+button{font:inherit;cursor:pointer}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background:#2C2F36;border-radius:999px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:#4A4F59;border-width:2px;background-clip:padding-box}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:#2C2F36 transparent}}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;margin:0;width:16px;height:16px;flex:none;box-sizing:border-box;border:1.5px solid #4A4F59;border-radius:4px;background:#0A0B0D;display:inline-grid;place-content:center;cursor:pointer;vertical-align:middle;transition:background .12s,border-color .12s}
+input[type=checkbox]:hover{border-color:#8A919E}
+input[type=checkbox]::before{content:"";width:4px;height:8px;border:solid #FFFFFF;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg) scale(0);transition:transform .12s}
+input[type=checkbox]:checked{background:#4C82FB;border-color:#4C82FB}
+input[type=checkbox]:checked::before{transform:translateY(-1px) rotate(45deg) scale(1)}
+input[type=checkbox]:focus{outline:none}input[type=checkbox]:focus-visible{outline:2px solid #4C82FB;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: rgba(5,6,7,0.96); color: #E8EAED; font-family: Inter, system-ui, sans-serif; font-size: 13px; display: flex; justify-content: center; align-items: flex-start; padding: 48px 16px; box-sizing: border-box">
+<div role="dialog" aria-label="Run" style="width: 100%; max-width: 880px; background: #141519; border: 1px solid #26282D; border-radius: 10px; display: flex; flex-direction: column; overflow: hidden">
+
+<div style="display: flex; align-items: center; gap: 16px; padding: 14px 20px; border-bottom: 1px solid #26282D">
+<h1 style="margin: 0; font-size: 16px; font-weight: 600">Run</h1>
+<div role="tablist" style="display: flex; gap: 2px; background: #0A0B0D; padding: 3px; border-radius: 6px"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="2"><button role="tab" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for></div>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8A919E; margin-left: auto"><span style="width: 6px; height: 6px; border-radius: 50%; background: #2EBD85"></span>on homelab-01</span>
+<a href="Main.dc.html" aria-label="Close" style="width: 32px; height: 32px; border-radius: 6px; display: grid; place-items: center; color: #8A919E"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></a>
+</div>
+
+<sc-if value="{{editing}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 0">
+<div style="flex: 3 1 460px; min-width: 0; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; border-right: 1px solid #26282D">
+
+<sc-if value="{{isCommand}}" hint-placeholder-val="{{ true }}">
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #8A919E">Paste a docker run command</span>
+<textarea aria-label="docker run command" rows="7" style="background: #0A0B0D; border: 1px solid #26282D; border-radius: 6px; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.7; padding: 10px 12px; resize: vertical">docker run -d --name jellyfin \
+  -p 8096:8096 \
+  -v jellyfin_config:/config \
+  -v /srv/media:/media:ro \
+  --restart unless-stopped \
+  jellyfin/jellyfin:10.10</textarea></label>
+<span style="font-size: 11px; color: #8A919E">Runs exactly as typed with the Docker CLI on this host. Multi-line commands with \ are fine.</span>
+</sc-if>
+
+<sc-if value="{{isCompose}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<label style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 160px"><span style="font-size: 12px; color: #8A919E">Project name</span><input value="media" aria-label="Project name" style="height: 32px; background: #0A0B0D; border: 1px solid #26282D; border-radius: 6px; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 0 10px"></label>
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 2 1 240px"><span style="font-size: 12px; color: #8A919E">Saved to</span><span style="height: 32px; display: flex; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C4C8CF">/srv/stacks/media/compose.yaml</span></div>
+</div>
+<div style="display: flex; background: #0A0B0D; border: 1px solid #26282D; border-radius: 6px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.7; overflow: auto; max-height: 300px">
+<div aria-hidden="true" style="padding: 10px 8px; color: #5B616B; text-align: right; user-select: none; white-space: pre; border-right: 1px solid #1E2025">{{lineNums}}</div>
+<div style="padding: 10px 12px; white-space: pre; flex: 1"><sc-for list="{{yaml}}" as="y" hint-placeholder-count="16"><div><span style="color: #8A919E">{{y.indent}}</span><span style="color: #A9C3FF">{{y.key}}</span><span style="color: #C4C8CF">{{y.rest}}</span></div></sc-for></div>
+</div>
+<label style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #C4C8CF"><input type="checkbox" checked style="accent-color: #4C82FB">Pull newer images before starting</label>
+</sc-if>
+</div>
+
+<div style="flex: 2 1 280px; min-width: 0; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; background: #121316">
+<h2 style="margin: 0; font-size: 13px; font-weight: 600">What will happen</h2>
+<sc-for list="{{preview}}" as="p" hint-placeholder-count="5"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; color: #8A919E">{{p.k}}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; overflow-wrap: anywhere; white-space: pre-line">{{p.v}}</span></div></sc-for>
+<div style="display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid #26282D">
+<sc-for list="{{checks}}" as="c" hint-placeholder-count="3"><div style="display: flex; gap: 8px; font-size: 12px; line-height: 1.45"><span style="{{c.iconStyle}}">{{c.icon}}</span><span style="color: #C4C8CF">{{c.text}}</span></div></sc-for>
+</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-top: 1px solid #26282D">
+<span style="font-size: 12px; color: #8A919E">{{footNote}}</span>
+<a href="Main.dc.html" style="margin-left: auto; height: 32px; padding: 0 14px; border-radius: 6px; display: inline-flex; align-items: center; color: #C4C8CF">Cancel</a>
+<button onClick="{{run}}" style="height: 32px; padding: 0 16px; border-radius: 6px; border: 0; background: #4C82FB; color: #FFFFFF; font-weight: 600">{{runLabel}}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 6px; background: rgba(46,189,133,0.10)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2EBD85" stroke-width="2.5" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg><span style="font-weight: 500">{{doneTitle}}</span><span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8A919E">finished in 41 s</span></div>
+<div role="log" aria-label="Output" style="background: #0A0B0D; border: 1px solid #26282D; border-radius: 6px; padding: 10px 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.7; color: #C4C8CF; max-height: 280px; overflow: auto"><sc-for list="{{output}}" as="o" hint-placeholder-count="8"><div style="{{o.style}}">{{o.text}}</div></sc-for></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 20px; border-top: 1px solid #26282D">
+<button onClick="{{back}}" style="height: 32px; padding: 0 12px; border-radius: 6px; border: 0; background: none; color: #8A919E">Run another</button>
+<a href="ContainerDetail.dc.html" style="margin-left: auto; height: 32px; padding: 0 14px; border-radius: 6px; background: #26282D; color: #E8EAED; display: inline-flex; align-items: center">{{openLabel}}</a>
+<a href="#" style="height: 32px; padding: 0 14px; border-radius: 6px; background: #26282D; color: #E8EAED; display: inline-flex; align-items: center">Open http://homelab-01:8096</a>
+</div>
+</sc-if>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'Command', step: 'edit' }; }
+  renderVals() {
+    const G = '#2EBD85', A = '#F5A524', B = '#4C82FB', MUTED = '#8A919E';
+    const seg = (on) => 'border: 0; border-radius: 4px; padding: 5px 12px; font-size: 12px; ' + (on ? 'background: #26282D; color: #E8EAED' : 'background: none; color: ' + MUTED);
+    const tab = this.state.tab, cmd = tab === 'Command';
+    const tabs = [['Command', 'docker run'], ['Compose', 'compose.yaml']].map(([k, label]) => ({ label, style: seg(tab === k), pick: () => this.setState({ tab: k, step: 'edit' }) }));
+    const yamlSrc = ['services:', '  jellyfin:', '    image: jellyfin/jellyfin:10.10', '    restart: unless-stopped', '    ports:', '      - "8096:8096"', '    volumes:', '      - jellyfin_config:/config', '      - /srv/media:/media:ro', '  jellyseerr:', '    image: fallenbagel/jellyseerr:2.1', '    restart: unless-stopped', '    ports:', '      - "5055:5055"', '    depends_on: [jellyfin]', 'volumes:', '  jellyfin_config:'];
+    const yaml = yamlSrc.map((l) => { const m = l.match(/^(\s*)(- )?([A-Za-z_]+:)?(.*)$/); return { indent: m[1] + (m[2] || ''), key: m[3] || '', rest: m[4] }; });
+    const lineNums = yamlSrc.map((_, i) => i + 1).join('\n');
+    const kv = (k, v) => ({ k, v });
+    const preview = cmd
+      ? [kv('Image', 'jellyfin/jellyfin:10.10 · will be pulled'), kv('Container', 'jellyfin'), kv('Ports', '8096 → 8096/tcp'), kv('Volumes', 'jellyfin_config (new) → /config\n/srv/media → /media, read-only'), kv('Restart', 'unless-stopped')]
+      : [kv('Project', 'media · 2 services'), kv('Images', 'jellyfin/jellyfin:10.10, fallenbagel/jellyseerr:2.1'), kv('Ports', '8096, 5055'), kv('Volumes', 'media_jellyfin_config (new)\n/srv/media → /media, read-only'), kv('Network', 'media_default (new)')];
+    const ck = (ok, text) => ({ text, icon: ok ? '✓' : '!', iconStyle: 'width: 12px; flex: none; font-weight: 700; color: ' + (ok ? G : A) });
+    const checks = cmd
+      ? [ck(true, 'Port 8096 is free'), ck(true, '/srv/media exists on homelab-01'), ck(true, 'Name jellyfin is not in use')]
+      : [ck(true, 'Ports 8096 and 5055 are free'), ck(true, 'compose.yaml is valid'), ck(false, 'jellyseerr has no memory limit; consider adding mem_limit')];
+    const output = (cmd
+      ? [['$ docker run -d --name jellyfin … jellyfin/jellyfin:10.10', B], ['Unable to find image locally, pulling', null], ['10.10: Pulling from jellyfin/jellyfin', null], ['a2318d6c47ec: Pull complete', null], ['5b1f7c8e0d33: Pull complete', null], ['Digest: sha256:7e4c…91ab', null], ['Status: Downloaded newer image for jellyfin/jellyfin:10.10', null], ['c41d8e0f2a77b9e3… started', G]]
+      : [['$ docker compose -p media -f /srv/stacks/media/compose.yaml up -d', B], ['[+] Pulling 2/2', null], [' ✔ jellyfin Pulled', null], [' ✔ jellyseerr Pulled', null], ['[+] Running 4/4', null], [' ✔ Network media_default        Created', null], [' ✔ Volume "media_jellyfin_config" Created', null], [' ✔ Container media-jellyfin-1   Started', G], [' ✔ Container media-jellyseerr-1 Started', G]])
+      .map(([text, c]) => ({ text, style: 'white-space: pre' + (c ? '; color: ' + c : '') }));
+    return { tabs, isCommand: cmd, isCompose: !cmd, yaml, lineNums, preview, checks, output,
+      editing: this.state.step === 'edit', done: this.state.step === 'done',
+      runLabel: cmd ? 'Run container' : 'Deploy project',
+      footNote: cmd ? 'Equivalent to running the command on homelab-01.' : 'Runs docker compose up -d. Edit the file later in Files and redeploy.',
+      doneTitle: cmd ? 'jellyfin is running' : 'Project media is up · 2 containers',
+      openLabel: cmd ? 'Open container' : 'Open project',
+      run: () => this.setState({ step: 'done' }), back: () => this.setState({ step: 'edit' }) };
+  }
+}
+</script>
+</body>
+</html>

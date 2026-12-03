@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Docklet — Dialogs</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0B0D}
+a{color:#4C82FB;text-decoration:none}
+button{font:inherit;cursor:pointer}
+input:focus{outline:2px solid #4C82FB;outline-offset:1px}
+.row:hover{background:#1A1C20}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;margin:0;width:16px;height:16px;flex:none;box-sizing:border-box;border:1.5px solid #4A4F59;border-radius:4px;background:#0A0B0D;display:inline-grid;place-content:center;cursor:pointer;vertical-align:middle;transition:background .12s,border-color .12s}
+input[type=checkbox]:hover{border-color:#8A919E}
+input[type=checkbox]::before{content:"";width:4px;height:8px;border:solid #FFFFFF;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg) scale(0);transition:transform .12s}
+input[type=checkbox]:checked{background:#4C82FB;border-color:#4C82FB}
+input[type=checkbox]:checked::before{transform:translateY(-1px) rotate(45deg) scale(1)}
+input[type=checkbox]:focus{outline:none}input[type=checkbox]:focus-visible{outline:2px solid #4C82FB;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 1440px; box-sizing: border-box; padding: 48px; background: #0A0B0D; color: #E8EAED; font-family: Inter, system-ui, sans-serif; font-size: 13px; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E; letter-spacing: 0.06em">DOCKLET · DIALOGS</span><h1 style="margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.02em">Confirmations and small forms</h1><p style="margin: 0; color: #8A919E; max-width: 760px; line-height: 1.5">Every dialog the buttons on other screens open, at real size. Safe defaults are pre-selected, anything that destroys data is red, and each dialog says exactly what will happen.</p></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 40px; align-items: start">
+
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E; letter-spacing: 0.06em">DASHBOARD · REVIEW AND PRUNE</span>
+<div role="dialog" aria-label="Review and prune" style="background: #141519; border: 1px solid #26282D; border-radius: 10px; display: flex; flex-direction: column; box-shadow: 0 16px 40px rgba(0,0,0,0.45)">
+<div style="display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid #26282D"><h2 style="margin: 0; font-size: 16px; font-weight: 600; flex: 1">Review and prune</h2><span style="font-size: 12px; color: #8A919E">homelab-01 · sizes from 5 min ago</span></div>
+<div style="padding: 8px 18px 14px; display: flex; flex-direction: column">
+<sc-for list="{{prune}}" as="p" hint-placeholder-count="5"><label class="row" style="display: flex; align-items: flex-start; gap: 12px; padding: 10px 8px; margin: 0 -8px; border-radius: 6px; cursor: pointer"><input type="checkbox" checked="{{p.on}}" onChange="{{p.flip}}" style="margin-top: 2px"><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="{{p.titleStyle}}">{{p.title}}</span><span style="font-size: 12px; color: #8A919E; line-height: 1.45">{{p.detail}}</span></span><span style="font-family: 'JetBrains Mono', monospace; color: #C4C8CF">{{p.size}}</span></label></sc-for>
+</div>
+<div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid #26282D"><span style="flex: 1; font-size: 12px; color: #8A919E">{{pruneNote}}</span><button style="height: 32px; padding: 0 14px; border-radius: 6px; border: 0; background: none; color: #C4C8CF">Cancel</button><button style="{{pruneBtnStyle}}">{{pruneBtn}}</button></div>
+</div></div>
+
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E; letter-spacing: 0.06em">CONTAINERS · REMOVE</span>
+<div role="dialog" aria-label="Remove container" style="background: #141519; border: 1px solid #26282D; border-radius: 10px; display: flex; flex-direction: column; box-shadow: 0 16px 40px rgba(0,0,0,0.45)">
+<div style="display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid #26282D"><h2 style="margin: 0; font-size: 16px; font-weight: 600; flex: 1">Remove nextcloud?</h2><span style="padding: 2px 7px; border-radius: 4px; background: rgba(245,165,36,0.16); color: #F5A524; font-size: 11px; font-weight: 600">Running</span></div>
+<div style="padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0; line-height: 1.5; color: #C4C8CF">The container will be stopped and deleted. Its image (nextcloud:29-apache) stays.</p>
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 6px; background: #0F1013"><span style="font-size: 12px; font-weight: 500">Volumes</span><span style="display: flex; justify-content: space-between; font-size: 12px"><span style="font-family: 'JetBrains Mono', monospace">nextcloud_data</span><span style="color: #2EBD85">kept · 2.4 GB</span></span><span style="display: flex; justify-content: space-between; font-size: 12px"><span style="font-family: 'JetBrains Mono', monospace; color: #8A919E">1 anonymous volume</span><span style="{{anonStyle}}">{{anonState}}</span></span></div>
+<label style="display: flex; align-items: center; gap: 10px; font-size: 12px; color: #C4C8CF"><input type="checkbox" checked="{{anon}}" onChange="{{flipAnon}}">Also delete its anonymous volume (36 MB)</label>
+<div style="display: flex; gap: 10px; padding: 10px 12px; border-radius: 6px; background: rgba(76,130,251,0.08); font-size: 12px; line-height: 1.45; color: #C4C8CF"><span style="color: #4C82FB; font-weight: 700">i</span><span>Part of Compose project <b>cloud</b>. Deploying the project again will recreate it.</span></div>
+</div>
+<div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid #26282D"><button style="height: 32px; padding: 0 14px; border-radius: 6px; border: 0; background: none; color: #C4C8CF">Cancel</button><button style="height: 32px; padding: 0 16px; border-radius: 6px; border: 0; background: #F0616D; color: #0A0B0D; font-weight: 600">Stop and remove</button></div>
+</div></div>
+
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E; letter-spacing: 0.06em">FILES · DELETE</span>
+<div role="dialog" aria-label="Delete files" style="background: #141519; border: 1px solid #26282D; border-radius: 10px; display: flex; flex-direction: column; box-shadow: 0 16px 40px rgba(0,0,0,0.45)">
+<div style="display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid #26282D"><h2 style="margin: 0; font-size: 16px; font-weight: 600; flex: 1">Delete 3 items?</h2><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8A919E">/data/www/site-v2</span></div>
+<div style="padding: 14px 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; border-radius: 6px; background: #0F1013; padding: 4px 12px"><sc-for list="{{doomed}}" as="f" hint-placeholder-count="3"><span style="display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; font-size: 12px; border-bottom: 1px solid #1E2025"><span style="font-family: 'JetBrains Mono', monospace">{{f.n}}</span><span style="color: #8A919E">{{f.d}}</span></span></sc-for></div>
+<p style="margin: 0; font-size: 12px; color: #F0616D; line-height: 1.5">Deleted permanently. Docklet has no trash, so this can't be undone.</p>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #C4C8CF">This includes 1,284 files. Type <b style="font-family: 'JetBrains Mono', monospace">assets</b> to confirm.</span><input value="{{typed}}" onInput="{{type}}" aria-label="Type assets to confirm" placeholder="assets" style="height: 36px; background: #0A0B0D; border: 1px solid #2C2F36; border-radius: 6px; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 0 10px; box-sizing: border-box; width: 100%"></label>
+</div>
+<div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid #26282D"><button style="height: 32px; padding: 0 14px; border-radius: 6px; border: 0; background: none; color: #C4C8CF">Cancel</button><button aria-disabled="{{delLocked}}" style="{{delStyle}}">Delete 3 items</button></div>
+</div></div>
+
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E; letter-spacing: 0.06em">FILES · PERMISSIONS</span>
+<div role="dialog" aria-label="Permissions" style="background: #141519; border: 1px solid #26282D; border-radius: 10px; display: flex; flex-direction: column; box-shadow: 0 16px 40px rgba(0,0,0,0.45)">
+<div style="display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid #26282D"><h2 style="margin: 0; font-size: 16px; font-weight: 600; flex: 1">Permissions</h2><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8A919E">deploy.sh</span></div>
+<div style="padding: 14px 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: grid; grid-template-columns: 90px repeat(3, minmax(0, 1fr)); gap: 0; font-size: 12px; border-radius: 6px; background: #0F1013; padding: 6px 12px">
+<span></span><span style="padding: 6px 0; color: #8A919E; text-align: center">Read</span><span style="padding: 6px 0; color: #8A919E; text-align: center">Write</span><span style="padding: 6px 0; color: #8A919E; text-align: center">Run</span>
+<sc-for list="{{perm}}" as="p" hint-placeholder-count="3"><span style="padding: 8px 0; font-weight: 500">{{p.who}}</span><sc-for list="{{p.bits}}" as="b" hint-placeholder-count="3"><span style="display: grid; place-items: center"><input type="checkbox" aria-label="{{b.label}}" checked="{{b.on}}" onChange="{{b.flip}}"></span></sc-for></sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center"><span style="font-size: 12px; color: #8A919E">Numeric</span><span style="padding: 6px 10px; border-radius: 6px; background: #0A0B0D; border: 1px solid #2C2F36; font-family: 'JetBrains Mono', monospace">{{octal}}</span><span style="font-family: 'JetBrains Mono', monospace; color: #8A919E">{{symbolic}}</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px"><label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #8A919E">Owner</span><input value="1000 (deploy)" aria-label="Owner" style="height: 36px; background: #0A0B0D; border: 1px solid #2C2F36; border-radius: 6px; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 0 10px; box-sizing: border-box; width: 100%"></label><label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #8A919E">Group</span><input value="1000 (deploy)" aria-label="Group" style="height: 36px; background: #0A0B0D; border: 1px solid #2C2F36; border-radius: 6px; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 0 10px; box-sizing: border-box; width: 100%"></label></div>
+</div>
+<div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid #26282D"><button style="height: 32px; padding: 0 14px; border-radius: 6px; border: 0; background: none; color: #C4C8CF">Cancel</button><button style="height: 32px; padding: 0 16px; border-radius: 6px; border: 0; background: #4C82FB; color: #FFFFFF; font-weight: 600">Apply</button></div>
+</div></div>
+
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E; letter-spacing: 0.06em">FILES · MOVE TO</span>
+<div role="dialog" aria-label="Move to" style="background: #141519; border: 1px solid #26282D; border-radius: 10px; display: flex; flex-direction: column; box-shadow: 0 16px 40px rgba(0,0,0,0.45)">
+<div style="display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid #26282D"><h2 style="margin: 0; font-size: 16px; font-weight: 600; flex: 1">Move 2 items to…</h2><button style="height: 28px; padding: 0 10px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-size: 12px">New folder</button></div>
+<div style="padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; max-height: 280px; overflow: auto">
+<sc-for list="{{tree}}" as="t" hint-placeholder-count="8"><button onClick="{{t.pick}}" class="row" style="{{t.style}}"><span style="{{t.indent}}"></span><span style="width: 12px; color: #8A919E">{{t.chev}}</span><svg width="15" height="15" viewBox="0 0 24 24" fill="{{t.fill}}" stroke="{{t.stroke}}" stroke-width="1.6" aria-hidden="true"><path d="{{t.icon}}"></path></svg><span style="flex: 1; text-align: left">{{t.name}}</span><span style="font-size: 11px; color: #8A919E">{{t.note}}</span></button></sc-for>
+</div>
+<div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid #26282D"><span style="flex: 1; min-width: 0; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C4C8CF; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">→ {{dest}}</span><button style="height: 32px; padding: 0 14px; border-radius: 6px; border: 0; background: none; color: #C4C8CF">Cancel</button><button style="height: 32px; padding: 0 14px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED">Copy here</button><button style="height: 32px; padding: 0 16px; border-radius: 6px; border: 0; background: #4C82FB; color: #FFFFFF; font-weight: 600">Move here</button></div>
+</div></div>
+
+<div style="display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E; letter-spacing: 0.06em">FILES · NEW FOLDER (NAME TAKEN)</span>
+<div role="dialog" aria-label="New folder" style="background: #141519; border: 1px solid #26282D; border-radius: 10px; display: flex; flex-direction: column; box-shadow: 0 16px 40px rgba(0,0,0,0.45)">
+<div style="display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid #26282D"><h2 style="margin: 0; font-size: 16px; font-weight: 600">New folder</h2></div>
+<div style="padding: 14px 18px; display: flex; flex-direction: column; gap: 6px"><input value="css" aria-label="Folder name" aria-invalid="true" style="height: 36px; background: #0A0B0D; border: 1px solid #2C2F36; border-radius: 6px; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 0 10px; box-sizing: border-box; width: 100%; border-color: #F0616D"><span role="alert" style="font-size: 12px; color: #F0616D">A folder named css already exists here.</span></div>
+<div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid #26282D"><button style="height: 32px; padding: 0 14px; border-radius: 6px; border: 0; background: none; color: #C4C8CF">Cancel</button><button style="height: 32px; padding: 0 16px; border-radius: 6px; border: 0; background: #1E2025; color: #5B616B; font-weight: 600" aria-disabled="true">Create</button></div>
+</div></div>
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E; letter-spacing: 0.06em">FILES · NEW FILE</span>
+<div role="dialog" aria-label="New file" style="background: #141519; border: 1px solid #26282D; border-radius: 10px; display: flex; flex-direction: column; box-shadow: 0 16px 40px rgba(0,0,0,0.45)">
+<div style="display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid #26282D"><h2 style="margin: 0; font-size: 16px; font-weight: 600">New file</h2></div>
+<div style="padding: 14px 18px; display: flex; flex-direction: column; gap: 10px"><input value="robots.txt" aria-label="File name" style="height: 36px; background: #0A0B0D; border: 1px solid #2C2F36; border-radius: 6px; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 0 10px; box-sizing: border-box; width: 100%"><label style="display: flex; align-items: center; gap: 10px; font-size: 12px; color: #C4C8CF"><input type="checkbox" checked>Open in the editor after creating</label></div>
+<div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid #26282D"><button style="height: 32px; padding: 0 14px; border-radius: 6px; border: 0; background: none; color: #C4C8CF">Cancel</button><button style="height: 32px; padding: 0 16px; border-radius: 6px; border: 0; background: #4C82FB; color: #FFFFFF; font-weight: 600">Create</button></div>
+</div></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E; letter-spacing: 0.06em">SETTINGS · CONFIRM IT'S YOU</span>
+<div role="dialog" aria-label="Confirm it's you" style="background: #141519; border: 1px solid #26282D; border-radius: 10px; display: flex; flex-direction: column; box-shadow: 0 16px 40px rgba(0,0,0,0.45)">
+<div style="display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid #26282D"><h2 style="margin: 0; font-size: 16px; font-weight: 600">Confirm it's you</h2></div>
+<div style="padding: 14px 18px; display: flex; flex-direction: column; gap: 12px"><p style="margin: 0; color: #C4C8CF; line-height: 1.5">Turning off two-factor sign-in needs your password. Asked for: turning 2FA off, new recovery codes, trusting a proxy, revoking a host.</p><input type="password" value="correct-horse" aria-label="Password" style="height: 36px; background: #0A0B0D; border: 1px solid #2C2F36; border-radius: 6px; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 0 10px; box-sizing: border-box; width: 100%"></div>
+<div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid #26282D"><button style="height: 32px; padding: 0 14px; border-radius: 6px; border: 0; background: none; color: #C4C8CF">Cancel</button><button style="height: 32px; padding: 0 16px; border-radius: 6px; border: 0; background: #F0616D; color: #0A0B0D; font-weight: 600">Turn off 2FA</button></div>
+</div></div>
+
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E; letter-spacing: 0.06em">SETTINGS · REVOKE HOST</span>
+<div role="dialog" aria-label="Revoke host" style="background: #141519; border: 1px solid #26282D; border-radius: 10px; display: flex; flex-direction: column; box-shadow: 0 16px 40px rgba(0,0,0,0.45)">
+<div style="display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid #26282D"><h2 style="margin: 0; font-size: 16px; font-weight: 600">Revoke pi-garage?</h2></div>
+<div style="padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; color: #C4C8CF; line-height: 1.5"><p style="margin: 0">The agent's credential stops working right away and the host disappears from Docklet.</p><p style="margin: 0">Containers on pi-garage keep running. Remove the docklet-agent container there to clean up, or add the host again later with a new join command.</p></div>
+<div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid #26282D"><button style="height: 32px; padding: 0 14px; border-radius: 6px; border: 0; background: none; color: #C4C8CF">Cancel</button><button style="height: 32px; padding: 0 16px; border-radius: 6px; border: 0; background: #F0616D; color: #0A0B0D; font-weight: 600">Revoke</button></div>
+</div></div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2140}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { pr: { dang: true, cache: true, stopped: true, vols: false, nets: false }, anon: false, typed: '', bits: [true, true, true, true, false, true, true, false, true], dest: 'archive' }; }
+  renderVals() {
+    const G = '#2EBD85', R = '#F0616D', B = '#4C82FB', MUTED = '#8A919E';
+    const st = this.state;
+    const P = [['dang', 'Dangling images', '4 untagged images left over from rebuilds', 1024, false], ['cache', 'Build cache', 'Layers kept to speed up rebuilds', 1946, false], ['stopped', 'Stopped containers', 'backup-job (exited 0 at 01:05). Untick it if something starts it on a schedule.', 12, false], ['nets', 'Unused networks', 'old_test', 0, false], ['vols', 'Unused volumes', 'old_cache (640 MB) and 1 anonymous volume (12 MB). Deletes their data permanently.', 652, true]];
+    const fmt = (mb) => mb >= 1024 ? (mb / 1024).toFixed(1) + ' GB' : mb + ' MB';
+    const prune = P.map(([k, title, detail, mb, danger]) => ({ title, detail, size: mb ? fmt(mb) : '—', on: !!st.pr[k],
+      titleStyle: 'font-weight: 500; color: ' + (danger && st.pr[k] ? R : '#E8EAED'), flip: () => this.setState({ pr: { ...st.pr, [k]: !st.pr[k] } }) }));
+    const total = P.reduce((s, p) => s + (st.pr[p[0]] ? p[3] : 0), 0);
+    const vol = st.pr.vols;
+    const perm = ['Owner', 'Group', 'Others'].map((who, i) => ({ who, bits: ['read', 'write', 'run'].map((what, j) => { const n = i * 3 + j; return { label: who + ' can ' + what, on: st.bits[n], flip: () => { const b = st.bits.slice(); b[n] = !b[n]; this.setState({ bits: b }); } }; }) }));
+    const digit = (i) => (st.bits[i * 3] ? 4 : 0) + (st.bits[i * 3 + 1] ? 2 : 0) + (st.bits[i * 3 + 2] ? 1 : 0);
+    const octal = '0' + digit(0) + digit(1) + digit(2);
+    const symbolic = st.bits.map((on, i) => on ? 'rwx'.charAt(i % 3) : '-').join('');
+    const ok = st.typed.trim() === 'assets';
+    const folder = 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', db = 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zm0 0v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6';
+    const T = [['files', 0, '▾', folder, '/data', 'files'], ['www', 1, '▾', folder, '', 'files/www'], ['site-v2', 2, '›', folder, 'current', 'files/www/site-v2'], ['archive', 2, '', folder, '', 'files/www/archive'], ['shared', 1, '›', folder, '', 'files/shared'], ['stacks', 0, '›', folder, '/srv/stacks', 'stacks'], ['nextcloud_data', 0, '›', db, 'volume', 'nextcloud_data'], ['grafana_data', 0, '›', db, 'volume', 'grafana_data']];
+    const tree = T.map(([name, depth, chev, icon, note, path]) => { const on = st.dest === name, cur = note === 'current';
+      return { name, chev, icon, note, indent: 'width: ' + depth * 18 + 'px; flex: none', fill: icon === folder ? 'rgba(76,130,251,0.18)' : 'none', stroke: icon === folder ? B : MUTED, path,
+        pick: () => { if (!cur) this.setState({ dest: name }); },
+        style: 'display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 8px; border: 0; border-radius: 6px; font-size: 12px; ' + (on ? 'background: rgba(76,130,251,0.14); color: #E8EAED' : cur ? 'background: none; color: #5B616B; cursor: not-allowed' : 'background: none; color: #C4C8CF') }; });
+    const destRow = T.find((t) => t[0] === st.dest);
+    return { prune, pruneNote: vol ? 'Includes volume data. This can’t be undone.' : 'Volumes are never pruned unless you tick them.',
+      pruneBtn: total ? 'Prune ' + fmt(total) : 'Nothing selected',
+      pruneBtnStyle: 'height: 32px; padding: 0 16px; border-radius: 6px; border: 0; font-weight: 600; ' + (!total ? 'background: #1E2025; color: #5B616B' : vol ? 'background: ' + R + '; color: #0A0B0D' : 'background: ' + B + '; color: #FFFFFF'),
+      anon: st.anon, flipAnon: () => this.setState({ anon: !st.anon }), anonState: st.anon ? 'deleted · 36 MB' : 'kept · 36 MB', anonStyle: 'color: ' + (st.anon ? R : G),
+      doomed: [{ n: 'assets/', d: 'folder · 1,282 files · 11.8 MB' }, { n: 'site-v2.zip', d: '14.2 MB' }, { n: 'logo.png', d: '48.2 KB' }],
+      typed: st.typed, type: (e) => this.setState({ typed: e.target.value }), delLocked: ok ? 'false' : 'true',
+      delStyle: 'height: 32px; padding: 0 16px; border-radius: 6px; border: 0; font-weight: 600; ' + (ok ? 'background: ' + R + '; color: #0A0B0D' : 'background: #1E2025; color: #5B616B'),
+      perm, octal, symbolic, tree, dest: '/data/' + (destRow ? destRow[5] : '') + '/' };
+  }
+}
+</script>
+</body>
+</html>

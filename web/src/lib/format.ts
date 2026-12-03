@@ -87,6 +87,12 @@ export function dateTime(t: string | number | Date | undefined): string {
   return `${date(d)}, ${p2(d.getHours())}:${p2(d.getMinutes())}`;
 }
 
+/** "2 Jan", for dates close enough that the year is obvious. */
+export function dayMonth(t: string | number | Date | undefined): string {
+  const d = validDate(t);
+  return d ? `${d.getDate()} ${MONTHS[d.getMonth()]}` : '—';
+}
+
 /** 21 Nov this year, 21 Nov 2025 otherwise. */
 export function shortDate(t: string | number | Date | undefined, now = new Date()): string {
   const d = validDate(t);
@@ -129,4 +135,30 @@ export function memPair(mem: number, limit: number) {
   const b = bytes(limit);
   if (a.endsWith(' GB') && b.endsWith(' GB')) return `${a.slice(0, -3)} / ${b}`;
   return `${a} / ${b}`;
+}
+
+const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+/** "Today 05:02", "Yesterday 21:15", else "1 Dec". */
+export function dayOrDate(t: string | number | Date | undefined, now = new Date()): string {
+  const d = validDate(t);
+  if (!d) return '—';
+  const p2 = (n: number) => String(n).padStart(2, '0');
+  if (sameDay(d, now)) return `Today ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  const y = new Date(now);
+  y.setDate(y.getDate() - 1);
+  if (sameDay(d, y)) return `Yesterday ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  return shortDate(d, now);
+}
+
+/** "Now" for the last two minutes, "Yesterday" for one day, else ago(). */
+export function lastActive(t: string | number | Date | undefined, now = new Date()): string {
+  const d = validDate(t);
+  if (!d) return '—';
+  const s = (now.getTime() - d.getTime()) / 1000;
+  if (s < 120) return 'Now';
+  const y = new Date(now);
+  y.setDate(y.getDate() - 1);
+  if (s >= 86400 && sameDay(d, y)) return 'Yesterday';
+  return ago(d, now.getTime());
 }

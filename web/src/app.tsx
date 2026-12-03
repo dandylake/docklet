@@ -6,13 +6,14 @@ import { loadSession, session } from './lib/session';
 import { live } from './lib/stream';
 import { loadHosts, watchHosts } from './lib/hosts';
 import { Header } from './components/Header';
-import { NotFound, Placeholder } from './pages/Placeholder';
+import { NotFound } from './pages/NotFound';
 import { SignIn } from './pages/SignIn';
 import { Containers } from './pages/containers/Containers';
 import { ContainerDetail } from './pages/containers/Detail';
 import { Images } from './pages/images/Images';
 import { Volumes } from './pages/volumes/Volumes';
 import { Networks } from './pages/networks/Networks';
+import { Settings } from './pages/settings/Settings';
 import { Setup } from './pages/Setup';
 import { DialogHost } from './components/Dialog';
 import { Toasts } from './components/Toasts';
@@ -106,7 +107,7 @@ function Route() {
   if (match('/images', p)) return <Images />;
   if (match('/volumes', p)) return <Volumes />;
   if (match('/networks', p)) return <Networks />;
-  if (match('/settings/:section?', p)) return <Placeholder title="Settings" />;
+  if ((m = match('/settings/:section?', p))) return <Settings section={m.section} />;
   return <NotFound />;
 }
 

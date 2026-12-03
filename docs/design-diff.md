@@ -142,3 +142,30 @@ Compared with `png/07-networks.png` (list, inspect panel, Create network dialog)
   - **Added:** for macvlan and ipvlan, an optional "Parent interface" field (sets `parent`). Without it, Docker uses a dummy interface and the LAN can't reach the network, which defeats the point of those drivers.
   - The driver cards are a radio group (arrow keys move between them).
 - **Prune unused…** is disabled ("Coming in a later milestone").
+
+## 12 · Settings · Security
+
+Compared with `png/12-settings-security.png`. M1 builds Password, Two-factor authentication and Active sessions (plan decision 3).
+
+- **Not in M1:**
+  - "How you're connected" (the connection checks) and "Recent sign-in activity" come in M4. The sign-in activity is already recorded (`activity.jsonl`), so M4 can show history from today.
+  - General, Hosts, Activity log and About are shown in the Settings menu but dimmed, with "Coming in a later milestone". Their URLs open a short note with a link back to Security.
+- **Password:**
+  - The subtitle reads "Account <email> · last changed N ago" (plan decision 1). It reads "set from DOCKLET_PASSWORD" when the password came from the environment.
+  - Change password opens the three fields inline, as on the board, and the button turns into Cancel.
+  - Show/hide toggles on the fields, as on the sign-in pages.
+  - Errors show inline (wrong current password, too short, mismatch). Success shows a toast saying other sessions were signed out.
+- **Two-factor:**
+  - Turn off… and Generate new codes… use the Dialogs board's "Confirm it's you". The board's second sentence ("Asked for: …") reads as a note to developers, so each action says what happens instead:
+    - turning 2FA off signs out other sessions and forgets remembered devices;
+    - new codes replace the old ones.
+  - New recovery codes show in a dialog with Download .txt and Copy, the same as the last setup step. Done stays disabled until "I've stored these codes somewhere safe" is ticked.
+  - Set up 2FA (no design) opens a dialog with setup's QR, key and code check, then the recovery codes. The setup page and this dialog share one component.
+  - With 2 or fewer recovery codes left, the count turns amber and adds "generate new ones soon".
+- **Active sessions:**
+  - The second line under the browser shows only the OS. There's no place, since Docklet has no GeoIP (plan decision 3).
+  - "Sign out all other sessions" is disabled when there are none.
+  - Sign out acts right away with a toast, as on the board. It's reversible: you sign in again.
+  - The list refreshes after password and 2FA changes, which end other sessions.
+  - Times: "Today 05:02" / "Yesterday 21:15" / "1 Dec"; "Now" / "2 hours ago" / "Yesterday"; "Until 2 Jan".
+- **Header:** the gear gets the board's blue ring on Settings pages.

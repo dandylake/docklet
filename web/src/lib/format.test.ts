@@ -39,3 +39,17 @@ describe('dateTime', () => {
     expect(dateTime(new Date(2026, 8, 3, 9, 5))).toBe('3 Sep 2026, 09:05');
   });
 });
+
+describe('session times', () => {
+  it('reads like the Security board', async () => {
+    const { dayOrDate, lastActive } = await import('./format');
+    const now = new Date(2026, 11, 3, 9, 0);
+    expect(dayOrDate(new Date(2026, 11, 3, 5, 2), now)).toBe('Today 05:02');
+    expect(dayOrDate(new Date(2026, 11, 2, 21, 15), now)).toBe('Yesterday 21:15');
+    expect(dayOrDate(new Date(2026, 11, 1, 8, 0), now)).toBe('1 Dec');
+    expect(lastActive(new Date(2026, 11, 3, 8, 59), now)).toBe('Now');
+    expect(lastActive(new Date(2026, 11, 3, 7, 0), now)).toBe('2 hours ago');
+    expect(lastActive(new Date(2026, 11, 2, 8, 0), now)).toBe('Yesterday');
+    expect(lastActive(new Date(2026, 10, 28, 8, 0), now)).toBe('5 days ago');
+  });
+});

@@ -1,13 +1,3 @@
-export function Placeholder({ title }: { title: string }) {
-  return (
-    <section class="page" aria-label={title}>
-      <div style="padding: 14px 16px">
-        <h1 style="font-size: 18px; font-weight: 600">{title}</h1>
-      </div>
-    </section>
-  );
-}
-
 export function NotFound() {
   return (
     <section class="page" aria-label="Not found">

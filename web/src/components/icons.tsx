@@ -55,3 +55,11 @@ export function GearIcon({ size = 16 }: { size?: number }) {
     </svg>
   );
 }
+
+// Settings navigation and sessions (Settings board).
+export const MenuLinesIcon = stroke(<path d="M4 6h16M4 12h16M4 18h10" />, 1.8);
+export const ShieldIcon = stroke(<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z" />, 1.8);
+export const HostsIcon = stroke(<path d="M3 5h18v6H3zM3 13h18v6H3zM7 8h.01M7 16h.01" />, 1.8);
+export const ClockIcon = stroke(<path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" />, 1.8);
+export const LaptopIcon = stroke(<path d="M4 5h16v11H4zM2 19h20" />, 1.8);
+export const PhoneIcon = stroke(<path d="M7 2h10v20H7zM11 18h2" />, 1.8);

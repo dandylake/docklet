@@ -1,0 +1,222 @@
+// Package state keeps Docklet's small JSON state file in DOCKLET_STATE.
+//
+// Writes are atomic (temp file, fsync, rename) and guarded by an flock on a sibling lock
+// file, so `docklet reset-2fa` can change the file while the panel runs. Every read checks
+// the file's modification time and reloads when another process changed it.
+package state
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sync"
+	"syscall"
+	"time"
+)
+
+// FileName is the state file inside the state directory.
+const FileName = "docklet.json"
+
+// State is everything Docklet persists besides the activity log.
+type State struct {
+	Version  int        `json:"version"`
+	Secret   string     `json:"secret,omitempty"` // base64; used when DOCKLET_SECRET is unset
+	Admin    *Admin     `json:"admin,omitempty"`
+	Sessions []*Session `json:"sessions,omitempty"`
+}
+
+// Admin is the single admin account.
+type Admin struct {
+	Email             string    `json:"email"`
+	PasswordHash      string    `json:"passwordHash"`
+	PasswordChangedAt time.Time `json:"passwordChangedAt"`
+	CreatedAt         time.Time `json:"createdAt"`
+	Preset            bool      `json:"preset,omitempty"` // created from DOCKLET_PASSWORD
+	TOTP              *TOTP     `json:"totp,omitempty"`
+	PendingTOTP       *Pending  `json:"pendingTotp,omitempty"`
+	Recovery          []Code    `json:"recovery,omitempty"`
+}
+
+// TOTP is an enabled authenticator. Secret is encrypted with the state secret.
+type TOTP struct {
+	Secret   string    `json:"secret"`
+	AddedAt  time.Time `json:"addedAt"`
+	LastStep int64     `json:"lastStep"` // highest time step used, so a code can't be replayed
+}
+
+// Pending is an authenticator being set up but not yet confirmed.
+type Pending struct {
+	Secret    string    `json:"secret"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+// Code is a hashed one-time recovery code.
+type Code struct {
+	Hash   string     `json:"hash"`
+	UsedAt *time.Time `json:"usedAt,omitempty"`
+}
+
+// Session is a signed-in browser.
+type Session struct {
+	ID              string    `json:"id"` // SHA-256 of the cookie token, never the token itself
+	CreatedAt       time.Time `json:"createdAt"`
+	LastSeen        time.Time `json:"lastSeen"`
+	IP              string    `json:"ip"`
+	UserAgent       string    `json:"userAgent"`
+	TwoFactor       bool      `json:"twoFactor"`                 // signed in with a 2FA code or recovery code
+	RememberedUntil time.Time `json:"rememberedUntil,omitzero"` // device skips 2FA until then
+	DeviceID        string    `json:"deviceId,omitempty"`       // SHA-256 of the remember-device token
+}
+
+// Store guards the state file.
+type Store struct {
+	dir  string
+	mu   sync.Mutex
+	st   *State
+	mod  time.Time
+	size int64
+}
+
+// Open loads (or creates) the state file in dir.
+func Open(dir string) (*Store, error) {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, fmt.Errorf("state directory %s: %w", dir, err)
+	}
+	s := &Store{dir: dir}
+	unlock, err := s.lock()
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+	if err := s.load(); err != nil {
+		return nil, err
+	}
+	return s, nil
+}
+
+// Dir is the state directory.
+func (s *Store) Dir() string { return s.dir }
+
+func (s *Store) path() string { return filepath.Join(s.dir, FileName) }
+
+func (s *Store) lock() (func(), error) {
+	f, err := os.OpenFile(filepath.Join(s.dir, ".lock"), os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return nil, fmt.Errorf("state lock: %w", err)
+	}
+	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
+		f.Close()
+		return nil, fmt.Errorf("state lock: %w", err)
+	}
+	return func() {
+		_ = syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
+		f.Close()
+	}, nil
+}
+
+// load reads the file; a missing file is an empty state.
+func (s *Store) load() error {
+	b, err := os.ReadFile(s.path())
+	if errors.Is(err, os.ErrNotExist) {
+		s.st = &State{Version: 1}
+		s.mod, s.size = time.Time{}, -1
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("read state: %w", err)
+	}
+	st := &State{}
+	if err := json.Unmarshal(b, st); err != nil {
+		return fmt.Errorf("state file %s is damaged: %w", s.path(), err)
+	}
+	s.st = st
+	if fi, err := os.Stat(s.path()); err == nil {
+		s.mod, s.size = fi.ModTime(), fi.Size()
+	}
+	return nil
+}
+
+// refresh reloads when another process changed the file since we last saw it.
+func (s *Store) refresh() error {
+	fi, err := os.Stat(s.path())
+	if errors.Is(err, os.ErrNotExist) {
+		if s.size == -1 {
+			return nil
+		}
+		return s.load()
+	}
+	if err != nil {
+		return err
+	}
+	if fi.ModTime().Equal(s.mod) && fi.Size() == s.size {
+		return nil
+	}
+	return s.load()
+}
+
+// View calls fn with the current state. fn must not keep or modify it.
+func (s *Store) View(fn func(*State)) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := s.refresh(); err != nil {
+		return err
+	}
+	fn(s.st)
+	return nil
+}
+
+// Update applies fn and writes the result. If fn returns an error nothing is written
+// and the in-memory state is reloaded from disk.
+func (s *Store) Update(fn func(*State) error) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	unlock, err := s.lock()
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	if err := s.refresh(); err != nil {
+		return err
+	}
+	if err := fn(s.st); err != nil {
+		_ = s.load()
+		return err
+	}
+	return s.write()
+}
+
+func (s *Store) write() error {
+	b, err := json.MarshalIndent(s.st, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(s.dir, ".docklet-*.json")
+	if err != nil {
+		return fmt.Errorf("write state: %w", err)
+	}
+	defer os.Remove(tmp.Name())
+	if err := tmp.Chmod(0o600); err != nil {
+		tmp.Close()
+		return err
+	}
+	if _, err := tmp.Write(append(b, '\n')); err != nil {
+		tmp.Close()
+		return fmt.Errorf("write state: %w", err)
+	}
+	if err := tmp.Sync(); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp.Name(), s.path()); err != nil {
+		return fmt.Errorf("write state: %w", err)
+	}
+	if fi, err := os.Stat(s.path()); err == nil {
+		s.mod, s.size = fi.ModTime(), fi.Size()
+	}
+	return nil
+}

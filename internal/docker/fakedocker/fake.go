@@ -522,6 +522,12 @@ func (e *Engine) logs(w http.ResponseWriter, r *http.Request, c *ctr) {
 		case <-r.Context().Done():
 			return
 		case t := <-tick.C:
+			e.mu.Lock()
+			up := c.running()
+			e.mu.Unlock()
+			if !up {
+				return // like Docker, a followed log ends when the container stops
+			}
 			n++
 			l := [2]string{"out", fmt.Sprintf(`172.18.0.4 - - "GET /index.php/apps/dashboard/ HTTP/1.1" 200 %d`, 4000+n)}
 			if c.Name == "nextcloud" && n%5 == 0 {

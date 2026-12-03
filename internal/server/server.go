@@ -9,6 +9,7 @@ import (
 	"docklet/internal/auth"
 	"docklet/internal/clientip"
 	"docklet/internal/config"
+	"docklet/internal/hosts"
 	"docklet/internal/httpx"
 	"docklet/internal/stream"
 	"docklet/internal/version"
@@ -24,6 +25,7 @@ type Server struct {
 
 	auth      *auth.Service
 	hub       *stream.Hub
+	hosts     *hosts.Registry
 	hostLabel func() string
 }
 
@@ -34,6 +36,7 @@ type Options struct {
 	UI     fs.FS
 	Auth   *auth.Service
 	Hub    *stream.Hub
+	Hosts  *hosts.Registry
 	// HostLabel names the local machine on the sign-in screen (Docker's host name).
 	HostLabel func() string
 }
@@ -49,6 +52,7 @@ func New(o Options) *Server {
 
 		auth:      o.Auth,
 		hub:       o.Hub,
+		hosts:     o.Hosts,
 		hostLabel: o.HostLabel,
 	}
 	s.routes()
@@ -61,6 +65,9 @@ func (s *Server) routes() {
 	})
 	s.authRoutes()
 	s.streamRoutes()
+	if s.hosts != nil {
+		s.hostRoutes()
+	}
 	s.mux.Handle("/api/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, httpx.Errorf(http.StatusNotFound, "not_found", "No such API endpoint."))
 	}))

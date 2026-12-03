@@ -13,14 +13,20 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
 	"docklet/internal/activity"
+	"docklet/internal/agent"
 	"docklet/internal/auth"
 	"docklet/internal/config"
+	"docklet/internal/docker"
+	"docklet/internal/hosts"
+	"docklet/internal/live"
 	"docklet/internal/server"
 	"docklet/internal/state"
+	"docklet/internal/stream"
 	"docklet/internal/version"
 	"docklet/web"
 )
@@ -85,7 +91,24 @@ func runPanel() error {
 		printSetupCode(code, exp)
 	}
 
-	srv := server.New(server.Options{Config: cfg, Log: log, UI: web.Dist(), Auth: authSvc})
+	dc, err := docker.New(cfg.DockerHost)
+	if err != nil {
+		return err
+	}
+	local := agent.New(dc, log)
+	registry := hosts.NewRegistry()
+	registry.Add(&hosts.Host{ID: hosts.LocalID, Name: "local", Local: true, Transport: hosts.InProcess(local)})
+	if st := local.Status(ctx); st.Reachable {
+		log.Info("docker reachable", "host", cfg.DockerHost, "version", st.DockerVersion, "name", st.Name)
+	} else {
+		log.Warn("can't reach docker yet; pages will show the problem until it comes back", "host", cfg.DockerHost, "err", st.Error)
+	}
+	producers := &live.Producers{Hosts: registry, Log: log}
+	hub := stream.New(stream.Options{Router: producers.Route, Log: log})
+	defer hub.Close()
+
+	srv := server.New(server.Options{Config: cfg, Log: log, UI: web.Dist(), Auth: authSvc, Hub: hub, Hosts: registry,
+		HostLabel: hostLabel(local)})
 	hs := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           srv.Handler(),
@@ -143,4 +166,27 @@ func reset2FA() error {
 	}
 	fmt.Println("Two-factor sign-in is off. Sign in with your password, then set it up again in Settings.")
 	return nil
+}
+
+// hostLabel names this machine on the sign-in screen: Docker's host name, cached, or
+// the OS host name when Docker can't be reached.
+func hostLabel(a *agent.Agent) func() string {
+	var mu sync.Mutex
+	var name string
+	var at time.Time
+	return func() string {
+		mu.Lock()
+		defer mu.Unlock()
+		if name != "" && time.Since(at) < 5*time.Minute {
+			return name
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		if st := a.Status(ctx); st.Name != "" {
+			name, at = st.Name, time.Now()
+			return name
+		}
+		h, _ := os.Hostname()
+		return h
+	}
 }

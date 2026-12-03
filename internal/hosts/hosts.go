@@ -1,0 +1,120 @@
+// Package hosts keeps the machines the panel manages. Each host is reached through an
+// http.RoundTripper to its agent: the built-in local agent is called in-process, and
+// remote agents (milestone 5) go over their WebSocket. Panel code never cares which.
+package hosts
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"sort"
+	"sync"
+)
+
+// LocalID is the id of the built-in local agent.
+const LocalID = "local"
+
+// Host is one managed machine.
+type Host struct {
+	ID        string
+	Name      string
+	Local     bool
+	Transport http.RoundTripper
+}
+
+// Client returns an http.Client whose requests go to the host's agent. Request URLs are
+// agent paths, e.g. "http://agent/containers".
+func (h *Host) Client() *http.Client { return &http.Client{Transport: h.Transport} }
+
+// Get sends a GET for an agent path and returns the response; status >= 400 is an error.
+func (h *Host) Get(ctx context.Context, path string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://agent"+path, nil)
+	if err != nil {
+		return nil, err
+	}
+	res, err := h.Transport.RoundTrip(req)
+	if err != nil {
+		return nil, err
+	}
+	if res.StatusCode >= 400 {
+		defer res.Body.Close()
+		var e struct {
+			Error   string `json:"error"`
+			Message string `json:"message"`
+			Code    string `json:"code"`
+		}
+		b, _ := io.ReadAll(io.LimitReader(res.Body, 64<<10))
+		_ = json.Unmarshal(b, &e)
+		msg := e.Error
+		if msg == "" {
+			msg = e.Message
+		}
+		if msg == "" {
+			msg = res.Status
+		}
+		return nil, &AgentError{Status: res.StatusCode, Code: e.Code, Message: msg}
+	}
+	return res, nil
+}
+
+// GetJSON fetches an agent path and decodes the JSON response into out.
+func (h *Host) GetJSON(ctx context.Context, path string, out any) error {
+	res, err := h.Get(ctx, path)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	return json.NewDecoder(res.Body).Decode(out)
+}
+
+// AgentError is an error response from an agent.
+type AgentError struct {
+	Status  int
+	Code    string
+	Message string
+}
+
+func (e *AgentError) Error() string { return fmt.Sprintf("%s", e.Message) }
+
+// Registry holds the hosts.
+type Registry struct {
+	mu    sync.RWMutex
+	hosts map[string]*Host
+}
+
+// NewRegistry returns an empty registry.
+func NewRegistry() *Registry { return &Registry{hosts: map[string]*Host{}} }
+
+// Add registers a host.
+func (r *Registry) Add(h *Host) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.hosts[h.ID] = h
+}
+
+// Get returns a host by id.
+func (r *Registry) Get(id string) (*Host, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	h, ok := r.hosts[id]
+	return h, ok
+}
+
+// List returns hosts, local first, then by name.
+func (r *Registry) List() []*Host {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	out := make([]*Host, 0, len(r.hosts))
+	for _, h := range r.hosts {
+		out = append(out, h)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Local != out[j].Local {
+			return out[i].Local
+		}
+		return out[i].Name < out[j].Name
+	})
+	return out
+}

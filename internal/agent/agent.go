@@ -1,0 +1,226 @@
+// Package agent is the per-machine side of Docklet: an http.Handler that serves the
+// Docker passthrough and the endpoints Docklet adds on top (container summaries, logs,
+// exec, stats, events, status). The panel reaches it through a hosts.Host transport:
+// in-process for the built-in local agent, over the agent WebSocket for remote ones.
+package agent
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"net/http/httputil"
+	"net/url"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+
+	"docklet/internal/docker"
+	"docklet/internal/httpx"
+	"docklet/internal/version"
+)
+
+// Agent serves one machine's Docker.
+type Agent struct {
+	dc  *docker.Client
+	log *slog.Logger
+	mux *http.ServeMux
+
+	infoMu  sync.Mutex
+	info    docker.Info
+	infoAt  time.Time
+	dockerV string
+	infoErr error
+}
+
+// New returns an agent for the given Docker client.
+func New(dc *docker.Client, log *slog.Logger) *Agent {
+	a := &Agent{dc: dc, log: log, mux: http.NewServeMux()}
+	a.mux.Handle("/docker/", a.passthrough())
+	a.mux.HandleFunc("GET /status", a.handleStatus)
+	a.mux.HandleFunc("GET /containers", a.handleContainers)
+	a.mux.HandleFunc("GET /containers/{id}/logs", a.handleLogs)
+	a.mux.HandleFunc("POST /containers/{id}/exec", a.handleExec)
+	a.mux.HandleFunc("GET /containers/{id}/stats", a.handleStats)
+	a.mux.HandleFunc("GET /events", a.handleEvents)
+	a.mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		httpx.Fail(w, httpx.Errorf(http.StatusNotFound, "not_found", "No such agent endpoint."))
+	})
+	return a
+}
+
+// ServeHTTP implements http.Handler.
+func (a *Agent) ServeHTTP(w http.ResponseWriter, r *http.Request) { a.mux.ServeHTTP(w, r) }
+
+// dockerError turns a Docker client error into an API error.
+func dockerError(err error) error {
+	var un *docker.Unreachable
+	if errors.As(err, &un) {
+		return &httpx.Error{Status: http.StatusBadGateway, Code: "docker_unreachable", Message: un.Error()}
+	}
+	var de *docker.Error
+	if errors.As(err, &de) {
+		return &httpx.Error{Status: de.Status, Code: "docker", Message: de.Message}
+	}
+	if errors.Is(err, context.Canceled) {
+		return &httpx.Error{Status: 499, Code: "canceled", Message: "Request cancelled."}
+	}
+	return err
+}
+
+// ---- passthrough ----
+
+// Passthrough blocks endpoints that hijack the connection (attach, exec start, BuildKit
+// sessions) and anything asking for a protocol upgrade. Exec goes through /exec instead.
+var blocked = []*regexp.Regexp{
+	regexp.MustCompile(`^(/v[\d.]+)?/containers/[^/]+/attach(/ws)?$`),
+	regexp.MustCompile(`^(/v[\d.]+)?/exec/[^/]+/start$`),
+	regexp.MustCompile(`^(/v[\d.]+)?/(session|grpc)$`),
+}
+
+func (a *Agent) passthrough() http.Handler {
+	target, _ := url.Parse("http://docker")
+	rp := &httputil.ReverseProxy{
+		Rewrite: func(pr *httputil.ProxyRequest) {
+			pr.SetURL(target)
+			pr.Out.URL.Path = strings.TrimPrefix(pr.In.URL.Path, "/docker")
+			pr.Out.URL.RawPath = ""
+			pr.Out.Header.Del("Cookie")
+			pr.Out.Header.Del("Authorization")
+			pr.Out.Header.Del("X-Docklet")
+		},
+		Transport:     a.dc.Transport(),
+		FlushInterval: -1, // pull progress and other streams pass straight through
+		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+			if r.Context().Err() != nil {
+				return
+			}
+			httpx.Fail(w, &httpx.Error{Status: http.StatusBadGateway, Code: "docker_unreachable", Message: err.Error()})
+		},
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p := strings.TrimPrefix(r.URL.Path, "/docker")
+		if r.Header.Get("Upgrade") != "" {
+			httpx.Fail(w, httpx.Errorf(http.StatusForbidden, "blocked", "Docklet doesn't pass connection upgrades to Docker."))
+			return
+		}
+		for _, re := range blocked {
+			if re.MatchString(p) {
+				httpx.Fail(w, httpx.Errorf(http.StatusForbidden, "blocked", "This Docker endpoint isn't available through Docklet."))
+				return
+			}
+		}
+		rp.ServeHTTP(w, r)
+	})
+}
+
+// ---- status ----
+
+// Status is the agent's health and identity.
+type Status struct {
+	Reachable     bool   `json:"reachable"`
+	Error         string `json:"error,omitempty"`
+	DockerHost    string `json:"dockerHost"`
+	Name          string `json:"name,omitempty"`
+	DockerVersion string `json:"dockerVersion,omitempty"`
+	AgentVersion  string `json:"agentVersion"`
+	NCPU          int    `json:"ncpu,omitempty"`
+	MemTotal      int64  `json:"memTotal,omitempty"`
+}
+
+// Status pings Docker and returns cached engine info.
+func (a *Agent) Status(ctx context.Context) Status {
+	st := Status{DockerHost: a.dc.Host(), AgentVersion: version.Version}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if err := a.dc.Ping(ctx); err != nil {
+		st.Error = err.Error()
+		return st
+	}
+	st.Reachable = true
+	a.infoMu.Lock()
+	defer a.infoMu.Unlock()
+	if time.Since(a.infoAt) > time.Minute || a.info.Name == "" {
+		if info, err := a.dc.Info(ctx); err == nil {
+			a.info, a.infoAt = info, time.Now()
+		}
+		if v, err := a.dc.Version(ctx); err == nil {
+			a.dockerV = v.Version
+		}
+	}
+	st.Name, st.DockerVersion, st.NCPU, st.MemTotal = a.info.Name, a.dockerV, a.info.NCPU, a.info.MemTotal
+	return st
+}
+
+func (a *Agent) handleStatus(w http.ResponseWriter, r *http.Request) {
+	httpx.JSON(w, http.StatusOK, a.Status(r.Context()))
+}
+
+// ---- events ----
+
+// handleEvents streams Docker events as NDJSON, with a keep-alive line every 15 s.
+func (a *Agent) handleEvents(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithCancel(r.Context())
+	defer cancel()
+	lines := make(chan any, 64)
+	errc := make(chan error, 1)
+	go func() {
+		errc <- a.dc.Events(ctx, func(ev docker.Event) {
+			select {
+			case lines <- ev:
+			case <-ctx.Done():
+			}
+		})
+	}()
+	// Make sure Docker accepted the request before sending 200.
+	select {
+	case err := <-errc:
+		if err != nil {
+			httpx.Fail(w, dockerError(err))
+			return
+		}
+	case <-time.After(150 * time.Millisecond):
+	}
+	ndjson(w, r, lines, errc)
+}
+
+// ndjson writes values from lines as NDJSON until errc yields or the client leaves.
+func ndjson(w http.ResponseWriter, r *http.Request, lines <-chan any, errc <-chan error) {
+	w.Header().Set("Content-Type", "application/x-ndjson")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Accel-Buffering", "no")
+	w.WriteHeader(http.StatusOK)
+	httpx.Flush(w)
+	enc := json.NewEncoder(w)
+	ping := time.NewTicker(15 * time.Second)
+	defer ping.Stop()
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case v := <-lines:
+			if enc.Encode(v) != nil {
+				return
+			}
+			// Drain what's queued before flushing.
+			for n := len(lines); n > 0; n-- {
+				enc.Encode(<-lines)
+			}
+			httpx.Flush(w)
+		case err := <-errc:
+			for n := len(lines); n > 0; n-- {
+				enc.Encode(<-lines)
+			}
+			if err != nil {
+				enc.Encode(map[string]string{"t": "error", "message": err.Error()})
+			}
+			httpx.Flush(w)
+			return
+		case <-ping.C:
+			enc.Encode(map[string]string{"t": "ping"})
+			httpx.Flush(w)
+		}
+	}
+}

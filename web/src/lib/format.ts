@@ -55,6 +55,7 @@ export function ago(t: string | number | Date | undefined, now = Date.now()): st
     [60, 'minute'],
     [3600, 'hour'],
     [86400, 'day'],
+    [86400 * 7, 'week'],
     [86400 * 30, 'month'],
     [86400 * 365, 'year'],
   ];

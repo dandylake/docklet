@@ -60,3 +60,30 @@ Each M1 screen was compared with its board in `docs/design/png/` using screensho
   - An empty section says so ("No mounts.") instead of disappearing.
 - **The KPIs** show "—" while the container isn't running. A stopped container with a memory limit shows "limit 512 MB", as in the list. Restarts turn red above 2.
 - **A removed container** shows "nextcloud was removed" with a way back to the list. A wrong name in the URL shows "No container called …".
+
+## 05 · Images
+
+Compared with `png/05-images.png` (list, inspect panel, Pull dialog).
+
+- **Order.** Images are sorted by size, largest first. The board's sample list is roughly in that order but has no stated rule.
+- **Run… and Prune unused…** are shown but disabled ("Coming in a later milestone"). Run needs the Run dialog (board 04), and pruning comes in a later milestone.
+- **Used by chips** show each container's real state: a green dot when it's up, a grey dot otherwise. The board shows every chip green.
+- **Chips are links** to the container's page.
+- **Remove… on an in-use image** is disabled. Its tooltip names the containers and says to remove them first. The board shows only the disabled colour.
+- **Remove dialog** uses the Remove container layout. The text says what will actually happen:
+  - an untagged image is deleted;
+  - a tag that shares its image with another tag is only untagged ("The image stays, because … still points to it");
+  - otherwise the image is deleted.
+  For several images, the dialog lists them with sizes.
+- **Selection bar.** Remove… skips images in use; the note says how many will be skipped. "Pull newer" pulls each selected tag again, shows one progress toast, then reports which tags got a newer image.
+- **Inspect panel** shows real image data:
+  - Platform includes the variant when there is one (e.g. linux/arm64/v8).
+  - "Also tagged" lists other tags that point to the same image.
+  - Every image shows its layers. The board only has sample layers for nextcloud.
+  - Layer commands drop the `/bin/sh -c #(nop)` prefix.
+- **Pull dialog:**
+  - The platform list starts with "Auto (linux/amd64)", naming the engine's own platform.
+  - Errors from the registry (not found, unauthorized) show inline and the dialog stays open.
+  - "Run in background" closes the dialog and turns the pull into a progress toast, which becomes a success or error toast when the pull ends.
+  - The "Private registry? Add credentials" link is omitted: registry credentials aren't in M1.
+- **"3 weeks ago".** Relative times now use weeks between 7 and 29 days, as the board does. This applies everywhere.

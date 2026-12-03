@@ -28,6 +28,8 @@
 .btn.link { height: auto; padding: 0; background: none; color: var(--blue); font-weight: 500; }
 .btn.link:hover:not(:disabled) { background: none; color: #7AA2FC; }
 a.btn.row { height: 26px; }
+.btn.row.danger-text:not(:disabled) { color: var(--red); }
+.btn.row.danger-text:hover:not(:disabled) { color: var(--red); }
 
 /* Banner under the header (connection lost, host offline). */
 .banner {
@@ -165,15 +167,15 @@ a.btn.row { height: 26px; }
 .dialog { width: 100%; max-width: 520px; background: var(--panel); border: 1px solid var(--control); border-radius: 10px; display: flex; flex-direction: column; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45); max-height: calc(100vh - 126px); }
 .dialog.sm { max-width: 440px; }
 .dialog.lg { max-width: 640px; }
-.dialog > header { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--control); flex: none; }
-.dialog > header h2 { font-size: 16px; font-weight: 600; flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.dialog > header .meta { font-size: 12px; color: var(--muted); }
-.dialog > header .x { width: 28px; height: 28px; border-radius: var(--radius); border: 0; background: none; color: var(--muted); display: grid; place-items: center; }
-.dialog > header .x:hover { color: var(--text); }
-.dialog > .body { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; overflow: auto; min-height: 0; }
-.dialog > .body p { line-height: 1.5; color: var(--text-2); }
-.dialog > footer { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--control); flex: none; }
-.dialog > footer .note { flex: 1; font-size: 12px; color: var(--muted); min-width: 0; }
+:is(.dialog, .dialog > form) > header { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--control); flex: none; }
+:is(.dialog, .dialog > form) > header h2 { font-size: 16px; font-weight: 600; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+:is(.dialog, .dialog > form) > header .meta { font-size: 12px; color: var(--muted); }
+:is(.dialog, .dialog > form) > header .x { width: 28px; height: 28px; border-radius: var(--radius); border: 0; background: none; color: var(--muted); display: grid; place-items: center; }
+:is(.dialog, .dialog > form) > header .x:hover { color: var(--text); }
+:is(.dialog, .dialog > form) > .body { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; overflow: auto; min-height: 0; }
+:is(.dialog, .dialog > form) > .body p { line-height: 1.5; color: var(--text-2); }
+:is(.dialog, .dialog > form) > footer { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--control); flex: none; }
+:is(.dialog, .dialog > form) > footer .note { flex: 1; font-size: 12px; color: var(--muted); min-width: 0; }
 .dialog .btn.cancel { background: none; color: var(--text-2); padding: 0 14px; font-weight: 400; }
 .dialog .btn.cancel:hover:not(:disabled) { background: none; color: var(--text); }
 .dialog .btn.primary, .dialog .btn.danger { padding: 0 16px; font-weight: 600; }
@@ -363,3 +365,26 @@ a.btn.row { height: 26px; }
 .dtable .r > :last-child { flex: 1 1 300px; font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; min-width: 0; }
 .dtable .foot { margin-top: 12px; font-size: 12px; color: var(--muted); }
 .dtable .envs { display: flex; flex-direction: column; gap: 2px; }
+
+/* Images */
+.table tbody tr.row.h40 { height: 40px; }
+.table tbody tr.row.active:not(.selected) { background: #17191D; }
+.linkcell { background: none; border: 0; padding: 0; color: var(--text); text-align: left; font-family: var(--mono); font-size: 12px; }
+.linkcell:hover { text-decoration: underline; text-decoration-color: var(--border-strong); }
+.tagc { color: #A9C3FF; }
+.layer { display: flex; flex-direction: column; gap: 3px; padding: 6px 0; border-bottom: 1px solid var(--raised); }
+.layer > span:first-child { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; }
+.layer > span:first-child > span:first-child { font-family: var(--mono); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.layer > span:first-child > span:last-child { font-family: var(--mono); color: var(--muted); flex: none; }
+.bar3 { height: 3px; border-radius: 2px; background: var(--raised); display: flex; }
+.bar3 > span { border-radius: 2px; background: var(--blue); }
+.pullbox { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radius); background: var(--base); }
+.pullbox > .h { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; }
+.pullbox > .h > b { font-weight: 500; }
+.pullbox > .h > span { font-family: var(--mono); color: var(--muted); }
+.pl { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 11px; }
+.pl > :first-child { width: 96px; color: var(--muted); flex: none; }
+.pl > .track { flex: 1; height: 4px; border-radius: 2px; background: var(--control); display: flex; overflow: hidden; }
+.pl > .track > span { transition: width .2s; }
+.pl > :last-child { width: 104px; text-align: right; flex: none; color: var(--text-2); }
+.host-dot { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }

@@ -10,6 +10,7 @@ import { NotFound, Placeholder } from './pages/Placeholder';
 import { SignIn } from './pages/SignIn';
 import { Containers } from './pages/containers/Containers';
 import { ContainerDetail } from './pages/containers/Detail';
+import { Images } from './pages/images/Images';
 import { Setup } from './pages/Setup';
 import { DialogHost } from './components/Dialog';
 import { Toasts } from './components/Toasts';
@@ -100,7 +101,7 @@ function Route() {
   let m: Record<string, string> | null;
   if (match('/containers', p)) return <Containers />;
   if ((m = match('/containers/:id/:tab?', p))) return <ContainerDetail key={m.id} name={m.id} tab={m.tab} />;
-  if (match('/images', p)) return <Placeholder title="Images" />;
+  if (match('/images', p)) return <Images />;
   if (match('/volumes', p)) return <Placeholder title="Volumes" />;
   if (match('/networks', p)) return <Placeholder title="Networks" />;
   if (match('/settings/:section?', p)) return <Placeholder title="Settings" />;

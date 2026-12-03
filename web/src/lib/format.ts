@@ -95,3 +95,24 @@ export function shortId(id: string | undefined, n = 12) {
 export function plural(n: number, one: string, many = one + 's') {
   return `${int(n)} ${n === 1 ? one : many}`;
 }
+
+/** Transfer rates: 512 B/s, 4.1 KB/s, 1.8 MB/s. */
+export function rate(bps: number | undefined): string {
+  if (bps == null || !isFinite(bps)) return '—';
+  if (bps < 1024) return `${Math.round(bps)} B/s`;
+  let v = bps;
+  let i = 0;
+  while (v >= 1024 && i < UNITS.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  return `${v < 100 ? v.toFixed(1) : Math.round(v)} ${UNITS[i]}/s`;
+}
+
+/** Memory against a limit, sharing the unit when both are GB: "1.2 / 1.5 GB", "412 MB / 1.5 GB". */
+export function memPair(mem: number, limit: number) {
+  const a = bytes(mem);
+  const b = bytes(limit);
+  if (a.endsWith(' GB') && b.endsWith(' GB')) return `${a.slice(0, -3)} / ${b}`;
+  return `${a} / ${b}`;
+}

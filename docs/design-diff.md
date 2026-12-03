@@ -40,3 +40,23 @@ Each M1 screen was compared with its board in `docs/design/png/` using screensho
 - **Remove dialog.** The status pill shows the container's actual state ("Unhealthy", "Running"), not always "Running", and only while it's running. The volume sizes come from Docker's disk usage and appear when it answers (it can be slow on big hosts). Containers that aren't running get "Remove" instead of "Stop and remove". Selecting several and pressing Remove… opens the same layout for all of them, listing each container with its state (plan decision 4). The dialog opens with Cancel focused, so Enter doesn't delete.
 - **Filters are in the URL** (`?state=attention&q=plex&group=none`), so a reload or a shared link keeps them.
 - **Scrolling.** The title, filters and footer stay put and the table scrolls under its pinned header. On the board the whole panel scrolls.
+
+## 03 · Container detail
+
+- **Browse files** and each mount's **Browse** are disabled with "Coming in a later milestone" (Files is milestone 2).
+- **The ⋯ menu** holds Copy ID, Download logs and Remove… (plan decision 5). Remove uses the Containers board's dialog and returns to the list.
+- **Start, Stop, Resume.** The second button reads Stop while the container runs or restarts, Start when it's stopped, and Resume when it's paused. Restart is disabled while it's stopped.
+- **The breadcrumb** shows the Compose project when there is one ("Containers / cloud"), otherwise just "Containers".
+- **The status pill** uses the same words and colours as the list (green Running, amber Unhealthy or Paused, red Crash loop, OOM killed, Exited (N), grey Exited (0) or Created).
+- **Logs.** "Last 500 lines" opens a menu with 100, 500, 1,000 and 5,000 (plan, section 8). The browser keeps the newest 10,000 lines. Scrolling up pauses following. New lines wait, and the button reads "Paused · 12 new", until you press it or scroll back to the bottom. When the container stops or starts again, a grey "— grafana stopped —" or "— grafana started again —" line marks it, and following carries on. Text that matches the filter is highlighted. Download saves the whole log as a file, with timestamps if they're on and only the chosen stream.
+- **Console.** "user: root" and the folder are buttons you click to type a different user or folder. They default to the container's configured user (else root) and its working directory. While a command runs, Run becomes Cancel. A stopped container shows "nextcloud isn't running. Start it to run commands." and the command field is disabled. An image without `sh` gets "This image has no shell (sh), so the console can't run commands in it."
+- **Stats** (plan decision 7). The charts fill from when you open the page, keep up to an hour, and say "since opened" rather than "last 1 hour". They're laid out two by two; the board's auto-fit grid would put three in the first row and one alone below at this width. Without a memory limit the Memory chart says "No memory limit set" and has no dashed line. A stopped container shows "Stats appear while grafana is running."
+- **Details.** A stopped container also gets a Finished row with its exit code. Reveal shows every `KEY=value` and turns into Hide.
+- **Sidebar.**
+  - Health check shows "Healthy" in green, "Starting", or "N failures in a row" in amber, and is left out when the image has no health check.
+  - Ports bound only to 127.0.0.1 say "local only" and have no Open button. Exposed but unpublished ports say "not published".
+  - Read-only mounts say so.
+  - Labels show six at first, with "Show all N".
+  - An empty section says so ("No mounts.") instead of disappearing.
+- **The KPIs** show "—" while the container isn't running. A stopped container with a memory limit shows "limit 512 MB", as in the list. Restarts turn red above 2.
+- **A removed container** shows "nextcloud was removed" with a way back to the list. A wrong name in the URL shows "No container called …".

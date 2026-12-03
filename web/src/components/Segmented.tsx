@@ -7,9 +7,9 @@ export interface SegOption<T extends string> {
   countClass?: string;
 }
 
-export function Segmented<T extends string>(props: { label: string; value: T; options: SegOption<T>[]; onChange: (v: T) => void }) {
+export function Segmented<T extends string>(props: { label: string; value: T; options: SegOption<T>[]; onChange: (v: T) => void; small?: boolean }) {
   return (
-    <div role="group" aria-label={props.label} class="seg">
+    <div role="group" aria-label={props.label} class={props.small ? 'seg sm' : 'seg'}>
       {props.options.map((o) => (
         <button type="button" key={o.value} aria-pressed={o.value === props.value} onClick={() => props.onChange(o.value)}>
           {o.label}

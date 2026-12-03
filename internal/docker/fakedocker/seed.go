@@ -54,6 +54,7 @@ type vol struct {
 	Name, Project string
 	SizeMB        int64
 	Created       time.Time
+	Labels, Opts  map[string]string // from Create
 }
 
 type netw struct {
@@ -141,15 +142,15 @@ func seed(now time.Time) ([]*ctr, []*img, []*vol, []*netw) {
 	y := now.Year()
 	date := func(m time.Month, d int) time.Time { return time.Date(y, m, d, 18, 4, 0, 0, time.UTC) }
 	volumes := []*vol{
-		{"nextcloud_data", "cloud", 2460, date(11, 21)},
-		{"pg_data", "cloud", 1640, date(11, 21)},
-		{"old_cache", "", 640, date(8, 2)},
-		{"grafana_data", "monitoring", 210, date(10, 3)},
-		{"prometheus_data", "monitoring", 140, date(10, 3)},
-		{"uptime-kuma_data", "monitoring", 88, date(10, 3)},
-		{"pihole_etc", "", 24, date(9, 14)},
-		{fakeID("anon-volume"), "", 12, date(9, 9)},
-		{"mosquitto_data", "", 6, date(9, 14)},
+		{"nextcloud_data", "cloud", 2460, date(11, 21), nil, nil},
+		{"pg_data", "cloud", 1640, date(11, 21), nil, nil},
+		{"old_cache", "", 640, date(8, 2), nil, nil},
+		{"grafana_data", "monitoring", 210, date(10, 3), nil, nil},
+		{"prometheus_data", "monitoring", 140, date(10, 3), nil, nil},
+		{"uptime-kuma_data", "monitoring", 88, date(10, 3), nil, nil},
+		{"pihole_etc", "", 24, date(9, 14), nil, nil},
+		{fakeID("anon-volume"), "", 12, date(9, 9), nil, nil},
+		{"mosquitto_data", "", 6, date(9, 14), nil, nil},
 	}
 
 	networks := []*netw{

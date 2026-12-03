@@ -21,3 +21,21 @@ describe('bytes', () => {
     expect(bytes(1023.9 * 1024 * 1024)).toBe('1.0 GB');
   });
 });
+
+describe('dates', () => {
+  it('writes short month names', async () => {
+    const { date, shortDate } = await import('./format');
+    const now = new Date(2026, 11, 3);
+    expect(shortDate(new Date(2026, 8, 14), now)).toBe('14 Sep');
+    expect(shortDate(new Date(2025, 10, 21), now)).toBe('21 Nov 2025');
+    expect(date(new Date(2026, 10, 21))).toBe('21 Nov 2026');
+    expect(date('0001-01-01T00:00:00Z')).toBe('—');
+  });
+});
+
+describe('dateTime', () => {
+  it('pads the time', async () => {
+    const { dateTime } = await import('./format');
+    expect(dateTime(new Date(2026, 8, 3, 9, 5))).toBe('3 Sep 2026, 09:05');
+  });
+});

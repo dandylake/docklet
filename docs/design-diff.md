@@ -87,3 +87,27 @@ Compared with `png/05-images.png` (list, inspect panel, Pull dialog).
   - "Run in background" closes the dialog and turns the pull into a progress toast, which becomes a success or error toast when the pull ends.
   - The "Private registry? Add credentials" link is omitted: registry credentials aren't in M1.
 - **"3 weeks ago".** Relative times now use weeks between 7 and 29 days, as the board does. This applies everywhere.
+
+## 06 · Volumes
+
+Compared with `png/06-volumes.png` (list, inspect panel, Create volume dialog).
+
+- **Sizes on demand.** Sizes show "—" until you press Calculate in the footer (plan decision 6). Calculate calls `/system/df`, which can be slow on big hosts. Afterwards the footer reads "Sizes calculated N min ago · Recalculate", as on the board. The size total in the subtitle appears only once sizes are known. Sizes are kept while the tab stays open.
+- **Order.** Named volumes are sorted by name, with anonymous volumes last. Once sizes are known, the list is sorted largest first, as on the board.
+- **Browse, Browse files, Download backup(s) and Prune unused…** are shown but disabled ("Coming in a later milestone"). The file explorer and backups arrive in M2, pruning in M4.
+- **Used by chips** show each container's real state and link to the container. A container that mounts the volume twice gets one chip.
+- **Remove… on an in-use volume** is disabled. Its tooltip names the containers.
+- **Remove dialog** uses the Remove container layout, with "Deletes its data permanently." in red (plan decision 4). For several volumes, the dialog lists them with their sizes when known. Bulk Remove skips volumes in use; the selection note says "N in use and can't be removed", as on the board.
+- **Inspect panel:**
+  - Labels lists every label, one per line, or "none". The board shows only the Compose project.
+  - Driver options appear when the volume has any.
+  - Mount cards link to the container.
+- **Create volume:**
+  - The name starts empty, with the board's example as placeholder text.
+  - An invalid name is flagged under the field.
+  - The Driver list holds `local` plus any volume plugins Docker reports.
+  - A bad options or labels line names its line number ("Labels, line 2: use key=value.").
+  - For `local`, a hint under Driver options shows how to bind a host folder.
+  - Docker silently returns the existing volume when a name is taken, so Docklet checks first and says "A volume named … already exists."
+  - After Create, a toast confirms and the new volume opens in the panel.
+- **Dates.** Month names are three letters everywhere ("14 Sep"), as on the boards. The browser's en-GB format would write "Sept".

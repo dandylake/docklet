@@ -3,6 +3,7 @@ package fakedocker
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -174,6 +175,9 @@ func (e *Engine) volUsers(name string) []*ctr {
 
 func (e *Engine) volJSON(v *vol) map[string]any {
 	labels := map[string]string{}
+	maps.Copy(labels, v.Labels)
+	opts := map[string]string{}
+	maps.Copy(opts, v.Opts)
 	if v.Project != "" {
 		labels["com.docker.compose.project"] = v.Project
 		labels["com.docker.compose.volume"] = strings.TrimPrefix(v.Name, v.Project+"_")
@@ -182,7 +186,7 @@ func (e *Engine) volJSON(v *vol) map[string]any {
 		labels["com.docker.volume.anonymous"] = ""
 	}
 	return map[string]any{"Name": v.Name, "Driver": "local", "Mountpoint": "/var/lib/docker/volumes/" + v.Name + "/_data",
-		"CreatedAt": v.Created.Format(time.RFC3339), "Labels": labels, "Scope": "local", "Options": map[string]string{}}
+		"CreatedAt": v.Created.Format(time.RFC3339), "Labels": labels, "Scope": "local", "Options": opts}
 }
 
 func (e *Engine) listVolumes(w http.ResponseWriter) {
@@ -214,7 +218,7 @@ func (e *Engine) createVolume(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	v := &vol{Name: body.Name, Created: e.now()}
+	v := &vol{Name: body.Name, Created: e.now(), Labels: body.Labels, Opts: body.DriverOpts}
 	e.volumes = append(e.volumes, v)
 	e.mu.Unlock()
 	e.emit("volume", "create", v.Name, map[string]string{"driver": "local"})

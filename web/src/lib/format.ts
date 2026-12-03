@@ -65,20 +65,33 @@ export function ago(t: string | number | Date | undefined, now = Date.now()): st
   return `${n} ${unit[1]}${n === 1 ? '' : 's'} ago`;
 }
 
-/** 3 Dec 2026, 14:05 */
-export function dateTime(t: string | number | Date | undefined): string {
-  if (!t) return '—';
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function validDate(t: string | number | Date | undefined): Date | null {
+  if (!t) return null;
   const d = new Date(t);
-  if (isNaN(d.getTime()) || d.getFullYear() < 1971) return '—';
-  return d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return isNaN(d.getTime()) || d.getFullYear() < 1971 ? null : d;
 }
 
 /** 3 Dec 2026 */
 export function date(t: string | number | Date | undefined): string {
-  if (!t) return '—';
-  const d = new Date(t);
-  if (isNaN(d.getTime()) || d.getFullYear() < 1971) return '—';
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const d = validDate(t);
+  return d ? `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}` : '—';
+}
+
+/** 3 Dec 2026, 14:05 */
+export function dateTime(t: string | number | Date | undefined): string {
+  const d = validDate(t);
+  if (!d) return '—';
+  const p2 = (n: number) => String(n).padStart(2, '0');
+  return `${date(d)}, ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+}
+
+/** 21 Nov this year, 21 Nov 2025 otherwise. */
+export function shortDate(t: string | number | Date | undefined, now = new Date()): string {
+  const d = validDate(t);
+  if (!d) return '—';
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}` + (d.getFullYear() !== now.getFullYear() ? ` ${d.getFullYear()}` : '');
 }
 
 /** 14:05:09 */

@@ -80,7 +80,7 @@ input[type=checkbox]:focus-visible { outline: 2px solid var(--blue); outline-off
 .nav .off { cursor: default; opacity: .55; }
 .search {
   display: flex; align-items: center; gap: 8px; background: var(--base); border-radius: var(--radius);
-  padding: 0 10px; height: 32px; flex: 0 1 320px;
+  padding: 0 10px; height: 32px; flex: 0 1 340px;
 }
 .search input { background: none; border: 0; outline: none; width: 100%; }
 .search input:disabled { cursor: default; }

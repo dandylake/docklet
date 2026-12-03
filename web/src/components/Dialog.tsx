@@ -141,6 +141,8 @@ export function ConfirmDialog(p: ConfirmProps) {
       onClose={p.onClose}
       busy={busy}
       size={p.size}
+      // A destructive dialog opens with Cancel focused, so Enter doesn't delete.
+      initialFocus={p.danger ? 'footer .btn.cancel' : undefined}
       footer={
         <>
           {p.note ? <span class="note">{p.note}</span> : null}

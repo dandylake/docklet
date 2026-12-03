@@ -27,3 +27,16 @@ Each M1 screen was compared with its board in `docs/design/png/` using screensho
 - **The password field** has a show/hide button.
 - **The recovery code step** also has "Remember this device for 30 days", so both ways of signing in behave the same.
 - **Verify** submits on its own when the sixth digit is typed or pasted.
+
+## 02 · Containers
+
+- **Order.** Projects are listed alphabetically with Standalone last. Within a group (or the whole list with Group: None), containers that need attention come first, then running, then stopped, each by name. The board's order isn't alphabetical and no rule is given.
+- **"1 needs attention"** on group rows, not the board's "1 need attention" (plan, section 8).
+- **Files** in each row is disabled with "Coming in a later milestone" until the file manager arrives in milestone 2. The empty state's Run… is disabled the same way.
+- **Ports of stopped containers.** The board shows 8081 for the OOM-killed imgproxy. Docker only reports published ports for running containers, so stopped ones show "—". Ports bound to 127.0.0.1 show as plain text, not links. Ports link to the same host name the browser used to reach Docklet.
+- **State words.** Beyond the board's five, these follow plan section 8: "Starting" (health check not yet passed) with a green dot, "Paused" in amber, "Exited (N)" in red for a non-zero exit, "Created" and "Dead". "Needs attention" counts unhealthy, crash loop, OOM killed, non-zero exits and dead.
+- **While an action runs**, the row's state reads "Stopping…", "Starting…" or "Restarting…" and its button shows a spinner. A toast reports the result ("Stopped grafana · Took 1 second.") or Docker's error.
+- **The ⋯ menu** holds Restart, Details and Remove… (plan decision 5).
+- **Remove dialog.** The status pill shows the container's actual state ("Unhealthy", "Running"), not always "Running", and only while it's running. The volume sizes come from Docker's disk usage and appear when it answers (it can be slow on big hosts). Containers that aren't running get "Remove" instead of "Stop and remove". Selecting several and pressing Remove… opens the same layout for all of them, listing each container with its state (plan decision 4). The dialog opens with Cancel focused, so Enter doesn't delete.
+- **Filters are in the URL** (`?state=attention&q=plex&group=none`), so a reload or a shared link keeps them.
+- **Scrolling.** The title, filters and footer stay put and the table scrolls under its pinned header. On the board the whole panel scrolls.

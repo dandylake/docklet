@@ -13,6 +13,7 @@ export function Segmented<T extends string>(props: { label: string; value: T; op
       {props.options.map((o) => (
         <button type="button" key={o.value} aria-pressed={o.value === props.value} onClick={() => props.onChange(o.value)}>
           {o.label}
+          {o.count != null ? ' ' : null}
           {o.count != null ? <span class={'count ' + (o.countClass ?? '')}>{o.count}</span> : null}
         </button>
       ))}

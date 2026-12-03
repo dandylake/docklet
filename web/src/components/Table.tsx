@@ -137,7 +137,7 @@ export function Table<T>(p: TableProps<T>) {
               </th>
             ) : null}
             {p.columns.map((c) => (
-              <th key={c.key} class={c.class} style={c.style}>
+              <th key={c.key} class={headClass(c.class)} style={c.style}>
                 {c.header}
               </th>
             ))}
@@ -148,6 +148,11 @@ export function Table<T>(p: TableProps<T>) {
       {loading && late ? <Skeleton label={p.loadingLabel ?? 'Loading…'} /> : null}
     </div>
   );
+}
+
+/** Header cells take only the column's alignment, not its cell styling (mono, colours). */
+function headClass(cls?: string) {
+  return cls?.split(' ').filter((x) => x === 'r' || x === 'actions' || x === 'nowrap').join(' ') || undefined;
 }
 
 const WIDTHS = [70, 55, 80, 45, 62, 50, 74, 58];

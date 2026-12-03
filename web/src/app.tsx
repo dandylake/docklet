@@ -8,6 +8,7 @@ import { loadHosts, watchHosts } from './lib/hosts';
 import { Header } from './components/Header';
 import { NotFound, Placeholder } from './pages/Placeholder';
 import { SignIn } from './pages/SignIn';
+import { Containers } from './pages/containers/Containers';
 import { Setup } from './pages/Setup';
 import { DialogHost } from './components/Dialog';
 import { Toasts } from './components/Toasts';
@@ -96,7 +97,7 @@ function SignedIn() {
 function Route() {
   const p = path.value;
   let m: Record<string, string> | null;
-  if (match('/containers', p)) return <Placeholder title="Containers" />;
+  if (match('/containers', p)) return <Containers />;
   if ((m = match('/containers/:id/:tab?', p))) return <Placeholder title={`Container ${m.id}`} />;
   if (match('/images', p)) return <Placeholder title="Images" />;
   if (match('/volumes', p)) return <Placeholder title="Volumes" />;

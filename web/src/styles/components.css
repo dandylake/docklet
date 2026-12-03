@@ -13,7 +13,7 @@
 .btn.primary:hover:not(:disabled) { background: #5B8DFB; color: #FFFFFF; }
 .btn.danger { background: var(--red); color: var(--base); }
 .btn.danger:hover:not(:disabled) { background: #F2727D; color: var(--base); }
-.btn.danger-text { color: var(--red); }
+.btn.danger-text, .btn.danger-text:hover:not(:disabled) { color: var(--red); }
 .btn.ghost { background: none; color: var(--muted); }
 .btn.ghost:hover:not(:disabled) { background: none; color: var(--text); }
 .btn.sm { height: 28px; padding: 0 10px; font-size: 12px; font-weight: 400; }
@@ -81,7 +81,7 @@ a.btn.row { height: 26px; }
 .seg button[aria-pressed=true] { background: var(--control); color: var(--text); }
 .seg .count { font-family: var(--mono); margin-left: 4px; color: var(--muted); }
 .seg .count.amber { color: var(--amber); }
-.filterbox { display: flex; align-items: center; gap: 8px; background: var(--base); border-radius: var(--radius); padding: 0 10px; height: 32px; flex: 1 1 220px; max-width: 320px; color: var(--muted); }
+.filterbox { display: flex; align-items: center; gap: 8px; background: var(--base); border-radius: var(--radius); padding: 0 10px; height: 32px; flex: 1 1 240px; max-width: 340px; color: var(--muted); }
 .filterbox input { background: none; border: 0; outline: none; color: var(--text); width: 100%; }
 .filterbox:focus-within { box-shadow: 0 0 0 1px var(--blue); }
 .filterbox button { border: 0; background: none; color: var(--muted); padding: 0; display: grid; place-items: center; }
@@ -104,10 +104,10 @@ a.btn.row { height: 26px; }
 .tablewrap { flex: 1; min-height: 0; overflow: auto; }
 .table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .table thead { position: sticky; top: 0; z-index: 1; background: var(--panel); box-shadow: 0 1px 0 var(--control); }
-.table th { padding: 8px; font-weight: 400; color: var(--muted); font-size: 11px; text-align: left; white-space: nowrap; }
+.table th { padding: 8px; font-weight: 400; color: var(--muted); font-size: 11px; font-family: var(--sans); text-align: left; white-space: nowrap; }
 .table th:first-child, .table td:first-child { padding-left: 16px; }
 .table th:last-child, .table td:last-child { padding-right: 16px; }
-.table th.sel, .table td.sel { width: 36px; padding-right: 0; }
+.table th.sel, .table td.sel { width: 52px; padding-right: 0; }
 .table td { padding: 0 8px; }
 .table tbody tr.row { height: 44px; border-top: 1px solid var(--raised); }
 .table tbody tr.row:hover { background: var(--hover); }
@@ -273,3 +273,4 @@ a.btn.row { height: 26px; }
 .rcodes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; background: var(--base); border-radius: var(--radius); padding: 14px 16px; font-family: var(--mono); font-size: 13px; letter-spacing: 0.04em; }
 .row2 { display: flex; gap: 8px; }
 .row2 > .btn { flex: 1; height: 36px; font-weight: 400; }
+.alert > span:last-child { white-space: pre-line; }

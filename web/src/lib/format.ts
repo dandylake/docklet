@@ -2,9 +2,12 @@
 
 const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
 
-/** 1.2 GB, 412 MB, 9 MB, 48.2 KB (binary multiples, as Docker reports). */
-export function bytes(n: number | undefined | null): string {
-  if (n == null || !isFinite(n)) return '—';
+/**
+ * Sizes as the boards write them: whole KB and MB, GB with one decimal (Images
+ * uses two). Binary multiples, as Docker reports them: 1.2 GB, 412 MB, 9 MB, 12 KB.
+ */
+export function bytes(n: number | undefined | null, gbDigits = 1): string {
+  if (n == null || !isFinite(n) || n < 0) return '—';
   if (n < 1024) return `${Math.round(n)} B`;
   let v = n;
   let i = 0;
@@ -12,8 +15,12 @@ export function bytes(n: number | undefined | null): string {
     v /= 1024;
     i++;
   }
-  const s = i >= 3 || v < 100 ? v.toFixed(1) : String(Math.round(v));
-  return `${s.replace(/\.0$/, '')} ${UNITS[i]}`;
+  // 1023.6 MB would round to "1024 MB": show it as GB instead.
+  if (i < 3 && Math.round(v) >= 1024) {
+    v /= 1024;
+    i++;
+  }
+  return `${i >= 3 ? v.toFixed(gbDigits) : Math.round(v)} ${UNITS[i]}`;
 }
 
 /** 1,284 */

@@ -2,6 +2,7 @@
 SHELL := /bin/bash
 GO ?= go
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+IMAGE ?= docklet
 LDFLAGS := -s -w -X docklet/internal/version.Version=$(VERSION)
 
 .PHONY: dev dev-fake build web test test-go test-web image clean
@@ -48,7 +49,7 @@ test-web: web/node_modules
 	cd web && npm run typecheck && npm test
 
 image:
-	docker build -t docklet .
+	docker build -t $(IMAGE) .
 
 # Removes the built binary only; `make web` rebuilds web/dist in place.
 clean:

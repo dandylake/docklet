@@ -27,7 +27,7 @@ docklet/
 ├── web/
 │   ├── embed.go            //go:embed dist → served by the Go binary
 │   ├── index.html, vite.config.ts, package.json, tsconfig.json
-│   ├── public/fonts/       Inter and JetBrains Mono woff2, self-hosted
+│   ├── public/             favicon (fonts come from @fontsource packages, bundled by Vite)
 │   └── src/
 │       ├── main.tsx, app.tsx, router.ts
 │       ├── lib/            api.ts (fetch + X-Docklet + 401 handling), stream.ts (SSE client), format.ts, store.ts
@@ -39,7 +39,7 @@ docklet/
 ├── Dockerfile, docker-compose.yml, Makefile
 ```
 
-**Third-party code.** Go: `golang.org/x/crypto/argon2` for Argon2id and `rsc.io/qr` for the 2FA QR code; everything else is the standard library. Frontend: `preact`, `@preact/signals`, `vite`, `@preact/preset-vite`, `typescript`, and `vitest` for tests. Fonts are self-hosted so a LAN-only install works offline.
+**Third-party code.** Go: `golang.org/x/crypto/argon2` for Argon2id and `rsc.io/qr` for the 2FA QR code; everything else is the standard library. Frontend: `preact`, `@preact/signals`, `vite`, `@preact/preset-vite`, `typescript`, and `vitest` for tests. Fonts are self-hosted (`@fontsource/inter`, `@fontsource/jetbrains-mono`, bundled into the build) so a LAN-only install works offline.
 
 ## 2. How the pieces fit
 
@@ -107,11 +107,10 @@ SSE topics:
 | Topic | Carries | Producer runs while |
 | --- | --- | --- |
 | `host/{host}` | Docker reachable or not, error text, version | always |
-| `containers/{host}` | "container changed" from Docker events; the page refetches, debounced | subscribed |
-| `images/{host}`, `volumes/{host}`, `networks/{host}` | change notices from Docker events | subscribed |
+| `events/{host}` | Docker events for containers, images, volumes and networks (`{type, action, id, name}`); each page refetches its list, debounced | subscribed |
 | `stats/{host}` | CPU and memory for every running container, every 2 s | subscribed |
 | `stats/{host}/{id}` | one container's full sample, every 2 s | subscribed |
-| `logs/{host}/{id}?tail=500` | log lines with stream and timestamp | subscribed |
+| `logs/{host}/{id}?tail=500&n=…` | log lines with stream and timestamp; follows the container across restarts (`ended`, `resumed`). `n` is a per-viewer nonce so each viewer gets its own initial tail | subscribed |
 
 ## 4. Shared components
 
@@ -142,7 +141,7 @@ Each step ends with tests passing and a conventional commit.
 2. `feat(config): env config and HTTP server` — config, static serving, security headers, request logging without secrets, `clientip` with trusted proxies. Tests: proxy headers honoured only from trusted CIDRs.
 3. `feat(state): state file and secret box` — atomic JSON, random DOCKLET_SECRET when unset, AES-GCM.
 4. `feat(auth): setup code, passwords, sessions, throttle` — tests: code expiry and single use, wrong code throttled, lockout after 10, backoff after 5, Secure flag via trusted proxy only, X-Docklet required.
-5. `feat(auth): TOTP 2FA, recovery codes, remembered devices, reset-2fa` — tests: RFC 6238 vectors, window and replay, recovery single use, remember cookie skips the code, 2FA change revokes remembered devices and other sessions, secret encrypted at rest.
+5. (committed together with step 4) `feat(auth): TOTP 2FA, recovery codes, remembered devices, reset-2fa` — tests: RFC 6238 vectors, window and replay, recovery single use, remember cookie skips the code, 2FA change revokes remembered devices and other sessions, secret encrypted at rest.
 6. `feat(stream): SSE hub` — tests: keep-alive, topic filtering, reconnect with Last-Event-ID replays missed events, expired stream gets `reset`.
 7. `feat(docker): Unix socket client and fake engine` — tests against the fake: list, inspect, log demux, events.
 8. `feat(agent): local agent and host registry` — passthrough, container summaries, logs, exec, stats, events; live producers for the topics.

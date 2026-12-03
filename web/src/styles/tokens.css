@@ -1,0 +1,32 @@
+/* Design tokens from docs/SPEC.md "Visual design". Colour carries meaning only. */
+:root {
+  --base: #0A0B0D;      /* page background, search and filter fields */
+  --panel: #141519;     /* header, every panel */
+  --group: #101114;     /* group rows inside tables */
+  --raised: #1E2025;    /* icon circles, row separators */
+  --control: #26282D;   /* active segment, secondary buttons, panel dividers */
+  --hover: #1B1D22;     /* table row hover, selection bar */
+  --border: #2C2F36;    /* outlined buttons */
+  --border-strong: #4A4F59;
+
+  --text: #E8EAED;
+  --text-2: #C4C8CF;
+  --muted: #8A919E;     /* the floor for small text */
+
+  --blue: #4C82FB;
+  --green: #2EBD85;
+  --amber: #F5A524;
+  --red: #F0616D;
+  --blue-tint: rgba(76, 130, 251, 0.08);
+  --green-tint: rgba(46, 189, 133, 0.12);
+  --amber-tint: rgba(245, 165, 36, 0.12);
+  --red-tint: rgba(240, 97, 109, 0.12);
+
+  --sans: Inter, system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --radius: 6px;
+  --radius-sm: 4px;
+  --gap: 4px;
+  --header-h: 52px;
+}

@@ -1,0 +1,123 @@
+import { useEffect } from 'preact/hooks';
+import { useSignal, useSignalEffect } from '@preact/signals';
+import { onUnauthorized } from './lib/api';
+import { installRouter, match, navigate, path, query } from './lib/router';
+import { loadSession, session } from './lib/session';
+import { live } from './lib/stream';
+import { loadHosts, watchHosts } from './lib/hosts';
+import { Header } from './components/Header';
+import { NotFound, Placeholder } from './pages/Placeholder';
+
+const PUBLIC = ['/setup', '/signin'];
+
+export function App() {
+  useEffect(() => {
+    installRouter();
+    loadSession().catch(() => {
+      // Docklet itself is unreachable: retry until it answers.
+      const t = setInterval(() => loadSession().then(() => clearInterval(t), () => {}), 3000);
+    });
+    return onUnauthorized(() => {
+      if (session.value?.authenticated) {
+        session.value = { authenticated: false, needsSetup: false, hostName: session.value.hostName };
+      }
+    });
+  }, []);
+
+  // Send people to the right place for their session.
+  useSignalEffect(() => {
+    const s = session.value;
+    const p = path.value;
+    if (!s) return;
+    if (!s.authenticated) {
+      const want = s.needsSetup ? '/setup' : '/signin';
+      if (p !== want) {
+        const next = !PUBLIC.includes(p) && p !== '/' ? '?next=' + encodeURIComponent(p + window.location.search) : '';
+        navigate(want + next, { replace: true });
+      }
+    } else if (PUBLIC.includes(p) && p !== '/setup') {
+      navigate(safeNext(query.value.get('next')), { replace: true });
+    } else if (p === '/') {
+      navigate('/containers', { replace: true });
+    }
+  });
+
+  const s = session.value;
+  if (!s) return null;
+  if (!s.authenticated) {
+    return s.needsSetup ? <Placeholder title="Set up Docklet" /> : <Placeholder title="Sign in" />;
+  }
+  // Setup's last steps (2FA, recovery codes) run signed in.
+  if (path.value === '/setup') return <Placeholder title="Set up Docklet" />;
+  return <SignedIn />;
+}
+
+/** Only same-site paths are followed after sign-in. */
+export function safeNext(next: string | null) {
+  if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\') || next.startsWith('/api/')) return '/containers';
+  return next;
+}
+
+function SignedIn() {
+  const ready = useSignal(false);
+  useEffect(() => {
+    live.start();
+    let stopHosts = () => {};
+    let cancelled = false;
+    loadHosts()
+      .catch(() => {})
+      .finally(() => {
+        if (cancelled) return;
+        stopHosts = watchHosts();
+        ready.value = true;
+      });
+    return () => {
+      cancelled = true;
+      stopHosts();
+      live.stop();
+    };
+  }, []);
+
+  return (
+    <div class="shell">
+      <Header />
+      <ConnectionBanner />
+      <main class="content">{ready.value ? <Route /> : null}</main>
+    </div>
+  );
+}
+
+function Route() {
+  const p = path.value;
+  let m: Record<string, string> | null;
+  if (match('/containers', p)) return <Placeholder title="Containers" />;
+  if ((m = match('/containers/:id/:tab?', p))) return <Placeholder title={`Container ${m.id}`} />;
+  if (match('/images', p)) return <Placeholder title="Images" />;
+  if (match('/volumes', p)) return <Placeholder title="Volumes" />;
+  if (match('/networks', p)) return <Placeholder title="Networks" />;
+  if (match('/settings/:section?', p)) return <Placeholder title="Settings" />;
+  return <NotFound />;
+}
+
+/** Shown when the live stream to Docklet has been down for a few seconds. */
+function ConnectionBanner() {
+  const show = useSignal(false);
+  useSignalEffect(() => {
+    const st = live.status.value;
+    if (st === 'open' || st === 'closed' || st === 'connecting') {
+      show.value = false;
+      return;
+    }
+    const t = setTimeout(() => (show.value = true), 4000);
+    return () => clearTimeout(t);
+  });
+  if (!show.value) return null;
+  return (
+    <div role="status" class="banner">
+      <span class="dot" />
+      <span>
+        <b>Lost the connection to Docklet.</b> Reconnecting; live updates are paused until then.
+      </span>
+    </div>
+  );
+}

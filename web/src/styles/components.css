@@ -1,0 +1,38 @@
+/* Shared component styles (docs/PLAN.md section 4). */
+
+/* Buttons: 32px, 6px radius, #26282D fill; row buttons 26–28px outlined. */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 32px; padding: 0 12px; border-radius: var(--radius); border: 0;
+  background: var(--control); color: var(--text); font-weight: 500; white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background: #2E3036; color: var(--text); }
+.btn:disabled, .btn[aria-disabled=true] { opacity: .5; cursor: default; }
+.btn.icon { width: 32px; padding: 0; }
+.btn.primary { background: var(--blue); color: #FFFFFF; }
+.btn.primary:hover:not(:disabled) { background: #5B8DFB; color: #FFFFFF; }
+.btn.danger { background: var(--red); color: #FFFFFF; }
+.btn.danger:hover:not(:disabled) { background: #F2727D; color: #FFFFFF; }
+.btn.danger-text { color: var(--red); }
+.btn.ghost { background: none; color: var(--muted); }
+.btn.ghost:hover:not(:disabled) { background: none; color: var(--text); }
+.btn.sm { height: 28px; padding: 0 10px; font-size: 12px; font-weight: 400; }
+.btn.sm.icon { width: 28px; padding: 0; }
+.btn.wide { width: 100%; }
+.btn.row {
+  height: 28px; padding: 0 10px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+  background: none; color: var(--text-2); font-size: 12px; font-weight: 400;
+}
+.btn.row:hover:not(:disabled) { background: var(--hover); color: var(--text); border-color: var(--border-strong); }
+.btn.row.icon { width: 28px; padding: 0; }
+.btn.link { height: auto; padding: 0; background: none; color: var(--blue); font-weight: 500; }
+.btn.link:hover:not(:disabled) { background: none; color: #7AA2FC; }
+a.btn.row { height: 26px; }
+
+/* Banner under the header (connection lost, host offline). */
+.banner {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; flex: none;
+  background: rgba(245, 165, 36, 0.10); border-bottom: 1px solid rgba(245, 165, 36, 0.3);
+}
+.banner .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); flex: none; }
+.banner > span:nth-child(2) { flex: 1 1 260px; }

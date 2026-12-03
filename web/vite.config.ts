@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import preact from '@preact/preset-vite';
 
 // In dev, Vite serves the UI on :5173 and forwards /api (SSE included) to the Go server.

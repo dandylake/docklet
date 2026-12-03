@@ -1,0 +1,54 @@
+// The fixed app header: logo, page tabs, search, Run… and Settings.
+// Dashboard, Files, search and Run… belong to later milestones and show disabled.
+import { path } from '../lib/router';
+import { Logo } from './Logo';
+import { GearIcon, PlusIcon, SearchIcon } from './icons';
+
+export const LATER = 'Coming in a later milestone';
+
+const tabs: { label: string; href: string; later?: boolean }[] = [
+  { label: 'Dashboard', href: '/', later: true },
+  { label: 'Containers', href: '/containers' },
+  { label: 'Images', href: '/images' },
+  { label: 'Volumes', href: '/volumes' },
+  { label: 'Networks', href: '/networks' },
+  { label: 'Files', href: '/files', later: true },
+];
+
+export function Header() {
+  const p = path.value;
+  const active = (href: string) => p === href || p.startsWith(href + '/');
+  return (
+    <header class="header">
+      <a href="/containers" class="brand">
+        <Logo />
+        Docklet
+      </a>
+      <nav aria-label="Main" class="nav">
+        {tabs.map((t) =>
+          t.later ? (
+            <span key={t.label} class="off" title={LATER} aria-disabled="true">
+              {t.label}
+            </span>
+          ) : (
+            <a key={t.label} href={t.href} aria-current={active(t.href) ? 'page' : undefined}>
+              {t.label}
+            </a>
+          ),
+        )}
+      </nav>
+      <label class="search" title={LATER}>
+        <SearchIcon />
+        <input aria-label="Search everything" placeholder="Search containers, images, volumes, files" disabled />
+        <span class="kbd">/</span>
+      </label>
+      <button type="button" class="btn" disabled title={LATER}>
+        <PlusIcon />
+        Run…
+      </button>
+      <a href="/settings/security" class="btn icon" aria-label="Settings" aria-current={p.startsWith('/settings') ? 'page' : undefined}>
+        <GearIcon />
+      </a>
+    </header>
+  );
+}

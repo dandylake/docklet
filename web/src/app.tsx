@@ -7,6 +7,8 @@ import { live } from './lib/stream';
 import { loadHosts, watchHosts } from './lib/hosts';
 import { Header } from './components/Header';
 import { NotFound, Placeholder } from './pages/Placeholder';
+import { DialogHost } from './components/Dialog';
+import { Toasts } from './components/Toasts';
 
 const PUBLIC = ['/setup', '/signin'];
 
@@ -83,6 +85,8 @@ function SignedIn() {
       <Header />
       <ConnectionBanner />
       <main class="content">{ready.value ? <Route /> : null}</main>
+      <DialogHost />
+      <Toasts />
     </div>
   );
 }

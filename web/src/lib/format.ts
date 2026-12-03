@@ -1,0 +1,90 @@
+// Number, size and time formatting used across pages.
+
+const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
+
+/** 1.2 GB, 412 MB, 9 MB, 48.2 KB (binary multiples, as Docker reports). */
+export function bytes(n: number | undefined | null): string {
+  if (n == null || !isFinite(n)) return '—';
+  if (n < 1024) return `${Math.round(n)} B`;
+  let v = n;
+  let i = 0;
+  while (v >= 1024 && i < UNITS.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  const s = i >= 3 || v < 100 ? v.toFixed(1) : String(Math.round(v));
+  return `${s.replace(/\.0$/, '')} ${UNITS[i]}`;
+}
+
+/** 1,284 */
+export function int(n: number) {
+  return n.toLocaleString('en-US');
+}
+
+/** 1.5% */
+export function pct(n: number | undefined, digits = 1) {
+  return n == null || !isFinite(n) ? '—' : `${n.toFixed(digits)}%`;
+}
+
+/** Compact duration: 45s, 13m, 3h 12m, 12d. */
+export function duration(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return m % 60 ? `${h}h ${m % 60}m` : `${h}h`;
+  return `${Math.floor(h / 24)}d`;
+}
+
+/** "3 minutes ago", "2 days ago", "just now". */
+export function ago(t: string | number | Date | undefined, now = Date.now()): string {
+  if (!t) return '—';
+  const d = new Date(t).getTime();
+  if (!d || d < 0) return '—';
+  const s = Math.round((now - d) / 1000);
+  if (s < 45) return 'just now';
+  const units: [number, string][] = [
+    [60, 'minute'],
+    [3600, 'hour'],
+    [86400, 'day'],
+    [86400 * 30, 'month'],
+    [86400 * 365, 'year'],
+  ];
+  let unit = units[0];
+  for (const u of units) if (s >= u[0]) unit = u;
+  const n = Math.max(1, Math.round(s / unit[0]));
+  return `${n} ${unit[1]}${n === 1 ? '' : 's'} ago`;
+}
+
+/** 3 Dec 2026, 14:05 */
+export function dateTime(t: string | number | Date | undefined): string {
+  if (!t) return '—';
+  const d = new Date(t);
+  if (isNaN(d.getTime()) || d.getFullYear() < 1971) return '—';
+  return d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+/** 3 Dec 2026 */
+export function date(t: string | number | Date | undefined): string {
+  if (!t) return '—';
+  const d = new Date(t);
+  if (isNaN(d.getTime()) || d.getFullYear() < 1971) return '—';
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+/** 14:05:09 */
+export function clock(t: string | number | Date): string {
+  const d = new Date(t);
+  return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+/** sha256:3f1c9a7e… → 3f1c9a7e2b4d */
+export function shortId(id: string | undefined, n = 12) {
+  if (!id) return '—';
+  return id.replace(/^sha256:/, '').slice(0, n);
+}
+
+export function plural(n: number, one: string, many = one + 's') {
+  return `${int(n)} ${n === 1 ? one : many}`;
+}

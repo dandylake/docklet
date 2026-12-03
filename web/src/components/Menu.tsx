@@ -1,0 +1,104 @@
+// The ⋯ menu. Opens below its button (above when there's no room), closes on
+// Esc, outside click, scroll or choosing an item; arrow keys move between items.
+import type { ComponentChildren } from 'preact';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { DotsIcon } from './icons';
+
+export type MenuItem =
+  | { label: string; onSelect: () => void; danger?: boolean; disabled?: boolean; title?: string }
+  | 'sep';
+
+export function MenuButton(props: { label?: string; items: MenuItem[]; class?: string; children?: ComponentChildren }) {
+  const [open, setOpen] = useState(false);
+  const btn = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <button
+        ref={btn}
+        type="button"
+        class={props.class ?? 'btn row icon'}
+        aria-label={props.label ?? 'More actions'}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {props.children ?? <DotsIcon />}
+      </button>
+      {open ? <Menu anchor={btn.current!} items={props.items} onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}
+
+function Menu(props: { anchor: HTMLElement; items: MenuItem[]; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const a = props.anchor.getBoundingClientRect();
+    const m = ref.current!.getBoundingClientRect();
+    let top = a.bottom + 4;
+    if (top + m.height > window.innerHeight - 8) top = Math.max(8, a.top - m.height - 4);
+    let left = a.right - m.width;
+    if (left < 8) left = Math.min(a.left, window.innerWidth - m.width - 8);
+    setPos({ top, left });
+    ref.current!.querySelector<HTMLButtonElement>('button:not([disabled])')?.focus();
+  }, []);
+
+  useEffect(() => {
+    const close = (e: Event) => {
+      if (e.type === 'mousedown' && (ref.current!.contains(e.target as Node) || props.anchor.contains(e.target as Node))) return;
+      props.onClose();
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        props.onClose();
+        props.anchor.focus();
+      }
+    };
+    document.addEventListener('mousedown', close);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    document.addEventListener('keydown', key, true);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+      document.removeEventListener('keydown', key, true);
+    };
+  }, []);
+
+  const move = (e: KeyboardEvent) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') return;
+    e.preventDefault();
+    const items = [...ref.current!.querySelectorAll<HTMLButtonElement>('button:not([disabled])')];
+    const i = items.indexOf(document.activeElement as HTMLButtonElement);
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : (i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+    items[next]?.focus();
+  };
+
+  return (
+    <div ref={ref} class="menu" role="menu" onKeyDown={move} style={pos ? `top: ${pos.top}px; left: ${pos.left}px` : 'visibility: hidden; top: 0; left: 0'}>
+      {props.items.map((it, i) =>
+        it === 'sep' ? (
+          <hr key={i} />
+        ) : (
+          <button
+            key={it.label}
+            type="button"
+            role="menuitem"
+            class={it.danger ? 'danger' : undefined}
+            disabled={it.disabled}
+            title={it.title}
+            onClick={() => {
+              props.onClose();
+              it.onSelect();
+            }}
+          >
+            {it.label}
+          </button>
+        ),
+      )}
+    </div>
+  );
+}

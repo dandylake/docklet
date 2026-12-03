@@ -7,6 +7,8 @@ import { live } from './lib/stream';
 import { loadHosts, watchHosts } from './lib/hosts';
 import { Header } from './components/Header';
 import { NotFound, Placeholder } from './pages/Placeholder';
+import { SignIn } from './pages/SignIn';
+import { Setup } from './pages/Setup';
 import { DialogHost } from './components/Dialog';
 import { Toasts } from './components/Toasts';
 
@@ -47,10 +49,10 @@ export function App() {
   const s = session.value;
   if (!s) return null;
   if (!s.authenticated) {
-    return s.needsSetup ? <Placeholder title="Set up Docklet" /> : <Placeholder title="Sign in" />;
+    return s.needsSetup ? <Setup signedIn={false} /> : <SignIn />;
   }
   // Setup's last steps (2FA, recovery codes) run signed in.
-  if (path.value === '/setup') return <Placeholder title="Set up Docklet" />;
+  if (path.value === '/setup') return <Setup signedIn />;
   return <SignedIn />;
 }
 

@@ -1,6 +1,7 @@
 // Fetch wrapper for /api. Every request carries X-Docklet (the server refuses
-// state-changing requests without it, a CSRF guard). A 401 on a signed-in route
-// means the session ended: listeners send the user back to sign in.
+// state-changing requests without it, a CSRF guard). A 401 with code "signed_out"
+// means the session ended: listeners send the user back to sign in. Other 401s
+// (a wrong password or 2FA code in Settings) are ordinary form errors.
 
 export class ApiError extends Error {
   status: number;
@@ -72,7 +73,7 @@ async function toError(res: Response, opts: RequestOptions): Promise<ApiError> {
     const ra = Number(res.headers.get('Retry-After'));
     if (ra > 0) extra.retryAfter = ra;
   }
-  if (res.status === 401 && !opts.public) unauthorized.forEach((fn) => fn());
+  if (res.status === 401 && extra.code === 'signed_out' && !opts.public) unauthorized.forEach((fn) => fn());
   return new ApiError(res.status, msg, extra);
 }
 

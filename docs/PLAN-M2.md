@@ -59,7 +59,8 @@ type Location interface {
 - **Containers** (`ctr:<id>`), running ones only:
   - Listing is one exec per folder, `find <dir> -mindepth 1 -maxdepth 1 -exec stat -c <format> {} +`, with arguments passed as a list and never through a shell.
   - Reads use the archive API (GET).
-  - Writes build a one-file tar whose header carries the original mode, uid and gid, then PUT it into the parent folder with `copyUIDGID=1`. That's what keeps mode and owner (done criterion 1). New files are owned by root, as the spec says.
+  - Writes build a one-file tar whose header carries the original mode, uid and gid, then PUT it into the parent folder. Docker keeps the header's owner and mode, which is what keeps them on save (done criterion 1). `copyUIDGID` is left off: it would chown to the container's configured user instead. New files are owned by root, as the spec says.
+  - A single file bind-mounted into a container can't be replaced through the archive API ("device or resource busy"); saving it says so and names the host file.
   - Rename, delete, mkdir, chmod and chown are execs of `mv`, `rm`, `mkdir`, `chmod` and `chown`, run as root with `--` before the paths.
   - An image without `find` and `stat` gets the board's "can't be browsed" state.
 - **Everything that moves data between locations goes through tar.** Copy is `TarOut` piped into `TarIn`. A move inside one location is a rename; across locations it's a copy, then a delete of the source. Folder downloads re-pack the tar as zip or tar.gz on the fly. Extract reads the archive, filters each entry, and writes a tar into the target. One path to get right and test.

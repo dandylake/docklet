@@ -30,6 +30,7 @@ type ctr struct {
 	Policy                            string
 	Health                            *healthSpec
 	NoShell                           bool
+	files                             *memFS
 }
 
 type mnt struct{ Type, Name, Source, Dest string }

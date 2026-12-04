@@ -394,6 +394,8 @@ func (e *Engine) container(w http.ResponseWriter, r *http.Request, ref, action s
 		e.stats(w, r, c)
 	case action == "exec" && r.Method == "POST":
 		e.execCreate(w, r, c)
+	case action == "archive":
+		e.fs(c).archive(w, r, c.Name, e.now())
 	case r.Method == "DELETE" && action == "":
 		e.mu.Lock()
 		if c.running() && r.URL.Query().Get("force") != "1" && r.URL.Query().Get("force") != "true" {
@@ -621,6 +623,16 @@ func (e *Engine) stats(w http.ResponseWriter, r *http.Request, c *ctr) {
 
 // ---- exec ----
 
+// fs is a container's filesystem, made on first use.
+func (e *Engine) fs(c *ctr) *memFS {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if c.files == nil {
+		c.files = newMemFS(c.Name, e.now())
+	}
+	return c.files
+}
+
 func (e *Engine) execCreate(w http.ResponseWriter, r *http.Request, c *ctr) {
 	var body struct {
 		Cmd        []string
@@ -650,6 +662,9 @@ func (e *Engine) execStart(w http.ResponseWriter, r *http.Request, id string) {
 	w.Header().Set("Content-Type", "application/vnd.docker.multiplexed-stream")
 	w.WriteHeader(200)
 	out, errOut, code := fakeCommand(x)
+	if !x.ctr.NoShell && len(x.cmd) > 0 && isFSCommand(x.cmd[0]) {
+		out, errOut, code = e.fs(x.ctr).exec(x.cmd, e.now())
+	}
 	if strings.Contains(strings.Join(x.cmd, " "), "sleep") {
 		select {
 		case <-time.After(3 * time.Second):

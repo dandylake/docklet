@@ -78,6 +78,7 @@ type ContainerJSON struct {
 	Image        string         `json:"Image"`
 	State        ContainerState `json:"State"`
 	RestartCount int            `json:"RestartCount"`
+	Mounts       []Mount        `json:"Mounts"`
 	HostConfig   struct {
 		RestartPolicy struct {
 			Name              string `json:"Name"`

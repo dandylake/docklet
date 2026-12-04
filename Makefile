@@ -5,7 +5,7 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 IMAGE ?= docklet
 LDFLAGS := -s -w -X docklet/internal/version.Version=$(VERSION)
 
-.PHONY: dev dev-fake build web test test-go test-web image clean
+.PHONY: dev dev-fake build web test test-go test-web test-docker image clean
 
 web/node_modules: web/package.json
 	cd web && npm install
@@ -44,6 +44,10 @@ test: test-go test-web
 test-go:
 	$(GO) vet ./...
 	$(GO) test -race ./...
+
+# Container file tests against the local Docker, with throwaway docklet-test-* containers.
+test-docker:
+	DOCKLET_TEST_DOCKER=1 $(GO) test -count=1 -run RealDocker ./...
 
 test-web: web/node_modules
 	cd web && npm run typecheck && npm test

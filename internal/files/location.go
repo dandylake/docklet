@@ -42,6 +42,9 @@ type WriteOptions struct {
 	Create bool
 	// Mode for a new file; 0 means 0644. An existing file keeps its mode and owner.
 	Mode fs.FileMode
+	// Size, when above zero, is the content's exact length. Locations that need it
+	// up front (containers) otherwise buffer the content to learn it.
+	Size int64
 }
 
 // Location is one place files live: a host folder, a volume or a container.
@@ -82,6 +85,10 @@ var (
 	ErrTooLarge   = errors.New("too large")
 	ErrBinary     = errors.New("binary file")
 	ErrReadOnly   = errors.New("read-only")
+	// Containers.
+	ErrNotRunning = errors.New("the container isn't running")
+	ErrNoTools    = errors.New("the container has no find or stat program")
+	ErrMounted    = errors.New("the file is mounted from the host")
 )
 
 // Clean checks a location path ("/www/site-v2") and returns it cleaned. ".." can't

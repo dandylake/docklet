@@ -2,7 +2,7 @@
 
 A lightweight, self-hosted Docker manager: one Go binary, no database. It runs as a panel with a built-in agent for the machine it's on.
 
-This is milestone 1 ("Core") plus the dashboard. It covers the dashboard (host usage, top consumers, events, needs attention, reclaimable space and prune), containers (list, detail, live logs, console, stats), images, volumes, networks, first-run setup, sign-in with two-factor codes, and Settings · Security. The full plan is in [docs/SPEC.md](docs/SPEC.md); what M1 builds is in [docs/PLAN.md](docs/PLAN.md).
+This is milestone 1 ("Core") plus the dashboard. It covers the dashboard (host usage, top consumers, events, needs attention, reclaimable space and prune), containers (list, detail, live logs, console, stats), images, volumes, networks, first-run setup, sign-in with two-factor codes, and Settings · Security. The full plan is in [docs/SPEC.md](docs/SPEC.md); what M1 builds is in [docs/PLAN.md](docs/PLAN.md), and the plan for milestone 2 (Files) in [docs/PLAN-M2.md](docs/PLAN-M2.md).
 
 ## Run it
 

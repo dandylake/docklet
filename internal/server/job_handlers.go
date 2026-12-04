@@ -24,6 +24,7 @@ func (s *Server) jobRoutes() {
 	s.mux.Handle("GET /api/jobs", s.authed(s.handleJobs))
 	s.mux.Handle("POST /api/hosts/{host}/prune", s.authed(s.handlePruneJob))
 	s.mux.Handle("POST /api/hosts/{host}/diskusage", s.authed(s.handleDiskUsageJob))
+	s.mux.Handle("POST /api/hosts/{host}/pull", s.authed(s.handlePullJob))
 }
 
 func (s *Server) handleJobs(w http.ResponseWriter, r *http.Request) {
@@ -210,8 +211,17 @@ func JobFinished(act *activity.Log) func(jobs.Job) {
 			return
 		}
 		e := activity.Entry{Who: "admin", Type: "containers", Host: j.Host, Action: j.Title, Result: "ok", Detail: strings.TrimSpace(j.Message + ". " + j.Detail)}
-		if j.Kind == "prune" {
+		switch j.Kind {
+		case "prune":
 			e.Action = "Pruned unused data"
+		case "pull":
+			e.Action = "Pulled images"
+			if st, ok := j.Result.(PullState); ok {
+				if len(st.Refs) == 1 {
+					e.Action = "Pulled image"
+				}
+				e.Target = strings.Join(st.Refs, ", ")
+			}
 		}
 		if j.State == jobs.Failed {
 			e.Result, e.Detail = "failed", j.Error

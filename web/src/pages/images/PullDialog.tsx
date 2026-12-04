@@ -1,15 +1,15 @@
 // "Pull image" from the Images board: name, platform, live per-layer progress.
-// Closing it while a pull runs hands the pull to a toast with a progress bar.
-import type { Signal } from '@preact/signals';
+// The pull runs as a background job in the panel; closing the dialog hands its
+// progress to a notification, and closing the tab doesn't stop it.
 import { useEffect, useState } from 'preact/hooks';
-import { dockerPath, get } from '../../lib/api';
+import { type ApiError, dockerPath, get } from '../../lib/api';
 import { hostLabel } from '../../lib/hosts';
 import { bytes, duration } from '../../lib/format';
-import { type Pull, pullTotals, startPull } from '../../lib/images';
+import { type PullState, pullTotals, startPull } from '../../lib/images';
+import { holdNotice, type Job, jobs } from '../../lib/jobs';
 import { Dialog } from '../../components/Dialog';
 import { Button } from '../../components/Button';
 import { ErrorAlert, Field, Select, TextInput } from '../../components/form';
-import { toast } from '../../components/Toasts';
 
 const PLATFORMS = ['linux/amd64', 'linux/arm64', 'linux/arm/v7'];
 
@@ -17,7 +17,8 @@ export function PullDialog(props: { host: string; onClose: () => void; initial?:
   const [ref, setRef] = useState(props.initial ?? '');
   const [platform, setPlatform] = useState('');
   const [native, setNative] = useState('');
-  const [pull, setPull] = useState<Signal<Pull> | null>(null);
+  const [started, setStarted] = useState<Job | null>(null);
+  const [starting, setStarting] = useState(false);
   const [err, setErr] = useState('');
 
   useEffect(() => {
@@ -26,32 +27,43 @@ export function PullDialog(props: { host: string; onClose: () => void; initial?:
       .catch(() => {});
   }, []);
 
-  const p = pull?.value;
-  const running = p?.state === 'running';
+  // While the dialog shows the pull, its notification waits; closing lets it go.
+  useEffect(() => (started ? holdNotice(started.id) : undefined), [started?.id]);
 
-  const begin = () => {
+  const job = started ? (jobs.value[started.id] ?? started) : null;
+  const st = job?.result as PullState | undefined;
+  const running = starting || job?.state === 'running';
+  const failed = job?.state === 'failed';
+  const done = job?.state === 'done';
+  const editable = !running && !done;
+
+  const begin = async () => {
     const r = ref.trim();
     if (!r) return setErr('Enter an image name, like nginx:1.27 or ghcr.io/owner/image:tag.');
     if (/\s/.test(r)) return setErr("Image names can't contain spaces.");
     setErr('');
-    setPull(startPull(props.host, r, platform));
+    setStarting(true);
+    try {
+      setStarted(await startPull(props.host, [r], platform));
+    } catch (e) {
+      setErr((e as ApiError).message);
+    } finally {
+      setStarting(false);
+    }
   };
 
-  const close = () => {
-    if (pull && running) background(pull);
-    props.onClose();
-  };
-
+  const name = st?.refs?.[0] ?? ref.trim();
+  const layers = st?.layers ?? [];
   let title = '';
   let total = '';
-  if (p) {
-    const t = pullTotals(p);
-    const took = duration((p.endedAt ?? Date.now()) - p.startedAt);
-    if (p.state === 'done') {
-      title = p.upToDate ? `${p.ref} is already up to date` : `Downloaded ${p.ref}`;
+  if (job) {
+    const t = pullTotals(layers);
+    const took = duration((job.finished ?? Date.now()) - job.started);
+    if (done) {
+      title = st?.upToDate ? `${name} is already up to date` : `Downloaded ${name}`;
       total = t.total ? `${bytes(t.total, 2)} · ${took}` : took;
     } else {
-      title = `Pulling ${p.ref}`;
+      title = `Pulling ${name}`;
       total = t.total ? `${bytes(t.have, 2)} of ${bytes(t.total, 2)}` : '';
     }
   }
@@ -60,7 +72,7 @@ export function PullDialog(props: { host: string; onClose: () => void; initial?:
     <Dialog
       title="Pull image"
       label="Pull image"
-      onClose={close}
+      onClose={props.onClose}
       closeButton
       meta={
         <span class="host-dot">
@@ -68,18 +80,18 @@ export function PullDialog(props: { host: string; onClose: () => void; initial?:
           on {hostLabel(props.host)}
         </span>
       }
-      onSubmit={() => (!p || p.state === 'error' || p.state === 'cancelled' ? begin() : p.state === 'done' ? props.onClose() : undefined)}
+      onSubmit={() => (done ? props.onClose() : running ? undefined : begin())}
       footer={
         <>
-          <span class="note">{running ? 'Keeps going if you close this.' : p?.state === 'done' ? 'Ready to run.' : ''}</span>
-          <Button variant="cancel" onClick={close}>
+          <span class="note">{running ? 'Keeps going if you close this.' : done ? 'Ready to run.' : ''}</span>
+          <Button variant="cancel" onClick={props.onClose}>
             {running ? 'Run in background' : 'Cancel'}
           </Button>
           {running ? (
             <Button variant="primary" disabled>
               Pulling…
             </Button>
-          ) : p?.state === 'done' ? (
+          ) : done ? (
             <Button variant="primary" type="submit">
               Done
             </Button>
@@ -93,7 +105,7 @@ export function PullDialog(props: { host: string; onClose: () => void; initial?:
     >
       <div style="display: flex; flex-wrap: wrap; gap: 10px">
         <Field label="Image" style="flex: 3 1 240px">
-          {(id) => <TextInput id={id} mono value={ref} onValue={setRef} placeholder="jellyfin/jellyfin:10.10" disabled={!!p && p.state !== 'error' && p.state !== 'cancelled'} spellcheck={false} autocapitalize="off" autocomplete="off" />}
+          {(id) => <TextInput id={id} mono value={ref} onValue={setRef} placeholder="jellyfin/jellyfin:10.10" disabled={!editable} spellcheck={false} autocapitalize="off" autocomplete="off" />}
         </Field>
         <Field label="Platform" style="flex: 1 1 140px">
           {(id) => (
@@ -101,7 +113,7 @@ export function PullDialog(props: { host: string; onClose: () => void; initial?:
               id={id}
               value={platform}
               onValue={setPlatform}
-              disabled={!!p && p.state !== 'error' && p.state !== 'cancelled'}
+              disabled={!editable}
               options={[{ value: '', label: native ? `Auto (${native})` : 'Auto' }, ...PLATFORMS.filter((x) => x !== native).map((x) => ({ value: x, label: x }))]}
             />
           )}
@@ -110,14 +122,14 @@ export function PullDialog(props: { host: string; onClose: () => void; initial?:
       <span class="muted" style="font-size: 11px">
         Docker Hub by default. Use a full name like ghcr.io/owner/image:tag for other registries.
       </span>
-      <ErrorAlert>{err || (p?.state === 'error' ? p.message : '')}</ErrorAlert>
-      {p && p.state !== 'error' && (p.layers.length || p.state === 'running') ? (
+      <ErrorAlert>{err || (failed ? job?.error : '')}</ErrorAlert>
+      {job && !failed && (layers.length || running || st?.upToDate) ? (
         <div class="pullbox">
           <span class="h">
             <b>{title}</b>
             <span>{total}</span>
           </span>
-          {p.layers.map((l) => {
+          {layers.map((l) => {
             const pct = l.done ? 100 : l.total ? Math.round((l.current / l.total) * 100) : l.status === 'Extracting' || l.status === 'Verifying Checksum' || l.status === 'Download complete' ? 100 : 0;
             const green = l.done;
             const word = l.done ? l.status : l.status === 'Downloading' && l.total ? `${bytes(l.current)} / ${bytes(l.total)}` : l.status === 'Pulling fs layer' ? 'Waiting' : l.status;
@@ -131,35 +143,9 @@ export function PullDialog(props: { host: string; onClose: () => void; initial?:
               </div>
             );
           })}
-          {!p.layers.length ? <span class="muted" style="font-size: 12px">{p.message ?? 'Contacting the registry…'}</span> : null}
+          {!layers.length ? <span class="muted" style="font-size: 12px">{st?.status || 'Contacting the registry…'}</span> : null}
         </div>
       ) : null}
     </Dialog>
   );
 }
-
-/** Keeps showing a pull's progress in a toast after its dialog closed. */
-export function background(pull: Signal<Pull>) {
-  const t = toast({ kind: 'info', title: `Pulling ${pull.value.ref}`, body: 'Starting…', progress: 0, glyph: '↓' });
-  const stop = watch(pull, (p) => {
-    const tot = pullTotals(p);
-    if (p.state === 'running') {
-      t.update({ body: tot.total ? `${bytes(tot.have, 2)} of ${bytes(tot.total, 2)}` : 'Starting…', progress: tot.total ? tot.have / tot.total : 0 });
-      return false;
-    }
-    if (p.state === 'done') t.update({ kind: 'ok', glyph: undefined, title: p.upToDate ? `${p.ref} is up to date` : `Pulled ${p.ref}`, body: tot.total ? bytes(tot.total, 2) : undefined, progress: undefined });
-    else if (p.state === 'error') t.update({ kind: 'err', glyph: undefined, title: `Couldn't pull ${p.ref}`, body: p.message, progress: undefined });
-    else t.dismiss();
-    return true;
-  });
-  return stop;
-}
-
-function watch<T>(s: Signal<T>, fn: (v: T) => boolean) {
-  let off = () => {};
-  off = s.subscribe((v) => {
-    if (fn(v)) queueMicrotask(() => off());
-  });
-  return off;
-}
-

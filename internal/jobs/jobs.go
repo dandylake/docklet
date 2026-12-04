@@ -1,4 +1,4 @@
-// Package jobs runs long operations (prune, disk usage; later pulls, deploys, archive
+// Package jobs runs long operations (prune, disk usage, pulls; later deploys, archive
 // work) in the panel, apart from the request that started them, so they keep going
 // when the page that started them closes. Every change is published to the "jobs"
 // topic of the live stream; the browser shows running jobs as notifications.
@@ -25,7 +25,7 @@ const (
 type Job struct {
 	ID       string  `json:"id"`
 	Host     string  `json:"host"`
-	Kind     string  `json:"kind"`  // prune, diskusage
+	Kind     string  `json:"kind"`  // prune, diskusage, pull
 	Title    string  `json:"title"` // "Pruning unused data"
 	Quiet    bool    `json:"quiet"` // no notification (the page that cares shows it)
 	State    string  `json:"state"`
@@ -36,7 +36,7 @@ type Job struct {
 	Error    string  `json:"error,omitempty"`
 	Started  int64   `json:"started"` // unix ms
 	Finished int64   `json:"finished,omitempty"`
-	Result   any     `json:"result,omitempty"`
+	Result   any     `json:"result,omitempty"` // kind-specific; a pull updates it while running
 }
 
 // Outcome is what a finished run reports.

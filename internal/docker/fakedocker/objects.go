@@ -124,6 +124,14 @@ func (e *Engine) pull(w http.ResponseWriter, r *http.Request) {
 	enc := json.NewEncoder(w)
 	flush := func() { http.NewResponseController(w).Flush() }
 	enc.Encode(map[string]string{"status": "Pulling from " + from, "id": tag})
+	e.mu.Lock()
+	have := e.findImage(from+":"+tag) != nil
+	e.mu.Unlock()
+	if have {
+		enc.Encode(map[string]string{"status": "Digest: sha256:" + fakeID(from+tag)})
+		enc.Encode(map[string]string{"status": "Status: Image is up to date for " + from + ":" + tag})
+		return
+	}
 	layers := []struct {
 		id    string
 		total int64

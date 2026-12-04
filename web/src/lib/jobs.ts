@@ -1,4 +1,4 @@
-// Background jobs (prune, disk usage) from GET /api/jobs and the "jobs" live topic.
+// Background jobs (prune, disk usage, pulls) from GET /api/jobs and the "jobs" live topic.
 // Jobs people started show as notifications with progress; closing one doesn't stop
 // the job, and it comes back when the job ends (States board rules).
 import { signal } from '@preact/signals';
@@ -32,7 +32,7 @@ export interface Job {
 export const jobs = signal<Record<string, Job>>({});
 
 /** Notification state per job: its toast, or that the person closed it. */
-const shown = new Map<string, { toast?: number; closed?: boolean }>();
+const shown = new Map<string, { toast?: number; closed?: boolean; held?: boolean; last?: number }>();
 
 function put(j: Job) {
   jobs.value = { ...jobs.value, [j.id]: j };
@@ -43,13 +43,18 @@ function notify(j: Job) {
   if (j.quiet) return;
   const s = shown.get(j.id) ?? {};
   shown.set(j.id, s);
+  if (s.held) {
+    // A dialog is showing this job; it says how it ended.
+    if (j.state !== 'running') s.closed = false;
+    return;
+  }
   if (j.state === 'running') {
     if (s.closed) return;
     const body = j.step ?? 'Starting…';
     const progress = Math.max(0, j.progress);
     if (s.toast) update(s.toast, { body, progress });
     else
-      s.toast = toast({ kind: 'info', title: j.title, body, progress, glyph: '…', onDismiss: () => (s.closed = true, (s.toast = undefined)) }).id;
+      s.toast = toast({ kind: 'info', title: j.title, body, progress, glyph: j.kind === 'pull' ? '↓' : '…', onDismiss: () => (s.closed = true, (s.toast = undefined)) }).id;
     return;
   }
   // Finished: replace the progress toast, or bring one back if it was closed.
@@ -58,8 +63,27 @@ function notify(j: Job) {
   if (s.closed === false) return; // already announced
   s.closed = false;
   const failed = j.result?.failed ?? [];
-  if (j.state === 'failed') toast({ kind: 'err', title: `${j.title} failed`, body: j.error });
-  else toast({ kind: failed.length ? 'warn' : 'ok', title: j.message || j.title, body: j.detail });
+  if (j.state === 'failed') s.last = toast({ kind: 'err', title: j.kind === 'pull' ? j.title.replace(/^Pulling/, "Couldn't pull") : `${j.title} failed`, body: j.error }).id;
+  else s.last = toast({ kind: failed.length ? 'warn' : 'ok', title: j.message || j.title, body: j.detail }).id;
+}
+
+/**
+ * Keeps a job's notification hidden while a dialog shows its progress. The returned
+ * function lets it go: a job still running gets its progress notification then, and
+ * one that ended while held isn't announced again.
+ */
+export function holdNotice(id: string) {
+  const s = shown.get(id) ?? {};
+  shown.set(id, s);
+  s.held = true;
+  for (const t of [s.toast, s.last]) if (t) dismiss(t);
+  s.toast = s.last = undefined;
+  if (jobs.value[id] && jobs.value[id].state !== 'running') s.closed = false;
+  return () => {
+    s.held = false;
+    const j = jobs.value[id];
+    if (j?.state === 'running') notify(j);
+  };
 }
 
 /** Starts following jobs; returns a stop function. */

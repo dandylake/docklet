@@ -2,7 +2,7 @@
 // layers, Pull image with live progress, and remove confirmations.
 import { useSignal } from '@preact/signals';
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { dockerPath, get, hostPath, request } from '../../lib/api';
+import { type ApiError, dockerPath, get, hostPath, request } from '../../lib/api';
 import { currentHost, hostLabel } from '../../lib/hosts';
 import { query, setQuery } from '../../lib/router';
 import { useHostList } from '../../lib/useHostList';
@@ -14,7 +14,7 @@ import { FilterBox } from '../../components/FilterBox';
 import { type Column, SelectionBar, Table } from '../../components/Table';
 import { Chip } from '../../components/Status';
 import { ConfirmDialog, openDialog } from '../../components/Dialog';
-import { notify, toast } from '../../components/Toasts';
+import { notify } from '../../components/Toasts';
 import { DockerUnreachable, EmptyState, LoadError, NoMatch } from '../../components/States';
 import { Fact, Facts, Section, SidePanel } from '../../components/SidePanel';
 import { LATER } from '../../components/Header';
@@ -67,28 +67,11 @@ export function Images() {
     ctrs.reload();
   };
   const remove = (list: ImageRow[]) => openDialog((close) => <RemoveImages host={host} rows={list} onClose={close} onDone={reload} />);
-  const pullNewer = async (list: ImageRow[]) => {
+  // One background job pulls them all; its notification reports which got newer.
+  const pullNewer = (list: ImageRow[]) => {
     const todo = list.filter((r) => !r.dangling);
     if (!todo.length) return notify.info('Nothing to pull', 'Untagged images have no name to pull.');
-    const t = toast({ kind: 'info', title: `Pulling ${plural(todo.length, 'image')}`, body: todo[0].key, progress: 0, glyph: '↓' });
-    const updated: string[] = [];
-    const failed: string[] = [];
-    for (let i = 0; i < todo.length; i++) {
-      t.update({ body: todo[i].key, progress: i / todo.length });
-      const p = startPull(host, todo[i].key, '');
-      await new Promise<void>((res) => {
-        const off = p.subscribe((v) => {
-          if (v.state === 'running') return;
-          if (v.state === 'error') failed.push(`${todo[i].key}: ${v.message}`);
-          else if (!v.upToDate) updated.push(todo[i].key);
-          queueMicrotask(() => off());
-          res();
-        });
-      });
-    }
-    if (failed.length) t.update({ kind: 'err', glyph: undefined, title: `Couldn't pull ${plural(failed.length, 'image')}`, body: failed.join('\n'), progress: undefined });
-    else t.update({ kind: 'ok', glyph: undefined, title: `Pulled ${plural(todo.length, 'image')}`, body: updated.length ? `Newer: ${updated.join(', ')}` : 'All were up to date.', progress: undefined });
-    reload();
+    startPull(host, todo.map((r) => r.key)).catch((e) => notify.err("Couldn't start the pull", (e as ApiError).message));
   };
 
   const columns: Column<ImageRow>[] = [

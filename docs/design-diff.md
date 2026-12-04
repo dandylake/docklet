@@ -103,7 +103,7 @@ Compared with `png/05-images.png` (list, inspect panel, Pull dialog).
   - a tag that shares its image with another tag is only untagged ("The image stays, because … still points to it");
   - otherwise the image is deleted.
   For several images, the dialog lists them with sizes.
-- **Selection bar.** Remove… skips images in use; the note says how many will be skipped. "Pull newer" pulls each selected tag again, shows one progress toast, then reports which tags got a newer image.
+- **Selection bar.** Remove… skips images in use; the note says how many will be skipped. "Pull newer" pulls each selected tag again as one background job with one progress toast ("jellyfin:10.10 · 2 of 5"), then reports which tags got a newer image. A tag that can't be pulled doesn't stop the others; the toast turns amber and names it.
 - **Inspect panel** shows real image data:
   - Platform includes the variant when there is one (e.g. linux/arm64/v8).
   - "Also tagged" lists other tags that point to the same image.
@@ -112,7 +112,8 @@ Compared with `png/05-images.png` (list, inspect panel, Pull dialog).
 - **Pull dialog:**
   - The platform list starts with "Auto (linux/amd64)", naming the engine's own platform.
   - Errors from the registry (not found, unauthorized) show inline and the dialog stays open.
-  - "Run in background" closes the dialog and turns the pull into a progress toast, which becomes a success or error toast when the pull ends.
+  - The pull runs as a background job in Docklet, so it keeps going when the dialog or the tab closes, as the dialog's "Keeps going if you close this." promises. "Run in background" closes the dialog and its progress moves to a toast, which becomes a success or error toast when the pull ends. Another tab sees the same toast. While the dialog is open it shows the progress itself and no toast appears.
+  - Pulling an image that's already current shows "nginx:1.27 is already up to date" in the progress box.
   - The "Private registry? Add credentials" link is omitted: registry credentials aren't in M1.
 - **"3 weeks ago".** Relative times now use weeks between 7 and 29 days, as the board does. This applies everywhere.
 

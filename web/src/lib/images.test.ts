@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyProgress, imageRows, layerCommand, parseRef, pullTotals, type Pull } from './images';
+import { imageRows, layerCommand, parseRef, pullTotals } from './images';
 
 describe('images', () => {
   it('splits references', () => {
@@ -26,17 +26,10 @@ describe('images', () => {
     expect(rows[2].dangling).toBe(true);
   });
 
-  it('tracks layer progress', () => {
-    let p: Pull = { ref: 'x:1', host: 'local', layers: [], state: 'running', startedAt: 0, abort: new AbortController() };
-    p = applyProgress(p, { status: 'Pulling from library/x', id: '1' });
-    p = applyProgress(p, { status: 'Pulling fs layer', id: 'aaaaaaaaaaaa' });
-    p = applyProgress(p, { status: 'Already exists', id: 'bbbbbbbbbbbb' });
-    p = applyProgress(p, { status: 'Downloading', id: 'aaaaaaaaaaaa', progressDetail: { current: 50, total: 200 } });
-    expect(p.layers.length).toBe(2);
-    expect(pullTotals(p)).toEqual({ have: 50, total: 200 });
-    p = applyProgress(p, { status: 'Pull complete', id: 'aaaaaaaaaaaa' });
-    expect(pullTotals(p)).toEqual({ have: 200, total: 200 });
-    p = applyProgress(p, { error: 'manifest unknown', errorDetail: { message: 'manifest unknown' } });
-    expect(p.state).toBe('error');
+  it('totals layer progress, leaving out layers already on the machine', () => {
+    const l = (id: string, status: string, current: number, total: number, done = false) => ({ id, status, current, total, done });
+    expect(pullTotals([l('a', 'Downloading', 50, 200), l('b', 'Already exists', 0, 0, true)])).toEqual({ have: 50, total: 200 });
+    expect(pullTotals([l('a', 'Pull complete', 50, 200, true)])).toEqual({ have: 200, total: 200 });
+    expect(pullTotals(null)).toEqual({ have: 0, total: 0 });
   });
 });

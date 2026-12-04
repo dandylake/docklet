@@ -1,6 +1,6 @@
-// Images: list rows, history cleanup, and pulls that outlive their dialog.
-import { signal, type Signal } from '@preact/signals';
-import { dockerPath, ndjson, request } from './api';
+// Images: list rows, history cleanup, and starting pulls.
+import { hostPath, post } from './api';
+import type { Job } from './jobs';
 
 export interface ImageSummary {
   Id: string;
@@ -67,6 +67,8 @@ export function refName(ref: string) {
 }
 
 // ---- pulls ----
+// Pulls run as background jobs in the panel (kind "pull"). The job's result carries
+// each layer's progress while it runs; see PullState in internal/server/pull_job.go.
 
 export interface PullLayer {
   id: string;
@@ -76,49 +78,22 @@ export interface PullLayer {
   done: boolean;
 }
 
-export interface Pull {
-  ref: string;
-  host: string;
-  layers: PullLayer[];
-  state: 'running' | 'done' | 'error' | 'cancelled';
-  message?: string; // Docker's last status line, or the error
+export interface PullState {
+  refs: string[];
+  n: number;
+  layers: PullLayer[] | null;
+  status?: string;
   upToDate?: boolean;
-  startedAt: number;
-  endedAt?: number;
-  abort: AbortController;
+  updated: string[] | null;
+  current: string[] | null;
+  failed?: { name: string; message: string }[];
 }
 
-const DONE = /^(Pull complete|Already exists|Download complete)$/;
-
-/** Applies one line of Docker's pull progress. */
-export function applyProgress(p: Pull, m: { status?: string; id?: string; progressDetail?: { current?: number; total?: number }; error?: string; errorDetail?: { message?: string } }): Pull {
-  if (m.error || m.errorDetail?.message) return { ...p, state: 'error', message: m.errorDetail?.message ?? m.error };
-  const status = m.status ?? '';
-  if (/^Status: Image is up to date/.test(status)) return { ...p, upToDate: true, message: status.replace(/^Status: /, '') };
-  if (/^Status: /.test(status) || /^Digest: /.test(status)) return { ...p, message: status.replace(/^Status: /, '') };
-  // Layer lines have a 12-character hex id; the first "Pulling from x" line uses the tag as its id.
-  if (!m.id || !/^[0-9a-f]{12}$/.test(m.id)) return { ...p, message: status || p.message };
-  const layers = p.layers.slice();
-  let i = layers.findIndex((l) => l.id === m.id);
-  if (i < 0) {
-    layers.push({ id: m.id, status, current: 0, total: 0, done: false });
-    i = layers.length - 1;
-  }
-  const l = { ...layers[i], status };
-  if (status === 'Downloading' && m.progressDetail?.total) {
-    l.current = m.progressDetail.current ?? 0;
-    l.total = m.progressDetail.total;
-  }
-  if (status === 'Download complete' && l.total) l.current = l.total;
-  if (DONE.test(status)) l.done = status !== 'Download complete';
-  layers[i] = l;
-  return { ...p, layers };
-}
-
-export function pullTotals(p: Pull) {
+/** What the image being pulled has downloaded, out of what it needs. Layers already on the machine don't count. */
+export function pullTotals(layers: PullLayer[] | null | undefined) {
   let have = 0;
   let total = 0;
-  for (const l of p.layers) {
+  for (const l of layers ?? []) {
     if (l.status === 'Already exists') continue;
     total += l.total;
     have += l.done ? l.total : l.current;
@@ -126,24 +101,7 @@ export function pullTotals(p: Pull) {
   return { have, total };
 }
 
-/** Starts a pull. The returned signal updates as Docker reports progress. */
-export function startPull(host: string, ref: string, platform: string): Signal<Pull> {
-  const { image, tag, digest } = parseRef(ref);
-  const s = signal<Pull>({ ref: refName(ref), host, layers: [], state: 'running', startedAt: Date.now(), abort: new AbortController() });
-  const q = new URLSearchParams({ fromImage: digest ? `${image}@${digest}` : image });
-  if (!digest) q.set('tag', tag);
-  if (platform) q.set('platform', platform);
-  (async () => {
-    try {
-      const res = await request('POST', dockerPath(host, `images/create?${q}`), undefined, { signal: s.value.abort.signal });
-      await ndjson(res, (m) => {
-        s.value = applyProgress(s.value, m);
-      });
-      if (s.value.state === 'running') s.value = { ...s.value, state: 'done', endedAt: Date.now() };
-    } catch (e) {
-      const err = e as Error;
-      s.value = { ...s.value, state: err.name === 'AbortError' ? 'cancelled' : 'error', message: err.name === 'AbortError' ? 'Cancelled' : err.message, endedAt: Date.now() };
-    }
-  })();
-  return s;
+/** Starts a pull job for one or more images. */
+export function startPull(host: string, refs: string[], platform = '') {
+  return post<Job>(hostPath(host, 'pull'), { refs, platform });
 }

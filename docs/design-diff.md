@@ -205,12 +205,10 @@ Compared with `png/12-settings-security.png`. M1 builds Password, Two-factor aut
 Compared with `png/08-files.png`. Step 7 of M2 builds the explorer: locations, path bar, table, selection, keyboard, filter, hidden files and status bar. The board's other parts come in later steps.
 
 - **Coming in later M2 steps.** These show as on the board but are disabled, with the tooltip "Not available yet":
-  - New file, New folder, Upload and Paste.
-  - With a selection: Extract… or Compress…, Copy, Cut, Move to…, Rename, Permissions… and Delete….
-  - In the row menu: Edit, Rename, Copy, Cut, Move to…, Extract…, Compress…, Permissions… and Delete….
-  - The upload panel and the status bar's "Drop files anywhere to upload".
+  - Upload, Paste, Copy and Cut (step 9), and Edit in the row menu (step 10).
+  - The upload panel and the status bar's "Drop files anywhere to upload" (step 9).
   - The Files tab in the header stays dimmed until step 11. `/files` already works when typed in.
-  - Download and Open work now. Open goes into folders and previews images, PDFs, audio and video in a new tab.
+  - Open goes into folders and previews images, PDFs, audio and video in a new tab. Download works. The dialogs (step 8) are in "17 · Dialogs · Files" below.
 - **Locations panel:**
   - Folders show their real path on the right, cut short with … when long. The board shows `/data`.
   - Volumes:
@@ -223,9 +221,11 @@ Compared with `png/08-files.png`. Step 7 of M2 builds the explorer: locations, p
   - The name links into folders. For files it opens a preview, where there is one.
   - Symlinks show their target after the name ("→ /target").
   - Hovering the time shows the full date. Hovering the owner shows the group when it differs.
+- **Row menu:** it acts on the selection when its row is part of it, else on that row alone, which it then selects.
 - **Selection and keyboard** (no design):
   - Clicking a row selects it alone. ⌘ or Ctrl-click adds a row. Shift-click selects a range. Double-click opens. The checkboxes work as on every other table.
   - Arrow keys move a cursor, shown as a blue bar on the row's left edge, and Shift+arrows extend the selection. Space selects, Enter opens, Backspace or Alt+↑ goes up a folder, ⌘/Ctrl+A selects everything shown, and Esc clears.
+  - F2 renames. Delete, or ⌘/Ctrl+Backspace, opens Delete. The row menu's hint for Delete… reads "⌘⌫" on a Mac and "Del" elsewhere, not the board's "⌫": plain Backspace goes up a folder, as in most file managers.
   - The selection empties when you change folders, and drops rows the filter or Hidden files hides.
 - **Path bar:**
   - Back and Forward follow the browser's history, and each folder has its own URL (`/files?t=…&path=…`). Back is disabled on the first folder you opened.
@@ -240,3 +240,42 @@ Compared with `png/08-files.png`. Step 7 of M2 builds the explorer: locations, p
   - Free space shows for host folders only.
 - **Missing folder:** a folder that's gone (deleted, or an old link) shows "This folder isn't there" with a link to the top of the location.
 - **Other screens:** the last location used is remembered, and `/files` with no location opens it, falling back to the first folder.
+
+## 17 · Dialogs · Files
+
+Compared with `png/17-dialogs.png` (Delete, Permissions, Move to, New folder, New file) and the Extract dialog on `png/08-files.png`.
+
+- **Delete N items?**
+  - Folders show "folder · 1,282 files · 11.8 MB" once counted, and "counting…" until then. Delete stays disabled while counting.
+  - Typing a name is asked for over 1,000 files. With several folders, it's the name of the one holding the most files. A folder that couldn't be counted, or whose count stopped at 100,000 files, also asks for its name.
+  - The header's path loses its start, not its end, when space is short. The full path shows on hover.
+  - The dialog opens with Cancel focused, as other red dialogs do. When a name has to be typed, the field gets focus once counting ends.
+  - One item: "Delete assets?" and "Delete assets".
+- **Permissions:**
+  - The Numeric field can be typed into: three or four octal digits (with setuid, setgid and sticky in the first). Ticks and letters follow what's typed.
+  - Owner and Group take numeric ids, shown as "1000 (deploy)" when a name is known. A name alone (www-data) is refused with "Owner and group are numeric ids, like 1000.": Docklet can't look names up on the host.
+  - "Apply to everything inside" is added for folders, with: "Folders inside get these permissions. Files keep Run only where they already had it." (plan decision 6).
+  - Several items: the header says "3 items". If their permissions differ, a note says Apply gives them all the same, and only a changed mode is sent. Owner and group fields left empty keep each item's own.
+- **Move N items to…:**
+  - Known issue 2 fixed: the destination line is the real path the agent reports (`→ /data/www/archive/`), never `/data/files/…`. A long path loses its start.
+  - The tree starts open down to the current folder. "current" can be opened but not picked; folders being moved say "selected" and can be neither picked nor opened.
+  - Volumes are in the tree, with "volume" on the right, as on the board. Containers aren't.
+  - New folder makes the folder inside the picked one, then picks it. It's disabled until a folder is picked.
+  - Arrow keys move through the tree, → and ← open and close, and Enter or Space picks.
+  - Items already at the destination: the dialog lists them with "Skip them" and "Replace them" (in red), as Extract's Ask does.
+- **New folder, New file, Rename:**
+  - The "already exists" error appears as you type, naming what's there ("A folder named css…" or "A file named…").
+  - Other problems are explained the same way: an empty name, `/`, `.` or `..`, and over 255 bytes.
+  - New file's "Open in the editor after creating" shows unticked and disabled until the editor exists (step 10).
+  - Rename (no design) uses the New folder layout, titled "Rename nginx.conf". The name is selected up to its extension (`nginx` of `nginx.conf`, `backup` of `backup.tar.gz`). Rename is disabled until the name changes.
+- **Extract** (board 08):
+  - It uses the standard dialog layout: the title "Extract site-v2.zip", with "128 files · 24.3 MB unpacked · zip" at the right of the header rather than under the title, and Cancel and Extract in the footer.
+  - "Into a new folder" uses the archive's name without its extension, or "site-v2 (2)" when that's taken.
+  - "If a file already exists" (Ask, Skip, Overwrite) only shows for "Into this folder": a new folder has nothing to replace.
+  - Ask checks before starting. If anything is already there, it lists the names with "Skip them" and "Replace them". One name reads "site-v2 is already in this folder." with "Skip it" and "Replace it".
+  - A damaged archive says so and Extract stays disabled. One too large to look inside within 5 seconds can still be extracted.
+- **Compress** (no design) follows the Extract dialog:
+  - The header shows "1 folder · 2 files (14.3 MB)". Folder sizes aren't counted.
+  - The name starts as the item's name, or the folder's for several items, with the format's extension and " (2)" when it's taken. Changing the format changes the extension. Until you edit the name, it's suggested afresh.
+  - Format is a segmented control: zip, tar.gz or tar. The archive goes into this folder, as the line under it says.
+- **All of them:** jobs (delete, move, copy, extract, compress) close their dialog once started and show progress in a notification, with Cancel where the job can be cancelled. Delete can't be. The folder reloads when the job ends.

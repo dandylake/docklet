@@ -8,12 +8,15 @@ export class ApiError extends Error {
   code?: string;
   retryAfter?: number;
   remaining?: number;
-  constructor(status: number, message: string, extra: { code?: string; retryAfter?: number; remaining?: number } = {}) {
+  /** The whole JSON error body, for errors that carry more (409 "exists" lists the names). */
+  body?: Record<string, unknown>;
+  constructor(status: number, message: string, extra: { code?: string; retryAfter?: number; remaining?: number; body?: Record<string, unknown> } = {}) {
     super(message);
     this.status = status;
     this.code = extra.code;
     this.retryAfter = extra.retryAfter;
     this.remaining = extra.remaining;
+    this.body = extra.body;
   }
   /** Docker on the host can't be reached: pages show the "Docker unreachable" panel. */
   get unreachable() {
@@ -59,13 +62,13 @@ export async function request(method: string, path: string, body?: unknown, opts
 
 async function toError(res: Response, opts: RequestOptions): Promise<ApiError> {
   let msg = res.statusText || 'Request failed';
-  let extra: { code?: string; retryAfter?: number; remaining?: number } = {};
+  let extra: { code?: string; retryAfter?: number; remaining?: number; body?: Record<string, unknown> } = {};
   const text = await res.text().catch(() => '');
   try {
     const j = JSON.parse(text);
     // Docklet's own errors use {error, code}; Docker's (through the passthrough) use {message}.
     msg = j.error ?? j.message ?? msg;
-    extra = { code: j.code, retryAfter: j.retryAfter, remaining: j.remaining };
+    extra = { code: j.code, retryAfter: j.retryAfter, remaining: j.remaining, body: j && typeof j === 'object' ? j : undefined };
   } catch {
     if (text.trim()) msg = text.trim();
   }

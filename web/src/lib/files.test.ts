@@ -1,5 +1,6 @@
+import { ApiError } from './api';
 import { describe, expect, it } from 'vitest';
-import { archiveBadge, crumbs, downloadUrl, type Entry, fileKind, joinPath, openAction, parentPath, realPath, selectionLabel, shortSize, sortEntries } from './files';
+import { archiveBadge, crumbs, downloadUrl, type Entry, fileKind, joinPath, openAction, parentPath, realPath, selectionLabel, shortSize, sortEntries, nameProblem, stemEnd, freeName, archiveStem, withFormat, octal, parseOctal, symbolic, hasBit, flipBit, idLabel, parseId, existing } from './files';
 import { fileSize, fileTime } from './format';
 
 const e = (name: string, type: Entry['type'] = 'file', extra: Partial<Entry> = {}): Entry => ({
@@ -76,5 +77,74 @@ describe('files', () => {
     expect(fileTime(new Date(2026, 11, 1, 9, 0), now)).toBe('3 days ago');
     expect(fileTime(new Date(2026, 10, 12), now)).toBe('12 Nov');
     expect(fileTime(new Date(2025, 10, 12), now)).toBe('12 Nov 2025');
+  });
+});
+
+describe('names', () => {
+  const here = [e('css', 'dir'), e('index.html')];
+  it('explains what is wrong with a name', () => {
+    expect(nameProblem('', here)).toBe('Enter a name.');
+    expect(nameProblem('a/b', here)).toBe("Names can't contain /.");
+    expect(nameProblem('..', here)).toBe(".. can't be used as a name.");
+    expect(nameProblem('x'.repeat(256), here)).toBe('Names can be at most 255 bytes long.');
+    expect(nameProblem('css', here)).toBe('A folder named css already exists here.');
+    expect(nameProblem('index.html', here)).toBe('A file named index.html already exists here.');
+    expect(nameProblem('index.html', here, 'index.html')).toBe('');
+    expect(nameProblem('Index.html', here)).toBe('');
+  });
+  it('selects up to the extension when renaming', () => {
+    expect(stemEnd('index.html', false)).toBe(5);
+    expect(stemEnd('backup.tar.gz', false)).toBe(6);
+    expect(stemEnd('.env', false)).toBe(4);
+    expect(stemEnd('Makefile', false)).toBe(8);
+    expect(stemEnd('my.folder', true)).toBe(9);
+  });
+  it('finds a free name', () => {
+    expect(freeName('site-v2', new Set(['a']))).toBe('site-v2');
+    expect(freeName('site-v2', new Set(['site-v2', 'site-v2 (2)']))).toBe('site-v2 (3)');
+    expect(freeName('site.zip', new Set(['site.zip']), false)).toBe('site (2).zip');
+  });
+  it('names archives', () => {
+    expect(archiveStem('site-v2.zip')).toBe('site-v2');
+    expect(archiveStem('backup-2026-11-30.tar.gz')).toBe('backup-2026-11-30');
+    expect(withFormat('assets.zip', 'tar.gz')).toBe('assets.tar.gz');
+    expect(withFormat('assets.tar.gz', 'tar')).toBe('assets.tar');
+    expect(withFormat('assets', 'zip')).toBe('assets.zip');
+  });
+});
+
+describe('permissions', () => {
+  it('reads and flips bits', () => {
+    expect(hasBit(0o754, 'owner', 'run')).toBe(true);
+    expect(hasBit(0o754, 'group', 'write')).toBe(false);
+    expect(hasBit(0o754, 'others', 'read')).toBe(true);
+    expect(octal(flipBit(0o755, 'group', 'write'))).toBe('0775');
+  });
+  it('shows octal and symbolic forms', () => {
+    expect(octal(0o755)).toBe('0755');
+    expect(octal(0o2775)).toBe('2775');
+    expect(symbolic(0o755)).toBe('rwxr-xr-x');
+    expect(symbolic(0o4755)).toBe('rwsr-xr-x');
+    expect(symbolic(0o1777)).toBe('rwxrwxrwt');
+    expect(symbolic(0o2640)).toBe('rw-r-S---');
+    expect(parseOctal('644')).toBe(0o644);
+    expect(parseOctal('0755')).toBe(0o755);
+    expect(parseOctal('9')).toBe(null);
+    expect(parseOctal('07777')).toBe(null);
+  });
+  it('reads owner fields', () => {
+    expect(idLabel(1000, 'deploy')).toBe('1000 (deploy)');
+    expect(idLabel(0, '0')).toBe('0');
+    expect(parseId('1000 (deploy)')).toBe(1000);
+    expect(parseId(' 33 ')).toBe(33);
+    expect(parseId('deploy')).toBe(null);
+  });
+});
+
+describe('job errors', () => {
+  it('reads the names a 409 lists', () => {
+    const err = new ApiError(409, '2 items are already there.', { code: 'exists', body: { names: ['a', 'b'], count: 2 } });
+    expect(existing(err)).toEqual({ names: ['a', 'b'], count: 2 });
+    expect(existing(new ApiError(400, 'no', { code: 'into_itself' }))).toBe(null);
   });
 });

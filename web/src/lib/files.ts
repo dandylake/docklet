@@ -1,5 +1,6 @@
 // Files: the agent's /fs API, and the pure helpers the explorer is built from.
-import { get, hostPath } from './api';
+import { ApiError, get, hostPath, post } from './api';
+import type { Job } from './jobs';
 import { fileSize } from './format';
 
 export interface Entry {
@@ -61,7 +62,43 @@ export const fsPath = (host: string, rest: string, params: Record<string, string
   return hostPath(host, 'fs/' + rest) + '?' + q.toString();
 };
 
+export interface StatResult extends Entry {
+  real: string;
+  /** What a folder holds (deep=1). Partial when counting stopped early. */
+  deep?: { files: number; dirs: number; bytes: number; partial?: boolean };
+  /** What an archive holds once unpacked (archive=1). */
+  archive?: { format: string; files: number; dirs: number; size: number; error?: string };
+}
+
 export const loadLocations = (host: string) => get<Locations>(hostPath(host, 'fs/locations'));
+export const statItem = (host: string, t: string, path: string, opts: { deep?: boolean; archive?: boolean } = {}, signal?: AbortSignal) =>
+  get<StatResult>(fsPath(host, 'stat', { t, path, deep: opts.deep ? '1' : undefined, archive: opts.archive ? '1' : undefined }), { signal });
+
+/** The single operations: new folder, new file, rename, permissions. */
+export const fsOp = (host: string, op: 'mkdir' | 'newfile' | 'rename' | 'chmod', params: Record<string, string | undefined>) =>
+  post<Entry>(fsPath(host, op, params));
+
+export type Conflict = 'fail' | 'skip' | 'overwrite';
+export interface FileJobRequest {
+  t: string;
+  dir: string;
+  names: string[];
+  to?: { t: string; dir: string };
+  conflict?: Conflict;
+  /** Extract: a new folder to unpack into. Compress: the archive's name. */
+  name?: string;
+  format?: ArchiveFormat;
+}
+/** Copy, move, delete, extract and compress run as jobs; problems found first come back as errors. */
+export const startFileJob = (host: string, op: 'copy' | 'move' | 'delete' | 'extract' | 'compress', req: FileJobRequest) =>
+  post<Job>(hostPath(host, 'fs/' + op), req);
+
+/** The names a 409 "exists" lists (at most 20) and how many there are, or null for other errors. */
+export function existing(e: unknown): { names: string[]; count: number } | null {
+  if (!(e instanceof ApiError) || e.code !== 'exists') return null;
+  const names = Array.isArray(e.body?.names) ? (e.body!.names as string[]) : [];
+  return { names, count: typeof e.body?.count === 'number' ? (e.body.count as number) : names.length };
+}
 export const listFolder = (host: string, t: string, path: string, signal?: AbortSignal) => get<Listing>(fsPath(host, 'list', { t, path }), { signal });
 
 // ---- paths ----
@@ -224,3 +261,103 @@ export function shortSize(n: number) {
 
 /** The editor's address for a file. */
 export const editorHref = (t: string, p: string) => '/files/edit?' + new URLSearchParams({ t, path: p }).toString();
+
+// ---- names ----
+
+const KIND: Record<Entry['type'], string> = { dir: 'folder', file: 'file', link: 'link', other: 'file' };
+
+/** Why name can't be used in a folder holding entries, or "" when it can. `self` is the item being renamed. */
+export function nameProblem(name: string, entries: Entry[], self?: string): string {
+  if (!name.trim()) return 'Enter a name.';
+  if (name.includes('/')) return "Names can't contain /.";
+  if (name.includes('\0')) return "Names can't contain a NUL character.";
+  if (name === '.' || name === '..') return `${name} can't be used as a name.`;
+  if (new TextEncoder().encode(name).length > 255) return 'Names can be at most 255 bytes long.';
+  const taken = entries.find((e) => e.name === name && e.name !== self);
+  if (taken) return `A ${KIND[taken.type]} named ${name} already exists here.`;
+  return '';
+}
+
+/** Where a rename's selection ends: before the extension, so typing replaces the name. */
+export function stemEnd(name: string, dir: boolean): number {
+  if (dir) return name.length;
+  const badge = archiveBadge(name);
+  if (badge) {
+    const ext = ARCHIVES.find(([, b]) => b === badge)![0];
+    return name.length - ext.length;
+  }
+  const i = name.lastIndexOf('.');
+  return i > 0 ? i : name.length;
+}
+
+/** name, or "name (2)", "name (3)"… before the extension, whichever isn't taken. */
+export function freeName(name: string, taken: Set<string>, dir = true): string {
+  if (!taken.has(name)) return name;
+  const end = stemEnd(name, dir);
+  const stem = name.slice(0, end);
+  const ext = name.slice(end);
+  for (let i = 2; ; i++) {
+    const n = `${stem} (${i})${ext}`;
+    if (!taken.has(n)) return n;
+  }
+}
+
+/** The folder an archive unpacks into: its name without the extension. */
+export function archiveStem(name: string): string {
+  const end = stemEnd(name, false);
+  return end > 0 ? name.slice(0, end) : name;
+}
+
+export const ARCHIVE_EXT: Record<ArchiveFormat, string> = { zip: '.zip', 'tar.gz': '.tar.gz', tar: '.tar' };
+
+/** The archive name with the format's extension in place of any archive extension it has. */
+export function withFormat(name: string, f: ArchiveFormat): string {
+  const badge = archiveBadge(name);
+  const stem = badge ? name.slice(0, stemEnd(name, false)) : name;
+  return stem + ARCHIVE_EXT[f];
+}
+
+// ---- permissions ----
+
+export type Who = 'owner' | 'group' | 'others';
+export type Bit = 'read' | 'write' | 'run';
+export const WHO: Who[] = ['owner', 'group', 'others'];
+export const BITS: Bit[] = ['read', 'write', 'run'];
+
+export function hasBit(mode: number, who: Who, bit: Bit) {
+  return (mode & (({ read: 4, write: 2, run: 1 })[bit] << ({ owner: 6, group: 3, others: 0 })[who])) !== 0;
+}
+export function flipBit(mode: number, who: Who, bit: Bit) {
+  return mode ^ (({ read: 4, write: 2, run: 1 })[bit] << ({ owner: 6, group: 3, others: 0 })[who]);
+}
+
+/** 0755 → "0755"; setuid, setgid and sticky show in the first digit. */
+export const octal = (mode: number) => (mode & 0o7777).toString(8).padStart(4, '0');
+
+/** "0755" or "755" → the mode, or null when it isn't three or four octal digits. */
+export function parseOctal(s: string): number | null {
+  return /^[0-7]{3,4}$/.test(s.trim()) ? parseInt(s.trim(), 8) : null;
+}
+
+/** 0755 → "rwxr-xr-x", with s, S, t and T as ls shows the special bits. */
+export function symbolic(mode: number): string {
+  const out: string[] = [];
+  const special = [0o4000, 0o2000, 0o1000];
+  for (let i = 0; i < 3; i++) {
+    const b = (mode >> (6 - 3 * i)) & 7;
+    const x = (b & 1) !== 0;
+    const sp = (mode & special[i]) !== 0;
+    const xc = sp ? (i === 2 ? (x ? 't' : 'T') : x ? 's' : 'S') : x ? 'x' : '-';
+    out.push((b & 4 ? 'r' : '-') + (b & 2 ? 'w' : '-') + xc);
+  }
+  return out.join('');
+}
+
+/** "1000 (deploy)" for an owner or group; just the number when the name is the number. */
+export const idLabel = (id: number, name: string) => (name && name !== String(id) ? `${id} (${name})` : String(id));
+
+/** The numeric id at the start of an Owner or Group field ("1000 (deploy)" → 1000), or null. */
+export function parseId(s: string): number | null {
+  const m = /^\s*(\d+)(\s*\(.*\))?\s*$/.exec(s);
+  return m ? Number(m[1]) : null;
+}

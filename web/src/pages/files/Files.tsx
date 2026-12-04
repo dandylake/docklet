@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ApiError } from '../../lib/api';
 import {
   archiveBadge,
+  baseName,
   crumbs,
   downloadUrl,
   type Entry,
@@ -36,13 +37,17 @@ import { Switch } from '../../components/Switch';
 import { EmptyState, LoadError, NoMatch } from '../../components/States';
 import { notify } from '../../components/Toasts';
 import { ChevronLeft, ChevronRight } from '../../components/icons';
+import { openDialog } from '../../components/Dialog';
 import { FileIcon } from './FileIcon';
+import { CompressDialog, DeleteDialog, ExtractDialog, type Here, newFile, newFolder, PermissionsDialog, rename } from './dialogs';
+import { MoveDialog } from './MoveDialog';
 import { LocationsPanel, locationHref } from './LocationsPanel';
 
 /** Actions whose dialogs and flows come in the next build steps. */
 const NOT_YET = 'Not available yet';
 
 const LAST_LOCATION = 'docklet.files.location';
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 const HIDDEN = 'docklet.files.hidden';
 
 const locations = signal<Record<string, { data?: Locations; error?: string }>>({});
@@ -180,21 +185,53 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
     anchor.current = name;
   };
 
+  // The dialogs act in this folder, on the selection (or the row whose menu was used).
+  const here = (): Here | null => (data ? { host, t, dir: path, real: data.real, entries: data.entries } : null);
+  const show = (render: (h: Here) => (close: () => void) => preact.VNode) => {
+    const h = here();
+    if (h) openDialog(render(h));
+  };
+  const created = (e: Entry) => {
+    reload();
+    selectOnly(e.name);
+    setCursor(e.name);
+  };
+  const clear = () => (selection.value = new Set());
+  const canExtract = (e: Entry | undefined) => !!e && e.type === 'file' && !!archiveBadge(e.name);
+  const act = {
+    newFolder: () => show((h) => newFolder(h, created)),
+    newFile: () => show((h) => newFile(h, created)),
+    rename: (e: Entry) => show((h) => rename(h, e, created)),
+    remove: (items: Entry[]) => items.length && show((h) => (close) => <DeleteDialog here={h} items={items} onDone={clear} onClose={close} />),
+    permissions: (items: Entry[]) => items.length && show((h) => (close) => <PermissionsDialog here={h} items={items} onDone={reload} onClose={close} />),
+    move: (items: Entry[]) =>
+      items.length && props.locs && show((h) => (close) => <MoveDialog here={h} items={items} locs={props.locs!} showHidden={showHidden.value} onDone={clear} onClose={close} />),
+    extract: (e: Entry) => canExtract(e) && show((h) => (close) => <ExtractDialog here={h} item={e} onClose={close} />),
+    compress: (items: Entry[]) =>
+      items.length && show((h) => (close) => <CompressDialog here={h} items={items} folderName={path === '/' ? locName : baseName(path)} onClose={close} />),
+  };
+  // A row's menu acts on the selection when the row is part of it, else on that row alone.
+  const forRow = (e: Entry) => {
+    if (selection.value.has(e.name)) return selected;
+    selectOnly(e.name);
+    return [e];
+  };
+
   const rowMenu = (e: Entry): MenuItem[] => [
     { label: 'Open', key: '↵', onSelect: () => open(e) },
     { label: 'Edit', key: 'E', onSelect: () => {}, disabled: true, title: NOT_YET },
-    { label: 'Download', onSelect: () => download([e]) },
+    { label: 'Download', onSelect: () => download(forRow(e)) },
     'sep',
-    { label: 'Rename', key: 'F2', onSelect: () => {}, disabled: true, title: NOT_YET },
+    { label: 'Rename', key: 'F2', onSelect: () => (selectOnly(e.name), act.rename(e)) },
     { label: 'Copy', key: '⌘C', onSelect: () => {}, disabled: true, title: NOT_YET },
     { label: 'Cut', key: '⌘X', onSelect: () => {}, disabled: true, title: NOT_YET },
-    { label: 'Move to…', onSelect: () => {}, disabled: true, title: NOT_YET },
+    { label: 'Move to…', onSelect: () => act.move(forRow(e)), disabled: !props.locs },
     'sep',
-    { label: 'Extract…', onSelect: () => {}, disabled: true, title: archiveBadge(e.name) ? NOT_YET : 'Only archives can be extracted' },
-    { label: 'Compress…', onSelect: () => {}, disabled: true, title: NOT_YET },
-    { label: 'Permissions…', onSelect: () => {}, disabled: true, title: NOT_YET },
+    { label: 'Extract…', onSelect: () => (selectOnly(e.name), act.extract(e)), disabled: !canExtract(e), title: canExtract(e) ? undefined : 'Only archives can be extracted' },
+    { label: 'Compress…', onSelect: () => act.compress(forRow(e)) },
+    { label: 'Permissions…', onSelect: () => act.permissions(forRow(e)) },
     'sep',
-    { label: 'Delete…', key: '⌫', danger: true, onSelect: () => {}, disabled: true, title: NOT_YET },
+    { label: 'Delete…', key: MAC ? '⌘⌫' : 'Del', danger: true, onSelect: () => act.remove(forRow(e)) },
   ];
 
   const sortBy = (key: SortKey) => (sort.value = { key, desc: sort.value.key === key ? !sort.value.desc : false });
@@ -273,6 +310,13 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
     } else if (ev.key === 'Enter' && i >= 0 && el.tagName !== 'A' && el.tagName !== 'BUTTON') {
       ev.preventDefault();
       open(rows[i]);
+    } else if (ev.key === 'Delete' || (ev.key === 'Backspace' && (ev.metaKey || ev.ctrlKey))) {
+      ev.preventDefault();
+      act.remove(selected.length ? selected : i >= 0 ? [rows[i]] : []);
+    } else if (ev.key === 'F2') {
+      ev.preventDefault();
+      const e = selected.length === 1 ? selected[0] : !selected.length && i >= 0 ? rows[i] : undefined;
+      if (e) act.rename(e);
     } else if ((ev.key === 'Backspace' || (ev.key === 'ArrowUp' && ev.altKey)) && path !== '/') {
       ev.preventDefault();
       go(filesHref(t, parentPath(path)));
@@ -373,8 +417,8 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
       <div class="factions">
         {n === 0 ? (
           <>
-            {sel('New file')}
-            {sel('New folder')}
+            {sel('New file', { onClick: act.newFile })}
+            {sel('New folder', { onClick: act.newFolder })}
             {sel('Upload')}
             {sel('Paste')}
           </>
@@ -382,13 +426,13 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
           <>
             <span class="n">{n} selected</span>
             {sel('Download', { onClick: () => download(selected) })}
-            {one && archiveBadge(one.name) ? sel('Extract…') : sel('Compress…')}
+            {canExtract(one) ? sel('Extract…', { onClick: () => act.extract(one!) }) : sel('Compress…', { onClick: () => act.compress(selected) })}
             {sel('Copy')}
             {sel('Cut')}
-            {sel('Move to…')}
-            {one ? sel('Rename') : null}
-            {sel('Permissions…')}
-            {sel('Delete…', { danger: true })}
+            {sel('Move to…', { onClick: props.locs ? () => act.move(selected) : undefined })}
+            {one ? sel('Rename', { onClick: () => act.rename(one) }) : null}
+            {sel('Permissions…', { onClick: () => act.permissions(selected) })}
+            {sel('Delete…', { onClick: () => act.remove(selected), danger: true })}
             <button type="button" class="btn ghost sm" onClick={() => (selection.value = new Set())}>
               Clear
             </button>

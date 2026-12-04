@@ -458,13 +458,20 @@ func (h *Host) writeEntry(ctx context.Context, rp string, src io.Reader, old fs.
 	if err != nil {
 		return err
 	}
+	created := !exists
+	fail := func(err error) error {
+		f.Close()
+		if created {
+			_ = h.root.Remove(rp) // no half-written new file
+		}
+		return err
+	}
 	buf := make([]byte, 256<<10)
 	for {
 		n, rerr := ctxReader{ctx, src}.Read(buf)
 		if n > 0 {
 			if _, werr := f.Write(buf[:n]); werr != nil {
-				f.Close()
-				return werr
+				return fail(werr)
 			}
 			cw.add(n)
 		}
@@ -472,12 +479,11 @@ func (h *Host) writeEntry(ctx context.Context, rp string, src io.Reader, old fs.
 			break
 		}
 		if rerr != nil {
-			f.Close()
-			return rerr
+			return fail(rerr)
 		}
 	}
 	if err := f.Close(); err != nil {
-		return err
+		return fail(err)
 	}
 	if !exists {
 		return h.root.Chmod(rp, mode)

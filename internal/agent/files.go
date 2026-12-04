@@ -81,6 +81,7 @@ func (a *Agent) fileRoutes() {
 	a.mux.HandleFunc("POST /fs/newfile", a.fsHandler(a.handleNewFile))
 	a.mux.HandleFunc("POST /fs/rename", a.fsHandler(a.handleRename))
 	a.mux.HandleFunc("POST /fs/chmod", a.fsHandler(a.handleChmod))
+	a.fileJobRoutes()
 }
 
 // ---- locations ----

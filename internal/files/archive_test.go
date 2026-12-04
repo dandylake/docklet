@@ -77,7 +77,7 @@ func TestArchiveRoundTrips(t *testing.T) {
 				t.Fatal(err)
 			}
 			s, err := Summarize(ctx, bytes.NewReader(buf.Bytes()), "a."+string(f), f)
-			if err != nil || s.Files != 2 || s.Dirs != 2 {
+			if err != nil || s.Files != 2 || s.Dirs != 2 || strings.Join(s.Top, ",") != "www,in" {
 				t.Fatalf("summary: %+v %v", s, err)
 			}
 			h, _, res := extract(t, buf.Bytes(), "a."+string(f))

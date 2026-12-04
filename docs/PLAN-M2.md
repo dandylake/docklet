@@ -104,13 +104,15 @@ All host-scoped, under `/api/hosts/{host}`, served by the agent like the M1 rout
 | `/fs/stat` | GET | One item; `deep=1` counts files and bytes inside for the Delete dialog, stopping at 100,000 files or 5 seconds |
 | `/fs/read` | GET | Text for the editor and its version tag; 413 over the size limit, 415 if binary; `force=1` opens anyway; `tail=1000` for large files |
 | `/fs/write` | PUT | Save with `If-Match`; 409 with the current tag on conflict. Keeps mode and owner |
-| `/fs/mkdir`, `/fs/newfile`, `/fs/rename`, `/fs/chmod` | POST | Single operations. Chmod takes mode, optional owner and group, and `recursive` |
-| `/fs/delete`, `/fs/copy`, `/fs/move` | POST | Start a job. Copy and move take `{from: {t, paths}, to: {t, path}, conflict}` |
-| `/fs/extract`, `/fs/compress` | POST | Start a job. Extract: into a new folder or here; conflicts ask, skip or overwrite |
+| `/fs/mkdir`, `/fs/newfile`, `/fs/rename`, `/fs/chmod` | POST | Single operations, parameters in the query. Rename takes `name` (same folder). Chmod takes octal `mode`, optional numeric `uid` and `gid`, and `recursive=1` |
+| `/fs/delete`, `/fs/copy`, `/fs/move` | POST | Start a job. The body names items in one folder: `{t, dir, names, to: {t, dir}, conflict}`. `conflict` is `fail` (default), `skip` or `overwrite` |
+| `/fs/extract`, `/fs/compress` | POST | Start a job. Extract: `{t, dir, names: [archive], name?, to?, conflict}`, where `name` is a new folder to extract into. Compress: `{t, dir, names, name, format}` |
 | `/fs/upload` | POST | Create an upload: `{t, path, name, size, mtime, overwrite}` → `{id, offset, chunkSize}`. Replaces the spec's one-request multipart upload, since chunks handle small files too |
 | `/fs/upload/{id}` | PATCH, HEAD, DELETE | Send a chunk at `Upload-Offset`; read the offset; cancel |
 | `/fs/download` | GET | One path (Range, `inline=1` for previews), or several paths with `format=zip\|tar.gz\|tar` |
 | `/volumes/{name}/backup` | GET | The volume as `.tar.gz`. Several names give one `.tar.gz` with a folder per volume |
+
+Job routes check the request before starting. Problems found then answer the request itself, for the dialog to show: 409 `exists` with the names already there (so the dialog can ask, then retry with `skip` or `overwrite`), 400 `into_itself` or `same_folder`, 507 `no_space`. After that the work is a job: copy, move, extract and compress can be cancelled, and a cancelled job leaves no half-written new file or archive. Each finished job, and each successful single operation, is written to the activity log with type `files`.
 
 Two existing Docker routes cover the "can't be browsed" state: `/docker/containers/{id}/export` downloads the whole filesystem as a tar, and its volumes open as `vol:` locations. Exec gets a 30-second limit for file operations.
 

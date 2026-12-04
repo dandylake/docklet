@@ -26,6 +26,7 @@ func (s *Server) jobRoutes() {
 	s.mux.Handle("POST /api/hosts/{host}/prune", s.authed(s.handlePruneJob))
 	s.mux.Handle("POST /api/hosts/{host}/diskusage", s.authed(s.handleDiskUsageJob))
 	s.mux.Handle("POST /api/hosts/{host}/pull", s.authed(s.handlePullJob))
+	s.fileJobRoutes()
 }
 
 func (s *Server) handleJobs(w http.ResponseWriter, r *http.Request) {
@@ -230,6 +231,18 @@ func JobFinished(act *activity.Log) func(jobs.Job) {
 		switch j.Kind {
 		case "prune":
 			e.Action = "Pruned unused data"
+		case "files":
+			if fj, ok := j.Result.(FileJob); ok {
+				e.Type = "files"
+				e.Action = fileJobOps[fj.Op].did + " " + itemsLabel(fj.Request.Names)
+				e.Target = FileTarget(fj.Request.T, fj.Request.Dir)
+				if fj.Request.To != nil {
+					e.Target += " → " + FileTarget(fj.Request.To.T, fj.Request.To.Dir)
+				}
+				if fj.Op == "compress" || (fj.Op == "extract" && fj.Request.Name != "") {
+					e.Target += " → " + fj.Request.Name
+				}
+			}
 		case "pull":
 			e.Action = "Pulled images"
 			if st, ok := j.Result.(PullState); ok {

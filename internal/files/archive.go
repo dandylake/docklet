@@ -285,6 +285,25 @@ type Summary struct {
 	Files int   `json:"files"`
 	Dirs  int   `json:"dirs"`
 	Size  int64 `json:"size"` // unpacked
+	// Top is the distinct first parts of the entry names ("site" for site/index.html),
+	// for checking what extracting would replace.
+	Top []string `json:"-"`
+}
+
+func (s *Summary) see(name string) {
+	n, ok := SafeName(name)
+	if !ok {
+		return
+	}
+	top, _, _ := strings.Cut(n, "/")
+	for _, t := range s.Top {
+		if t == top {
+			return
+		}
+	}
+	if len(s.Top) < 10_000 {
+		s.Top = append(s.Top, top)
+	}
 }
 
 // Summarize counts an archive's entries. Zip archives are read from their directory;
@@ -298,6 +317,7 @@ func Summarize(ctx context.Context, src io.Reader, name string, f Format) (Summa
 		}
 		defer closer()
 		for _, zf := range zr.File {
+			s.see(zf.Name)
 			if zf.Mode().IsDir() || strings.HasSuffix(zf.Name, "/") {
 				s.Dirs++
 			} else {
@@ -321,6 +341,7 @@ func Summarize(ctx context.Context, src io.Reader, name string, f Format) (Summa
 		if err != nil {
 			return s, badArchive(err)
 		}
+		s.see(hdr.Name)
 		if hdr.Typeflag == tar.TypeDir {
 			s.Dirs++
 		} else {

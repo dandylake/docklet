@@ -1,5 +1,5 @@
 // The fixed app header: logo, page tabs, search, Run… and Settings.
-// Dashboard, Files, search and Run… belong to later milestones and show disabled.
+// Files, search and Run… belong to later milestones and show disabled.
 import { path } from '../lib/router';
 import { Logo } from './Logo';
 import { GearIcon, PlusIcon, SearchIcon } from './icons';
@@ -7,7 +7,7 @@ import { GearIcon, PlusIcon, SearchIcon } from './icons';
 export const LATER = 'Coming in a later milestone';
 
 const tabs: { label: string; href: string; later?: boolean }[] = [
-  { label: 'Dashboard', href: '/', later: true },
+  { label: 'Dashboard', href: '/' },
   { label: 'Containers', href: '/containers' },
   { label: 'Images', href: '/images' },
   { label: 'Volumes', href: '/volumes' },
@@ -17,10 +17,10 @@ const tabs: { label: string; href: string; later?: boolean }[] = [
 
 export function Header() {
   const p = path.value;
-  const active = (href: string) => p === href || p.startsWith(href + '/');
+  const active = (href: string) => p === href || (href !== '/' && p.startsWith(href + '/'));
   return (
     <header class="header">
-      <a href="/containers" class="brand">
+      <a href="/" class="brand">
         <Logo />
         Docklet
       </a>

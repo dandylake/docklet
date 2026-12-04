@@ -22,6 +22,10 @@ services:
       - /srv:/data
       - /var/lib/docker/volumes:/var/lib/docker/volumes
       - docklet_state:/state
+      # Read-only, for the dashboard's host CPU, memory, network and disk figures.
+      # Without them those figures show "—".
+      - /proc:/host/proc:ro
+      - /var/lib/docker:/host/docker-root:ro
 
 volumes:
   docklet_state:

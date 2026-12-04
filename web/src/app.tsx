@@ -5,9 +5,11 @@ import { installRouter, match, navigate, path, query } from './lib/router';
 import { loadSession, session } from './lib/session';
 import { live } from './lib/stream';
 import { loadHosts, watchHosts } from './lib/hosts';
+import { watchJobs } from './lib/jobs';
 import { Header } from './components/Header';
 import { NotFound } from './pages/NotFound';
 import { SignIn } from './pages/SignIn';
+import { Dashboard } from './pages/dashboard/Dashboard';
 import { Containers } from './pages/containers/Containers';
 import { ContainerDetail } from './pages/containers/Detail';
 import { Images } from './pages/images/Images';
@@ -47,8 +49,6 @@ export function App() {
       }
     } else if (PUBLIC.includes(p) && p !== '/setup') {
       navigate(safeNext(query.value.get('next')), { replace: true });
-    } else if (p === '/') {
-      navigate('/containers', { replace: true });
     }
   });
 
@@ -64,7 +64,7 @@ export function App() {
 
 /** Only same-site paths are followed after sign-in. */
 export function safeNext(next: string | null) {
-  if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\') || next.startsWith('/api/')) return '/containers';
+  if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\') || next.startsWith('/api/')) return '/';
   return next;
 }
 
@@ -72,6 +72,7 @@ function SignedIn() {
   const ready = useSignal(false);
   useEffect(() => {
     live.start();
+    const stopJobs = watchJobs();
     let stopHosts = () => {};
     let cancelled = false;
     loadHosts()
@@ -83,6 +84,7 @@ function SignedIn() {
       });
     return () => {
       cancelled = true;
+      stopJobs();
       stopHosts();
       live.stop();
     };
@@ -102,6 +104,7 @@ function SignedIn() {
 function Route() {
   const p = path.value;
   let m: Record<string, string> | null;
+  if (p === '/') return <Dashboard />;
   if (match('/containers', p)) return <Containers />;
   if ((m = match('/containers/:id/:tab?', p))) return <ContainerDetail key={m.id} name={m.id} tab={m.tab} />;
   if (match('/images', p)) return <Images />;

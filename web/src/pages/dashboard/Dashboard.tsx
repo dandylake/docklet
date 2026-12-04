@@ -1,0 +1,403 @@
+// Dashboard (board 01): is anything wrong, and what needs me? Host strip, usage chart,
+// top consumers, events, needs attention and reclaimable space. Full lists live on
+// their own pages.
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { ApiError, get, hostPath, post } from '../../lib/api';
+import { currentHost, hostById, hostLabel } from '../../lib/hosts';
+import { live } from '../../lib/stream';
+import { useHostList } from '../../lib/useHostList';
+import { useTick } from '../../lib/hooks';
+import { ago, bytes, int, pct, plural } from '../../lib/format';
+import { type Container, type Action } from '../../lib/containers';
+import { onJobDone, runningJob } from '../../lib/jobs';
+import {
+  type Brief,
+  type DiskUsage,
+  type EventRow,
+  type Issue,
+  type Metric,
+  type MetricsNow,
+  type MetricsPoint,
+  type Range,
+  type Series,
+  RANGE_MS,
+  counts,
+  diskTone,
+  reclaimTotal,
+  sinceShort,
+  topConsumers,
+} from '../../lib/dashboard';
+import { Pill } from '../../components/Status';
+import { openDialog } from '../../components/Dialog';
+import { DockerUnreachable } from '../../components/States';
+import { runAction } from '../containers/Containers';
+import { RemoveDialog } from '../containers/RemoveDialog';
+import { Segs, UsageChart } from './UsageChart';
+import { PruneDialog } from './PruneDialog';
+
+export function Dashboard() {
+  const host = currentHost.value;
+  const list = useHostList<Container[]>(host, hostPath(host, 'containers'), ['container']);
+  const [metric, setMetric] = useState<Metric>('cpu');
+  const [range, setRange] = useState<Range>('1h');
+  const { series, error: metricsError } = useMetrics(host, range);
+  useTick(30000);
+
+  if (list.unreachable) {
+    return (
+      <section class="page" aria-label="Dashboard">
+        <DockerUnreachable host={hostLabel(host)} error={list.error?.message ?? undefined} onRetry={list.reload} />
+      </section>
+    );
+  }
+  return (
+    <div class="dash">
+      <HostStrip host={host} list={list.data} now={series?.now ?? null} diskHint={series?.diskHint} />
+      <div class="drow">
+        <UsageChart series={series} error={metricsError} metric={metric} range={range} onMetric={setMetric} onRange={setRange} />
+        <TopConsumers host={host} list={list.data} ncpu={series?.now?.ncpu} />
+        <Events host={host} />
+      </div>
+      <div class="drow">
+        <NeedsAttention host={host} containers={list.data} />
+        <Reclaimable host={host} />
+      </div>
+    </div>
+  );
+}
+
+// ---- metrics ----
+
+/** The history for a range, kept current from the metrics/{host} topic. */
+function useMetrics(host: string, range: Range) {
+  const [series, setSeries] = useState<Series | undefined>(undefined);
+  const [error, setError] = useState<string | undefined>(undefined);
+  const minute = useRef(0);
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      get<Series>(hostPath(host, `metrics?range=${range}`))
+        .then((s) => {
+          if (!alive) return;
+          const last = s.points[s.points.length - 1];
+          minute.current = last ? Math.floor(last[0] / 60_000) : 0;
+          setSeries(s);
+          setError(undefined);
+        })
+        .catch((e) => alive && setError((e as ApiError).message));
+    setSeries(undefined);
+    load();
+    const off = live.subscribe(`metrics/${host}`, (m) => {
+      if (m.type === 'resync') return void load();
+      if (m.type !== 'sample') return;
+      const n = m.data as MetricsNow;
+      if (range === '24h') {
+        // The agent averages each minute; fetch again when a new one starts.
+        setSeries((prev) => prev && { ...prev, now: n });
+        if (Math.floor(n.t / 60_000) !== minute.current) {
+          minute.current = Math.floor(n.t / 60_000);
+          load();
+        }
+        return;
+      }
+      setSeries((prev) => {
+        if (!prev) return prev;
+        const last = prev.points[prev.points.length - 1];
+        if (last && n.t <= last[0]) return { ...prev, now: n };
+        const p: MetricsPoint = [n.t, n.cpu, n.mem, n.netIn, n.netOut];
+        const cut = n.t - RANGE_MS[range];
+        return { ...prev, now: n, points: [...prev.points.filter((x) => x[0] > cut), p] };
+      });
+    });
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [host, range]);
+  return { series, error };
+}
+
+// ---- host strip ----
+
+function HostStrip(props: { host: string; list: Container[] | undefined; now: MetricsNow | null; diskHint?: string }) {
+  const h = hostById(props.host);
+  const st = h?.status;
+  const c = props.list ? counts(props.list) : undefined;
+  const n = props.now;
+  const disk = n?.disk;
+  const tone = disk ? diskTone(disk.free, disk.total) : undefined;
+  const kpis: [string, string, string | undefined, string?][] = [
+    ['Running', c ? `${int(c.running)} / ${int(c.total)}` : '—', 'var(--green)'],
+    ['Needs attention', c ? int(c.attention) : '—', c?.attention ? 'var(--amber)' : 'var(--muted)'],
+    ['Stopped', c ? int(c.stopped) : '—', 'var(--muted)'],
+    ['CPU', n ? pct(n.cpu) : '—', undefined],
+    ['Memory', n ? memOf(n.mem, n.memTotal) : '—', undefined],
+    ['Disk free', disk ? `${bytes(disk.free, 0)} of ${bytes(disk.total, 0)}` : '—', tone ? `var(--${tone})` : undefined, disk ? undefined : props.diskHint],
+  ];
+  return (
+    <section class="hoststrip" aria-label="Host summary">
+      <div class="hostid">
+        <span class="havatar" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <rect x="3" y="4" width="18" height="7" rx="1.5" />
+            <rect x="3" y="13" width="18" height="7" rx="1.5" />
+            <path d="M7 7.5h.01M7 16.5h.01" />
+          </svg>
+        </span>
+        <span class="hname">
+          <b>{st?.name || h?.name || props.host}</b>
+          <span>
+            <span class="dot" style={`background: ${st?.reachable === false ? 'var(--red)' : 'var(--green)'}`} />
+            {h?.local === false ? 'Remote' : 'Local'}
+            {st?.dockerVersion ? ` · Docker ${st.dockerVersion}` : ''}
+          </span>
+        </span>
+      </div>
+      {kpis.map(([label, value, color, hint]) => (
+        <div class="kpi" key={label} title={hint}>
+          <span>{label}</span>
+          <span style={color ? `color: ${color}` : undefined}>{value}</span>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** "6.1 / 15.5 GB" */
+function memOf(used: number, total: number) {
+  const a = bytes(used);
+  const b = bytes(total);
+  return a.endsWith(' GB') && b.endsWith(' GB') ? `${a.slice(0, -3)} / ${b}` : `${a} / ${b}`;
+}
+
+// ---- top consumers ----
+
+function TopConsumers(props: { host: string; list: Container[] | undefined; ncpu?: number }) {
+  const [by, setBy] = useState<'cpu' | 'memory'>('memory');
+  const [stats, setStats] = useState<Record<string, Brief> | undefined>(undefined);
+  useEffect(() => {
+    setStats(undefined);
+    return live.subscribe(`stats/${props.host}`, (m) => {
+      if (m.type === 'stats') setStats(m.data ?? {});
+    });
+  }, [props.host]);
+  const rows = props.list && stats ? topConsumers(props.list, stats, by) : undefined;
+  return (
+    <section class="dpanel top" aria-label="Top consumers">
+      <div class="dhead">
+        <h2>Top consumers</h2>
+        <Segs
+          label="Sort by"
+          value={by}
+          onChange={setBy}
+          options={[
+            { value: 'cpu', label: 'CPU' },
+            { value: 'memory', label: 'Memory' },
+          ]}
+        />
+      </div>
+      <div class="tcols" aria-hidden="true">
+        <span>Container</span>
+        <span>CPU</span>
+        <span>Mem / limit</span>
+      </div>
+      <div class="trows" role="list">
+        {!rows ? <p class="dnote">Measuring…</p> : !rows.length ? <p class="dnote">Nothing is running.</p> : null}
+        {rows?.map((r) => (
+          <div role="listitem" class={'trow' + (r.near ? ' near' : '')} key={r.id}>
+            <span class="tbar" style={`width: ${Math.max(3, r.share * 100)}%`} />
+            <a class="tname" href={`/containers/${encodeURIComponent(r.name)}`}>
+              {r.name}
+            </a>
+            <span class="tcpu">{pct(r.cpu)}</span>
+            <span class="tmem" title={r.near ? 'At 80% of its memory limit or more' : undefined}>
+              {r.memText}
+            </span>
+          </div>
+        ))}
+      </div>
+      <p class="dfoot">CPU is a share of the whole machine{props.ncpu ? ` (${plural(props.ncpu, 'core')} = 100%)` : ''}.</p>
+    </section>
+  );
+}
+
+// ---- events ----
+
+function hhmm(t: number) {
+  const d = new Date(t);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+function Events(props: { host: string }) {
+  const ev = useHostList<EventRow[]>(props.host, hostPath(props.host, 'events/recent?n=50'), ['container', 'image', 'volume'], 600);
+  return (
+    <section class="dpanel events" aria-label="Events">
+      <div class="dhead tall">
+        <h2>Events</h2>
+        <span class="muted-dot">
+          <span class="dot" style="background: var(--green)" />
+          State changes only
+        </span>
+      </div>
+      <ol class="erows">
+        {ev.data && !ev.data.length ? <li class="dnote">No state changes yet.</li> : null}
+        {ev.data?.map((e) => (
+          <li key={e.seq} title={new Date(e.t).toLocaleString('en-GB')}>
+            <span class="et">{hhmm(e.t)}</span>
+            <span class="eo">{e.object}</span>
+            <span class={'ew ' + e.tone}>{e.what}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+// ---- needs attention ----
+
+const ACTION_LABEL: Record<Issue['action'], string> = { stop: 'Stop', restart: 'Restart', remove: 'Remove…' };
+
+function NeedsAttention(props: { host: string; containers: Container[] | undefined }) {
+  const list = useHostList<Issue[]>(props.host, hostPath(props.host, 'attention'), ['container'], 1000);
+  const [busy, setBusy] = useState<Record<string, boolean>>({});
+  const issues = list.data;
+  const act = async (is: Issue) => {
+    if (is.action === 'remove') {
+      const c = props.containers?.find((x) => x.id === is.id);
+      if (c) openDialog((close) => <RemoveDialog host={props.host} containers={[c]} onClose={close} onRemoved={() => list.reload()} />);
+      return;
+    }
+    setBusy((b) => ({ ...b, [is.id]: true }));
+    await runAction(props.host, is, is.action as Action);
+    setBusy((b) => ({ ...b, [is.id]: false }));
+    list.reload();
+  };
+  return (
+    <section class="dpanel attention" aria-label="Needs attention">
+      <div class="dhead tall start">
+        <h2>Needs attention</h2>
+        {issues?.length ? <span class="count">{int(issues.length)}</span> : null}
+      </div>
+      {issues && !issues.length ? (
+        <p class="dnote pad">Nothing needs attention. Crash loops, out-of-memory kills, failing health checks and non-zero exits show up here.</p>
+      ) : (
+        <div class="ascroll">
+          <table class="atable">
+            <thead>
+              <tr>
+                <th>Container</th>
+                <th>Problem</th>
+                <th>Detail</th>
+                <th class="r">Restarts</th>
+                <th>Since</th>
+                <th class="r">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {issues?.map((is) => (
+                <tr key={is.id}>
+                  <td class="aname">
+                    <a href={`/containers/${encodeURIComponent(is.name)}`}>{is.name}</a>
+                    <div>{is.image}</div>
+                  </td>
+                  <td>
+                    <Pill tone={is.tone}>{is.problem}</Pill>
+                  </td>
+                  <td class="adetail">{is.detail}</td>
+                  <td class={'r mono' + (is.restarts > 2 ? ' red' : '')}>{int(is.restarts)}</td>
+                  <td class="mono" title={is.since ? new Date(is.since).toLocaleString('en-GB') : undefined}>
+                    {sinceShort(is.since)}
+                  </td>
+                  <td class="r nowrap">
+                    <a class="btn xs" href={`/containers/${encodeURIComponent(is.name)}/logs`}>
+                      Logs
+                    </a>
+                    <button type="button" class="btn xs solid" disabled={busy[is.id]} onClick={() => act(is)}>
+                      {busy[is.id] ? <span class="spinner" aria-hidden="true" /> : null}
+                      {ACTION_LABEL[is.action]}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ---- reclaimable space ----
+
+function Reclaimable(props: { host: string }) {
+  const [u, setU] = useState<DiskUsage | undefined>(undefined);
+  const [err, setErr] = useState('');
+  const host = props.host;
+  const load = () =>
+    get<DiskUsage>(hostPath(host, 'diskusage'))
+      .then((x) => (setU(x), setErr('')))
+      .catch((e) => setErr((e as ApiError).message));
+  useEffect(() => {
+    setU(undefined);
+    load();
+    return onJobDone(host, 'diskusage', (j) => (j.state === 'failed' ? setErr(j.error ?? 'Calculating disk usage failed.') : load()));
+  }, [host]);
+  const calculating = !!runningJob(host, 'diskusage');
+  const recalc = () => {
+    setErr('');
+    post(hostPath(host, 'diskusage')).catch((e) => setErr((e as ApiError).message));
+  };
+  const has = !!u && u.at > 0;
+  const rows: [string, number | null, number][] = has
+    ? [
+        ['Unused images', u.images.count, u.images.size],
+        ['Build cache', null, u.buildCache.size],
+        ['Stopped containers', u.stopped.count, u.stopped.size],
+        ['Unused volumes', u.volumes.count, u.volumes.size],
+      ]
+    : [];
+  return (
+    <section class="dpanel reclaim" aria-label="Reclaimable space">
+      <div class="dhead tall">
+        <h2>Reclaimable space</h2>
+        <button type="button" class="linkbtn" onClick={recalc} disabled={calculating}>
+          {has ? 'Recalculate' : 'Calculate'}
+        </button>
+      </div>
+      <div class="rtotal">
+        <span class="rbig">{has ? bytes(reclaimTotal(u)) : '—'}</span>
+        <span class="rcap">
+          {calculating ? (
+            <>
+              <span class="spinner" aria-hidden="true" /> Calculating…
+            </>
+          ) : has ? (
+            `+ ${bytes(u.volumes.size)} in volumes · ${ago(u.at)}`
+          ) : (
+            'Not calculated yet. It can take a while on a busy machine.'
+          )}
+        </span>
+      </div>
+      {rows.map(([label, n, size]) => (
+        <div class="rrow" key={label}>
+          <span>{label}</span>
+          <span class="rn">{n ? int(n) : ''}</span>
+          <span class="rs">{bytes(size)}</span>
+        </div>
+      ))}
+      {err ? <p class="dnote red pad">{err}</p> : null}
+      <div class="rfoot">
+        <p>Unused volumes are left out unless you tick them, because removing them deletes data.</p>
+        <button
+          type="button"
+          class="btn"
+          disabled={!has || calculating}
+          title={!has ? 'Calculate first' : undefined}
+          onClick={() => openDialog((close) => <PruneDialog host={host} hostName={hostById(host)?.status.name || hostLabel(host)} usage={u!} onClose={close} />)}
+        >
+          Review and prune…
+        </button>
+      </div>
+    </section>
+  );
+}

@@ -20,7 +20,7 @@ export function Setup({ signedIn }: { signedIn: boolean }) {
   const step = setupStep.value;
   // Signed in but not in the middle of setup (a reload, or a bookmark): nothing to do here.
   useEffect(() => {
-    if (signedIn && step < 3) navigate('/containers', { replace: true });
+    if (signedIn && step < 3) navigate('/', { replace: true });
   }, [signedIn, step]);
 
   return (
@@ -165,7 +165,7 @@ function TwoFactorStep() {
           <Button type="submit" variant="primary" class="go" busy={busy} disabled={!ready}>
             Turn on 2FA
           </Button>
-          <a href="/containers" class="linkish" style="align-self: center" onClick={() => (setupStep.value = 1)}>
+          <a href="/" class="linkish" style="align-self: center" onClick={() => (setupStep.value = 1)}>
             Skip for now · you can turn it on later in Settings
           </a>
         </>
@@ -198,10 +198,10 @@ function RecoveryStep() {
         onClick={() => {
           setupStep.value = 1;
           codes.value = [];
-          navigate('/containers');
+          navigate('/');
         }}
       >
-        Go to containers
+        Go to dashboard
       </Button>
     </>
   );

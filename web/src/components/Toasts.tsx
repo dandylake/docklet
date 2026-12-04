@@ -12,6 +12,8 @@ export interface ToastInput {
   /** 0–1: shows a progress bar and keeps the toast open. */
   progress?: number;
   glyph?: string;
+  /** Called when the person closes it with ×. */
+  onDismiss?: () => void;
 }
 interface Toast extends ToastInput {
   id: number;
@@ -90,7 +92,15 @@ export function Toasts() {
             ) : null}
           </span>
           <span class="side-actions">
-            <button type="button" class="dismiss" aria-label="Dismiss" onClick={() => dismiss(t.id)}>
+            <button
+              type="button"
+              class="dismiss"
+              aria-label="Dismiss"
+              onClick={() => {
+                dismiss(t.id);
+                t.onDismiss?.();
+              }}
+            >
               ×
             </button>
             {t.action ? (

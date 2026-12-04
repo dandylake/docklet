@@ -16,10 +16,10 @@ describe('match', () => {
 describe('safeNext', () => {
   it('follows only same-site paths', () => {
     expect(safeNext('/images?x=1')).toBe('/images?x=1');
-    expect(safeNext(null)).toBe('/containers');
-    expect(safeNext('https://evil.example')).toBe('/containers');
-    expect(safeNext('//evil.example')).toBe('/containers');
-    expect(safeNext('/\\evil.example')).toBe('/containers');
-    expect(safeNext('/api/logout')).toBe('/containers');
+    expect(safeNext(null)).toBe('/');
+    expect(safeNext('https://evil.example')).toBe('/');
+    expect(safeNext('//evil.example')).toBe('/');
+    expect(safeNext('/\\evil.example')).toBe('/');
+    expect(safeNext('/api/logout')).toBe('/');
   });
 });

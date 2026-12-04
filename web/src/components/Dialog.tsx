@@ -61,9 +61,19 @@ export function Dialog(p: DialogProps) {
         a.focus();
       }
     };
+    // A control that gets disabled while focused (a submit button turning into
+    // "Pulling…") drops focus to the page; Escape then goes to the topmost dialog.
+    const onStray = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || (document.activeElement && document.activeElement !== document.body)) return;
+      const dialogs = document.querySelectorAll('[role=dialog]');
+      if (dialogs[dialogs.length - 1] !== el) return;
+      if (!busy.current) close.current();
+    };
     el.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onStray);
     return () => {
       el.removeEventListener('keydown', onKey);
+      document.removeEventListener('keydown', onStray);
       if (before && document.contains(before)) before.focus();
     };
   }, []);

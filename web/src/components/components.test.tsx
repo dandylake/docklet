@@ -42,6 +42,19 @@ describe('Dialog', () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  it('closes on Escape after its focused control was disabled', () => {
+    const onClose = vi.fn();
+    const root = mount(<Dialog title="Pull image" onClose={onClose} footer={<button>Pull</button>} />);
+    (document.activeElement as HTMLElement).blur(); // what disabling the focused button does
+    expect(document.activeElement).toBe(document.body);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(onClose).toHaveBeenCalledOnce();
+    // Escape inside the dialog still closes it once, not twice.
+    root.querySelector<HTMLElement>('footer button')!.focus();
+    root.querySelector('footer button')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps a confirm dialog open with the error when the action fails', async () => {
     const onClose = vi.fn();
     const root = mount(

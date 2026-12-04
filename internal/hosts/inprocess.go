@@ -25,10 +25,13 @@ func (t inProcess) RoundTrip(req *http.Request) (*http.Response, error) {
 	}
 	go func() {
 		defer func() {
-			if v := recover(); v != nil && v != http.ErrAbortHandler {
+			if v := recover(); v != nil {
+				// The reader sees the response cut short, as over a network.
 				pw.CloseWithError(io.ErrUnexpectedEOF)
 				rw.markReady()
-				panic(v)
+				if v != http.ErrAbortHandler {
+					panic(v)
+				}
 			}
 		}()
 		t.h.ServeHTTP(rw, r2)

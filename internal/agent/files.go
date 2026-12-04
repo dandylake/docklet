@@ -94,6 +94,7 @@ func (a *Agent) fileRoutes() {
 	a.mux.HandleFunc("POST /fs/chmod", a.fsHandler(a.handleChmod))
 	a.fileJobRoutes()
 	a.uploadRoutes()
+	a.downloadRoutes()
 }
 
 // ---- locations ----

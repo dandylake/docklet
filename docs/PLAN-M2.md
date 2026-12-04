@@ -83,7 +83,9 @@ type Location interface {
 **Downloads.**
 - A single file streams with `Range`, `ETag` and `Content-Disposition`, so browsers can resume. A file from a container streams through the archive API and can't resume.
 - Several items or a folder stream as zip (the default), tar.gz or tar, starting immediately so a proxy never sees a silent response.
-- Previews (`inline=1`) carry `Content-Security-Policy: sandbox`, `X-Content-Type-Options: nosniff` and a fixed content type for images, video, audio and PDF. Anything else is sent as a download.
+- Previews (`inline=1`) carry `Content-Security-Policy: sandbox`, `X-Content-Type-Options: nosniff` and a fixed content type for images, video, audio and PDF. Anything else is sent as a download, also sandboxed.
+- **Changed while building:** PDFs can't be sandboxed. Browsers' PDF viewers refuse sandboxed documents, and the panel's own policy (`object-src 'none'`) blocks them too. PDF previews get `default-src 'none'; object-src 'self'` instead, which allows nothing but the viewer. The browser's PDF viewer runs the file's own scripts in its own sandbox, away from the panel. To check in a real browser with step 12.
+- The agent's policy replaces the panel's on these responses, so the browser doesn't enforce both.
 
 **Editor saves and conflicts.**
 - Reading returns the text plus a version tag (size, nanosecond mtime and a SHA-256 of the content). A save sends it back in `If-Match`.
@@ -109,8 +111,8 @@ All host-scoped, under `/api/hosts/{host}`, served by the agent like the M1 rout
 | `/fs/extract`, `/fs/compress` | POST | Start a job. Extract: `{t, dir, names: [archive], name?, to?, conflict}`, where `name` is a new folder to extract into. Compress: `{t, dir, names, name, format}` |
 | `/fs/upload` | POST | Create an upload: `{t, dir, name, size, mtime, overwrite}` → `{id, offset, chunkSize}`. `name` may include folders (a dropped folder), which are created. Re-picking the same file returns the same `id` and its offset. 409 `exists` when the name is taken and `overwrite` isn't set. Replaces the spec's one-request multipart upload, since chunks handle small files too |
 | `/fs/upload/{id}` | PATCH, HEAD, DELETE | Send a chunk at `Upload-Offset` (with Content-Length, at most `chunkSize`): 409 `offset` with the right offset when it doesn't match, 201 with the entry when it was the last. HEAD reads the offset. DELETE cancels and removes what arrived |
-| `/fs/download` | GET | One path (Range, `inline=1` for previews), or several paths with `format=zip\|tar.gz\|tar` |
-| `/volumes/{name}/backup` | GET | The volume as `.tar.gz`. Several names give one `.tar.gz` with a folder per volume |
+| `/fs/download` | GET | `path=` one file (Range, ETag, `inline=1` for previews) or folder; or `dir=` with `name=` repeated for several items. Folders and selections stream as `format=zip\|tar.gz\|tar` |
+| `/volumes/{name}/backup` | GET | The volume as `.tar.gz`, its contents at the top. `/volumes/backup?name=a&name=b` gives one `.tar.gz` with a folder per volume |
 
 Job routes check the request before starting. Problems found then answer the request itself, for the dialog to show: 409 `exists` with the names already there (so the dialog can ask, then retry with `skip` or `overwrite`), 400 `into_itself` or `same_folder`, 507 `no_space`. After that the work is a job: copy, move, extract and compress can be cancelled, and a cancelled job leaves no half-written new file or archive. Each finished job, and each successful single operation, is written to the activity log with type `files`.
 

@@ -61,6 +61,7 @@ func (s *Server) handleHostProxy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	prefix := "/api/hosts/" + h.ID
+	w = &agentCSP{ResponseWriter: w}
 	rp := &httputil.ReverseProxy{
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.SetURL(&url.URL{Scheme: "http", Host: "agent"})
@@ -155,3 +156,31 @@ func fileDetail(r *http.Request) string {
 	}
 	return ""
 }
+
+// agentCSP lets a Content-Security-Policy from the agent replace the panel's own:
+// downloads and previews carry a stricter one (a sandbox), and PDFs one their viewer
+// accepts. Otherwise the browser would enforce both.
+type agentCSP struct {
+	http.ResponseWriter
+	wrote bool
+}
+
+func (w *agentCSP) WriteHeader(code int) {
+	if !w.wrote {
+		w.wrote = true
+		if v := w.Header().Values("Content-Security-Policy"); len(v) > 1 {
+			w.Header().Set("Content-Security-Policy", v[len(v)-1])
+		}
+	}
+	w.ResponseWriter.WriteHeader(code)
+}
+
+func (w *agentCSP) Write(b []byte) (int, error) {
+	if !w.wrote {
+		w.WriteHeader(http.StatusOK)
+	}
+	return w.ResponseWriter.Write(b)
+}
+
+// Unwrap lets http.ResponseController reach Flush on the real writer.
+func (w *agentCSP) Unwrap() http.ResponseWriter { return w.ResponseWriter }

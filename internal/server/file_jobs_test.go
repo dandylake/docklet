@@ -2,8 +2,10 @@ package server
 
 import (
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -160,5 +162,32 @@ func TestUploadThroughThePanel(t *testing.T) {
 	es := fileEntries(h)
 	if len(es) != 1 || es[0].Action != "Uploaded file" || es[0].Target != "files:/www/a.txt" {
 		t.Fatalf("activity: %+v", es)
+	}
+}
+
+func TestDownloadsThroughThePanel(t *testing.T) {
+	h, _ := fullHarness(t)
+	b := h.claim()
+	os.WriteFile(filepath.Join(h.dir, "files", "cat.png"), []byte("\x89PNG...."), 0o644)
+	res := b.raw("GET", "/api/hosts/local/fs/download?t=host:files&inline=1&path=/cat.png", "")
+	res.Body.Close()
+	if csp := res.Header.Values("Content-Security-Policy"); res.StatusCode != 200 || len(csp) != 1 || csp[0] != "sandbox; default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'" {
+		t.Fatalf("preview CSP: %d %q", res.StatusCode, csp)
+	}
+	if res.Header.Get("X-Frame-Options") != "DENY" {
+		t.Fatal("the panel's other headers stay")
+	}
+	b.headers = map[string]string{"Range": "bytes=0-3"}
+	res = b.raw("GET", "/api/hosts/local/fs/download?t=host:files&path=/cat.png", "")
+	b.headers = map[string]string{}
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if res.StatusCode != 206 || string(body) != "\x89PNG" {
+		t.Fatalf("range through the proxy: %d %q", res.StatusCode, body)
+	}
+	res = b.raw("GET", "/api/hosts/local/fs/list?t=host:files&path=/", "")
+	res.Body.Close()
+	if csp := res.Header.Values("Content-Security-Policy"); len(csp) != 1 || !strings.Contains(csp[0], "script-src 'self'") {
+		t.Fatalf("API CSP: %q", csp)
 	}
 }

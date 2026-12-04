@@ -50,6 +50,9 @@ func TestHelpersOnRealDocker(t *testing.T) {
 	if code, _, lines := runJob(t, a, "compress", `{"t":"vol:`+vol+`","dir":"/","names":["hello.txt"],"name":"h.zip","format":"zip"}`); code != 200 || end(t, lines).Output != "/h.zip" {
 		t.Fatalf("compress in a volume: %d %+v", code, lines)
 	}
+	if w := get(t, a, "/volumes/"+vol+"/backup"); w.Code != 200 || tgzNames(t, w.Body.Bytes()) != "h.zip hello.txt" {
+		t.Fatalf("backup through a helper: %d", w.Code)
+	}
 	ins, err := dc.Inspect(ctx, helperPrefix+vol)
 	if err != nil || ins.Config.Labels[HelperLabel] != "true" {
 		t.Fatalf("helper: %v %+v", err, ins.Config.Labels)

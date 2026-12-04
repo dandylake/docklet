@@ -5,7 +5,7 @@ Each M1 screen was compared with its board in `docs/design/png/` using screensho
 ## All screens
 
 - **Line height.** The app uses the browser's normal line height, like the boards. Fonts are Inter and JetBrains Mono from `@fontsource`, bundled with the app instead of loaded from Google Fonts, so a LAN-only install works offline. Glyphs can differ slightly from the PNGs because the boards were rendered with Google's builds.
-- **Header items from later milestones.** Files, the search field and Run… are shown as designed but disabled and dimmed, with the tooltip "Coming in a later milestone" (plan decision 2). Dashboard works, and the Docklet logo links to it.
+- **Header items from later milestones.** The search field and Run… are shown as designed but disabled and dimmed, with the tooltip "Coming in a later milestone" (plan decision 2). Dashboard works, and the Docklet logo links to it. Files works since M2.
 - **Lost connection to Docklet** is not designed. When the live stream has been down for 4 seconds, a banner styled like the States board's "remote host offline" bar appears under the header: "Lost the connection to Docklet. Reconnecting; live updates are paused until then."
 
 ## 01 · Dashboard
@@ -58,7 +58,7 @@ Each M1 screen was compared with its board in `docs/design/png/` using screensho
 
 - **Order.** Projects are listed alphabetically with Standalone last. Within a group (or the whole list with Group: None), containers that need attention come first, then running, then stopped, each by name. The board's order isn't alphabetical and no rule is given.
 - **"1 needs attention"** on group rows, not the board's "1 need attention" (plan, section 8).
-- **Files** in each row is disabled with "Coming in a later milestone" until the file manager arrives in milestone 2. The empty state's Run… is disabled the same way.
+- **Files** in each row opens the container in Files. Stopped containers can't be browsed (listing runs programs inside them), so their Files button is disabled with "Start it to browse its files". The empty state's Run… is disabled with "Coming in a later milestone".
 - **Ports of stopped containers.** The board shows 8081 for the OOM-killed imgproxy. Docker only reports published ports for running containers, so stopped ones show "—". Ports bound to 127.0.0.1 show as plain text, not links. Ports link to the same host name the browser used to reach Docklet.
 - **State words.** Beyond the board's five, these follow plan section 8: "Starting" (health check not yet passed) with a green dot, "Paused" in amber, "Exited (N)" in red for a non-zero exit, "Created" and "Dead". "Needs attention" counts unhealthy, crash loop, OOM killed, non-zero exits and dead.
 - **While an action runs**, the row's state reads "Stopping…", "Starting…" or "Restarting…" and its button shows a spinner. A toast reports the result ("Stopped grafana · Took 1 second.") or Docker's error.
@@ -69,7 +69,8 @@ Each M1 screen was compared with its board in `docs/design/png/` using screensho
 
 ## 03 · Container detail
 
-- **Browse files** and each mount's **Browse** are disabled with "Coming in a later milestone" (Files is milestone 2).
+- **Browse files** opens the container in Files; for a stopped container it's disabled with "Start it to browse its files". The ⋯ menu adds **Download filesystem (.tar)** (Docker's export, which works stopped), as the plan's "can't be browsed" state needs.
+- Each mount's **Browse**: a volume opens as itself. A bind mount opens in the Docklet host folder that contains it when there is one (the paths have to match, so when Docklet runs on the host, or the folder is mounted into Docklet at the same path), else inside the running container at the mount's target. A bind mount of a stopped container has nowhere to open, so its Browse is disabled.
 - **The ⋯ menu** holds Copy ID, Download logs and Remove… (plan decision 5). Remove uses the Containers board's dialog and returns to the list.
 - **Start, Stop, Resume.** The second button reads Stop while the container runs or restarts, Start when it's stopped, and Resume when it's paused. Restart is disabled while it's stopped.
 - **The breadcrumb** shows the Compose project when there is one ("Containers / cloud"), otherwise just "Containers".
@@ -124,7 +125,9 @@ Compared with `png/06-volumes.png` (list, inspect panel, Create volume dialog).
 
 - **Sizes on demand.** Sizes show "—" until you press Calculate in the footer (plan decision 6). Calculate calls `/system/df`, which can be slow on big hosts. Afterwards the footer reads "Sizes calculated N min ago · Recalculate", as on the board. The size total in the subtitle appears only once sizes are known. Sizes are kept while the tab stays open.
 - **Order.** Named volumes are sorted by name, with anonymous volumes last. Once sizes are known, the list is sorted largest first, as on the board.
-- **Browse, Browse files, Download backup(s) and Prune unused…** are shown but disabled ("Coming in a later milestone"). The file explorer and backups arrive in M2. Pruning from here has no designed dialog; the Dashboard's Review and prune… can remove unused volumes meanwhile.
+- **Browse** (row) and **Browse files** (Inspect panel) open the volume in Files. **Download backup** in the panel starts at once, since the panel's note about databases is right there. **Download backups** in the selection bar (reading "Download backup" for one) asks first, with that note, when a running container uses any of them; otherwise it starts at once. Several volumes come as one .tar.gz with a folder each.
+- **Volumes only Docklet's helpers hold** (plan decision 2) show as unused, are offered by Review and prune…, and can be removed: Docklet takes its helper away first. Helpers never appear in Used by, or in a network's containers.
+- **Prune unused…** is shown but disabled ("Coming in a later milestone"). Pruning from here has no designed dialog; the Dashboard's Review and prune… can remove unused volumes meanwhile.
 - **Used by chips** show each container's real state and link to the container. A container that mounts the volume twice gets one chip.
 - **Remove… on an in-use volume** is disabled. Its tooltip names the containers.
 - **Remove dialog** uses the Remove container layout, with "Deletes its data permanently." in red (plan decision 4). For several volumes, the dialog lists them with their sizes when known. Bulk Remove skips volumes in use; the selection note says "N in use and can't be removed", as on the board.
@@ -204,7 +207,8 @@ Compared with `png/12-settings-security.png`. M1 builds Password, Two-factor aut
 
 Compared with `png/08-files.png`. Step 7 of M2 builds the explorer: locations, path bar, table, selection, keyboard, filter, hidden files and status bar. The board's other parts come in later steps.
 
-- **Coming in later M2 steps:** the Files tab in the header stays dimmed until step 11; `/files` already works when typed in.
+- **The States board's "can't be browsed" card** shows in place of the table for a container whose image has no shell, `find` or `stat`: Download (the whole filesystem as .tar) and an Open volume row per volume, as on the board. A container that stopped since its Files link was followed gets the same card, titled "imgproxy isn't running", with Download and a link to its page to start it.
+- **The action bar** with no folder showing (an error, a container that can't be browsed) has New file, New folder and Upload disabled.
 - **Edit** in the row menu opens any file in the editor (the editor explains binary and large files itself); it's disabled for folders, special files and broken links. Its key hint E works on the cursor row. Open does the same for files that don't preview in a new tab.
 - **Uploads** (the panel on board 08):
   - Upload opens the file picker for files. Folders are uploaded by dropping them; the picker has no folder mode, to keep the board's single button.

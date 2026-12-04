@@ -33,6 +33,7 @@ import { openDialog } from '../../components/Dialog';
 import { notify } from '../../components/Toasts';
 import { DockerUnreachable, EmptyState, LoadError, NoMatch } from '../../components/States';
 import { LATER } from '../../components/Header';
+import { locationHref } from '../../lib/files';
 import { navigate } from '../../lib/router';
 import { RemoveDialog } from './RemoveDialog';
 
@@ -246,9 +247,15 @@ export function Containers() {
             <a class="btn row" href={`/containers/${encodeURIComponent(c.name)}/logs`}>
               Logs
             </a>
-            <button type="button" class="btn row" disabled title={LATER}>
-              Files
-            </button>
+            {c.state === 'running' ? (
+              <a class="btn row" href={locationHref('ctr:' + c.id)}>
+                Files
+              </a>
+            ) : (
+              <button type="button" class="btn row" disabled title="Start it to browse its files">
+                Files
+              </button>
+            )}
             <button type="button" class="btn row" style="min-width: 54px" disabled={!!busy[c.id]} onClick={() => act(c, a)}>
               {busy[c.id] === a ? <span class="spinner" aria-label={ING[a]} /> : up ? 'Stop' : 'Start'}
             </button>

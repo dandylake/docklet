@@ -1,6 +1,6 @@
 import { ApiError } from './api';
 import { describe, expect, it } from 'vitest';
-import { archiveBadge, crumbs, downloadUrl, type Entry, fileKind, joinPath, openAction, parentPath, realPath, selectionLabel, shortSize, sortEntries, nameProblem, stemEnd, freeName, archiveStem, withFormat, octal, parseOctal, symbolic, hasBit, flipBit, idLabel, parseId, existing } from './files';
+import { archiveBadge, crumbs, downloadUrl, type Entry, fileKind, joinPath, openAction, parentPath, realPath, selectionLabel, shortSize, sortEntries, nameProblem, stemEnd, freeName, archiveStem, withFormat, octal, parseOctal, symbolic, hasBit, flipBit, idLabel, parseId, existing, mountHref, backupUrl, exportUrl } from './files';
 import { fileSize, fileTime } from './format';
 
 const e = (name: string, type: Entry['type'] = 'file', extra: Partial<Entry> = {}): Entry => ({
@@ -146,5 +146,25 @@ describe('job errors', () => {
     const err = new ApiError(409, '2 items are already there.', { code: 'exists', body: { names: ['a', 'b'], count: 2 } });
     expect(existing(err)).toEqual({ names: ['a', 'b'], count: 2 });
     expect(existing(new ApiError(400, 'no', { code: 'into_itself' }))).toBe(null);
+  });
+});
+
+describe('ways into Files', () => {
+  const folders = [{ t: 'host:stacks', name: 'stacks', path: '/srv/stacks' }];
+  it('sends a mount to the volume, the host folder holding it, or into the container', () => {
+    const ctx = { id: 'abc', running: true, folders };
+    expect(mountHref({ Type: 'volume', Name: 'pg_data', Source: '/var/lib/docker/volumes/pg_data/_data', Destination: '/data' }, ctx)).toBe('/files?t=vol%3Apg_data');
+    expect(mountHref({ Type: 'bind', Source: '/srv/stacks/media/config', Destination: '/config' }, ctx)).toBe('/files?t=host%3Astacks&path=%2Fmedia%2Fconfig');
+    expect(mountHref({ Type: 'bind', Source: '/srv/stacks', Destination: '/s' }, ctx)).toBe('/files?t=host%3Astacks');
+    // /srv/stacks-old isn't inside /srv/stacks.
+    expect(mountHref({ Type: 'bind', Source: '/srv/stacks-old', Destination: '/old' }, ctx)).toBe('/files?t=ctr%3Aabc&path=%2Fold');
+    expect(mountHref({ Type: 'bind', Source: '/etc/app', Destination: '/app' }, { ...ctx, running: false })).toBe(null);
+    expect(mountHref({ Type: 'tmpfs', Source: '', Destination: '/tmp' }, ctx)).toBe(null);
+  });
+
+  it('builds backup and export addresses', () => {
+    expect(backupUrl('local', ['pg_data'])).toBe('/api/hosts/local/volumes/pg_data/backup');
+    expect(backupUrl('local', ['a', 'b c'])).toBe('/api/hosts/local/volumes/backup?name=a&name=b+c');
+    expect(exportUrl('local', 'abc')).toBe('/api/hosts/local/docker/containers/abc/export');
   });
 });

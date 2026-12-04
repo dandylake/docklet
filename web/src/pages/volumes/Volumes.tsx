@@ -20,6 +20,7 @@ import { notify } from '../../components/Toasts';
 import { DockerUnreachable, EmptyState, LoadError, NoMatch } from '../../components/States';
 import { Fact, Facts, Section, SidePanel } from '../../components/SidePanel';
 import { LATER } from '../../components/Header';
+import { backupUrl, locationHref, startDownload } from '../../lib/files';
 import { DiskIcon } from '../../components/icons';
 
 type Filter = 'all' | 'inuse' | 'unused';
@@ -92,6 +93,27 @@ export function Volumes() {
     vols.reload();
     ctrs.reload();
   };
+  // Backups of volumes running containers use: the panel's note about databases comes first.
+  const backup = (vs: Volume[]) => {
+    const live = vs.filter((v) => mounts.get(v.Name)?.some((m) => m.running));
+    const go = () => startDownload(backupUrl(host, vs.map((v) => v.Name)));
+    if (!live.length) return go();
+    openDialog((close) => (
+      <ConfirmDialog title={vs.length === 1 ? `Download a backup of ${displayName(vs[0])}?` : `Download backups of ${plural(vs.length, 'volume')}?`} confirmLabel="Download" onConfirm={go} onClose={close}>
+        <p>
+          {live.length === 1 ? (
+            <>
+              <b class="mono">{displayName(live[0])}</b> is in use by a running container.
+            </>
+          ) : (
+            <>{plural(live.length, 'volume')} are in use by running containers.</>
+          )}{' '}
+          A backup streams each volume as it is at that moment. For databases, stop the container first or use the database’s own dump tool.
+        </p>
+        {vs.length > 1 ? <p class="muted">You get one .tar.gz with a folder for each volume.</p> : null}
+      </ConfirmDialog>
+    ));
+  };
   const remove = (vs: Volume[]) => openDialog((close) => <RemoveVolumes host={host} vols={vs} sizeOf={sizeOf} onClose={close} />);
   const create = () => openDialog((close) => <CreateVolume host={host} onClose={close} onCreated={(name) => setQuery({ inspect: name })} />);
 
@@ -132,9 +154,9 @@ export function Volumes() {
         const ms = mounts.get(v.Name) ?? [];
         return (
           <>
-            <button type="button" class="btn row" disabled title={LATER}>
+            <a class="btn row" href={locationHref('vol:' + v.Name)}>
               Browse
-            </button>
+            </a>
             <button type="button" class="btn row" onClick={() => setQuery({ inspect: v.Name })}>
               Inspect
             </button>
@@ -180,8 +202,8 @@ export function Volumes() {
           </div>
         </div>
         <SelectionBar count={chosen.length} onClear={() => (selection.value = new Set())} note={inUseChosen ? `${inUseChosen} in use and can't be removed` : undefined}>
-          <button type="button" class="btn sm" disabled title={LATER}>
-            Download backups
+          <button type="button" class="btn sm" onClick={() => backup(chosen)}>
+            Download {chosen.length === 1 ? 'backup' : 'backups'}
           </button>
           <button type="button" class="btn sm danger-text" onClick={() => remove(chosen.filter((v) => !used(v)))} disabled={inUseChosen === chosen.length}>
             Remove…
@@ -242,10 +264,11 @@ function VolumePanel(props: { host: string; vol: Volume; mounts: VolumeMount[]; 
   return (
     <SidePanel label="Volume details" name={v.Name} sub={[inUse ? 'In use' : 'Not used by any container', props.size != null ? bytes(props.size) : null].filter(Boolean).join(' · ')} onClose={props.onClose}>
       <div class="side-actions">
-        <button type="button" class="btn" disabled title={LATER}>
+        <a class="btn" href={locationHref('vol:' + v.Name)}>
           Browse files
-        </button>
-        <button type="button" class="btn" disabled title={LATER}>
+        </a>
+        {/* The note under "Mounted in" already says to stop databases first. */}
+        <button type="button" class="btn" onClick={() => startDownload(backupUrl(props.host, [v.Name]))}>
           Download backup
         </button>
       </div>

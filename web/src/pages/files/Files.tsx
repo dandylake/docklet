@@ -8,6 +8,7 @@ import {
   archiveBadge,
   baseName,
   editorHref,
+  locationHref,
   crumbs,
   downloadUrl,
   type Entry,
@@ -45,10 +46,9 @@ import { MoveDialog } from './MoveDialog';
 import { clipboard, transfer } from './transfer';
 import { UploadPanel } from './UploadPanel';
 import { droppedFiles, enqueue, onUploaded, pickedFiles } from '../../lib/uploads';
-import { LocationsPanel, locationHref } from './LocationsPanel';
+import { LocationsPanel } from './LocationsPanel';
+import { CantBrowse } from './CantBrowse';
 
-/** Actions whose dialogs and flows come in the next build steps. */
-const NOT_YET = 'Not available yet';
 
 const LAST_LOCATION = 'docklet.files.location';
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -503,7 +503,7 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
   const n = selected.length;
   const one = n === 1 ? selected[0] : undefined;
   const sel = (label: string, opts: { onClick?: () => void; danger?: boolean } = {}) => (
-    <button type="button" class={'btn sm fa' + (opts.danger ? ' danger-text' : '')} onClick={opts.onClick} disabled={!opts.onClick} title={opts.onClick ? undefined : NOT_YET}>
+    <button type="button" class={'btn sm fa' + (opts.danger ? ' danger-text' : '')} onClick={opts.onClick} disabled={!opts.onClick}>
       {label}
     </button>
   );
@@ -516,6 +516,7 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
           {path} may have been moved or deleted.
         </EmptyState>
       );
+    if ((err.code === 'no_tools' || err.code === 'not_running') && t.startsWith('ctr:')) return <CantBrowse host={host} id={t.slice(4)} reason={err.code} />;
     return <LoadError title={`Can't open ${path}`} message={err.message} onRetry={reload} />;
   };
 
@@ -566,8 +567,8 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
       <div class="factions">
         {n === 0 ? (
           <>
-            {sel('New file', { onClick: act.newFile })}
-            {sel('New folder', { onClick: act.newFolder })}
+            {sel('New file', { onClick: data ? act.newFile : undefined })}
+            {sel('New folder', { onClick: data ? act.newFolder : undefined })}
             {sel('Upload', { onClick: data ? () => picker.current?.click() : undefined })}
             <button type="button" class="btn sm fa" onClick={paste} disabled={!canPaste} title={pasteTitle}>
               Paste

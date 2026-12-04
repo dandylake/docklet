@@ -16,7 +16,8 @@ import { MenuButton } from '../../components/Menu';
 import { openDialog } from '../../components/Dialog';
 import { notify } from '../../components/Toasts';
 import { DockerUnreachable, EmptyState, LoadError } from '../../components/States';
-import { LATER } from '../../components/Header';
+import { exportUrl, locationHref, mountHref, startDownload } from '../../lib/files';
+import { locations, refreshLocations } from '../files/Files';
 import { runAction } from './Containers';
 import { RemoveDialog } from './RemoveDialog';
 import { LogsTab } from './LogsTab';
@@ -176,15 +177,22 @@ export function ContainerDetail(props: { name: string; tab?: string }) {
               {busy === toggle ? <span class="spinner" aria-hidden="true" /> : null}
               {toggleLabel}
             </button>
-            <button type="button" class="btn" disabled title={LATER}>
-              Browse files
-            </button>
+            {ins.State.Running ? (
+              <a class="btn" href={locationHref('ctr:' + ins.Id)}>
+                Browse files
+              </a>
+            ) : (
+              <button type="button" class="btn" disabled title="Start it to browse its files. Download its filesystem from the ⋯ menu.">
+                Browse files
+              </button>
+            )}
             <MenuButton
               class="btn icon"
               label={`More actions for ${name}`}
               items={[
                 { label: 'Copy ID', onSelect: () => copyText(ins.Id).then((ok) => ok && notify.ok('Copied the container ID', shortId(ins.Id))) },
                 { label: 'Download logs', onSelect: () => (location.href = hostPath(host, `containers/${encodeURIComponent(ins.Id)}/logs?download=1&tail=all&timestamps=1`)) },
+                { label: 'Download filesystem (.tar)', onSelect: () => startDownload(exportUrl(host, ins.Id), name + '.tar') },
                 'sep',
                 {
                   label: 'Remove…',
@@ -215,7 +223,7 @@ export function ContainerDetail(props: { name: string; tab?: string }) {
         <aside class="dside" aria-label="Container facts">
           <HealthCard ins={ins} />
           <PortsCard ins={ins} />
-          <MountsCard ins={ins} />
+          <MountsCard ins={ins} host={host} />
           <NetworksCard ins={ins} />
           <LabelsCard ins={ins} />
         </aside>
@@ -378,8 +386,25 @@ function PortsCard({ ins }: { ins: Inspect }) {
   );
 }
 
-function MountsCard({ ins }: { ins: Inspect }) {
+function MountBrowse({ href }: { href: string | null }) {
+  return href ? (
+    <a class="btn xs" href={href}>
+      Browse
+    </a>
+  ) : (
+    <button type="button" class="btn xs" disabled title="Start the container to browse this folder">
+      Browse
+    </button>
+  );
+}
+
+function MountsCard({ ins, host }: { ins: Inspect; host: string }) {
   const ms = ins.Mounts ?? [];
+  const folders = locations.value[host]?.data?.folders;
+  // Bind mounts open in the host folder that holds them, when Docklet has one.
+  useEffect(() => {
+    if (!folders && ms.some((m) => m.Type === 'bind')) void refreshLocations(host);
+  }, [host]);
   if (!ms.length) return <Card title="Mounts" none="No mounts." />;
   return (
     <section class="card" aria-label="Mounts">
@@ -393,11 +418,7 @@ function MountsCard({ ins }: { ins: Inspect }) {
               {m.Type}
               {m.RW ? '' : ' · read-only'}
             </span>
-            {m.Type === 'volume' || m.Type === 'bind' ? (
-              <button type="button" class="btn xs" disabled title={LATER}>
-                Browse
-              </button>
-            ) : null}
+            {m.Type === 'volume' || m.Type === 'bind' ? <MountBrowse href={mountHref(m, { id: ins.Id, running: ins.State.Running, folders: folders ?? [] })} /> : null}
           </div>
         );
       })}

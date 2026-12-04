@@ -1,5 +1,5 @@
 // The fixed app header: logo, page tabs, search, Run… and Settings.
-// Files, search and Run… belong to later milestones and show disabled.
+// Search and Run… belong to later milestones and show disabled.
 import { path } from '../lib/router';
 import { Logo } from './Logo';
 import { GearIcon, PlusIcon, SearchIcon } from './icons';
@@ -12,7 +12,7 @@ const tabs: { label: string; href: string; later?: boolean }[] = [
   { label: 'Images', href: '/images' },
   { label: 'Volumes', href: '/volumes' },
   { label: 'Networks', href: '/networks' },
-  { label: 'Files', href: '/files', later: true },
+  { label: 'Files', href: '/files' },
 ];
 
 export function Header() {

@@ -235,11 +235,11 @@ export function downloadUrl(host: string, t: string, dir: string, sel: Entry[], 
   return fsPath(host, 'download', { t, dir, name: sel.map((e) => e.name), format });
 }
 
-/** Starts a download without leaving the page. */
-export function startDownload(url: string) {
+/** Starts a download without leaving the page; `name` for responses that don't name themselves. */
+export function startDownload(url: string, name = '') {
   const a = document.createElement('a');
   a.href = url;
-  a.download = '';
+  a.download = name;
   a.rel = 'external';
   document.body.appendChild(a);
   a.click();
@@ -360,4 +360,40 @@ export const idLabel = (id: number, name: string) => (name && name !== String(id
 export function parseId(s: string): number | null {
   const m = /^\s*(\d+)(\s*\(.*\))?\s*$/.exec(s);
   return m ? Number(m[1]) : null;
+}
+
+// ---- ways into Files from other pages ----
+
+/** The explorer at a location (and a folder in it). */
+export const locationHref = (t: string, path = '/') => '/files?' + new URLSearchParams(path === '/' ? { t } : { t, path }).toString();
+
+/** A container's whole filesystem as a .tar (Docker's export; works stopped). */
+export const exportUrl = (host: string, id: string) => hostPath(host, `docker/containers/${encodeURIComponent(id)}/export`);
+
+/** One volume as .tar.gz, or several in one .tar.gz with a folder each. */
+export function backupUrl(host: string, names: string[]) {
+  if (names.length === 1) return hostPath(host, `volumes/${encodeURIComponent(names[0])}/backup`);
+  return hostPath(host, 'volumes/backup?' + new URLSearchParams(names.map((n) => ['name', n])).toString());
+}
+
+export interface MountLike {
+  Type: string;
+  Name?: string;
+  Source: string;
+  Destination: string;
+}
+
+/**
+ * Where a container mount's Browse goes: a volume opens as itself; a bind mount opens
+ * in the host folder that holds it when Docklet has one, else inside the running
+ * container. Null when there's nowhere to go (a bind mount of a stopped container).
+ */
+export function mountHref(m: MountLike, ctx: { id: string; running: boolean; folders: FolderLocation[] }): string | null {
+  if (m.Type === 'volume' && m.Name) return locationHref('vol:' + m.Name);
+  if (m.Type !== 'bind') return null;
+  for (const f of ctx.folders) {
+    const root = f.path.replace(/\/$/, '');
+    if (m.Source === root || m.Source.startsWith(root + '/')) return locationHref(f.t, m.Source.slice(root.length) || '/');
+  }
+  return ctx.running ? locationHref('ctr:' + ctx.id, m.Destination) : null;
 }

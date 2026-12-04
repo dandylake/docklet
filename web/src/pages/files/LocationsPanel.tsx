@@ -1,7 +1,7 @@
 // The Locations panel (board 08): the host, then its folders, volumes and running
 // containers. Volumes show their size once disk usage has been calculated.
 import { BoxIcon, DiskIcon } from '../../components/icons';
-import { type Locations, shortSize } from '../../lib/files';
+import { type Locations, locationHref, shortSize } from '../../lib/files';
 import { hostById, hostLabel } from '../../lib/hosts';
 
 const FolderIcon = () => (
@@ -10,7 +10,6 @@ const FolderIcon = () => (
   </svg>
 );
 
-export const locationHref = (t: string) => '/files?' + new URLSearchParams({ t }).toString();
 
 export function LocationsPanel(props: { host: string; locs: Locations | undefined; error?: string; current: string }) {
   const { locs, current } = props;

@@ -590,6 +590,25 @@ a.btn.row { height: 26px; }
 .rfoot p { font-size: 11px; color: var(--muted); line-height: 1.45; }
 .rfoot .btn { height: 32px; justify-content: center; font-weight: 500; }
 
+/* Wide enough for each row to stay on one line (560 + 290 + 290 + gaps): the dashboard
+   fills the window. The rows split the height 3:2 and the lists scroll inside their
+   panels, so Needs attention and Reclaimable space stay on screen; the page scrolls
+   only below the rows' minimum heights. Narrower, the panels wrap and the page scrolls. */
+@media (min-width: 1148px) {
+  .dash { flex: 1 0 0; min-height: calc(55px + 260px + 200px + 2 * var(--gap)); }
+  .dash > .drow { flex-wrap: nowrap; min-height: 0; }
+  .dash > .drow:nth-child(2) { flex: 3 1 0; min-height: 260px; }
+  .dash > .drow:nth-child(3) { flex: 2 1 0; min-height: 200px; }
+  .dash .dpanel { min-height: 0; }
+  .uchart { min-height: 120px; }
+  .trows { flex: 1; min-height: 0; overflow-y: auto; }
+  .events { min-height: 0; }
+  .ascroll { flex: 1; min-height: 0; overflow: auto; }
+  .atable thead th { position: sticky; top: 0; z-index: 1; background: var(--panel); }
+  .reclaim { overflow-y: auto; }
+  .reclaim > * { flex-shrink: 0; }
+}
+
 /* Review and prune */
 .dmeta { font-size: 12px; color: var(--muted); }
 .prows { display: flex; flex-direction: column; }

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import type { Entry, Locations } from '../../lib/files';
-import { DeleteDialog, ExtractDialog, type Here, newFolder, PermissionsDialog } from './dialogs';
+import { DeleteDialog, ExtractDialog, type Here, newFile, newFolder, PermissionsDialog } from './dialogs';
 import { MoveDialog } from './MoveDialog';
 
 const e = (name: string, type: Entry['type'] = 'file', extra: Partial<Entry> = {}): Entry => ({
@@ -107,6 +107,32 @@ describe('New folder', () => {
     await flush();
     expect(calls[0].url.searchParams.get('path')).toBe('/www/site-v2/fonts');
     expect(made).toHaveBeenCalledWith(expect.objectContaining({ name: 'fonts' }));
+  });
+});
+
+describe('New file', () => {
+  it('opens the new file in the editor, unless that box is unticked', async () => {
+    serve({ 'POST /fs/newfile': (c) => [201, e(c.url.searchParams.get('path')!.split('/').pop()!)] });
+    localStorage.removeItem('docklet.files.editNew');
+    const made = vi.fn();
+    const edit = vi.fn();
+    let root = mount(newFile(here, made, edit)(() => {}));
+    expect((root.querySelector('label.check input') as HTMLInputElement).checked).toBe(true);
+    type(root.querySelector('input:not([type=checkbox])')!, 'notes.md');
+    act(() => button(root, 'Create').click());
+    await flush();
+    expect(edit).toHaveBeenCalledWith(expect.objectContaining({ name: 'notes.md' }));
+
+    // Unticking it is remembered.
+    document.body.innerHTML = '';
+    root = mount(newFile(here, made, edit)(() => {}));
+    act(() => (root.querySelector('label.check input') as HTMLInputElement).click());
+    type(root.querySelector('input:not([type=checkbox])')!, 'todo.txt');
+    act(() => button(root, 'Create').click());
+    await flush();
+    expect(made).toHaveBeenCalledTimes(2);
+    expect(edit).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem('docklet.files.editNew')).toBe('0');
   });
 });
 

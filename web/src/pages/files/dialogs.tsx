@@ -146,22 +146,39 @@ export function newFolder(here: Here, onDone: (e: Entry) => void) {
   );
 }
 
-export function newFile(here: Here, onDone: (e: Entry) => void) {
-  return (close: () => void) => (
+/** New file; "Open in the editor after creating" (on by default, remembered) calls onEdit. */
+export function newFile(here: Here, onDone: (e: Entry) => void, onEdit?: (e: Entry) => void) {
+  return (close: () => void) => <NewFileDialog here={here} onDone={onDone} onEdit={onEdit} onClose={close} />;
+}
+
+const OPEN_AFTER = 'docklet.files.editNew';
+
+function NewFileDialog(p: { here: Here; onDone: (e: Entry) => void; onEdit?: (e: Entry) => void; onClose: () => void }) {
+  const [edit, setEdit] = useState(localStorage.getItem(OPEN_AFTER) !== '0');
+  return (
     <NameDialog
       title="New file"
       label="File name"
-      here={here}
+      here={p.here}
       action="Create"
-      run={async (name) => onDone(await fsOp(here.host, 'newfile', { t: here.t, path: joinPath(here.dir, name) }))}
-      onClose={close}
+      run={async (name) => {
+        const e = await fsOp(p.here.host, 'newfile', { t: p.here.t, path: joinPath(p.here.dir, name) });
+        p.onDone(e);
+        if (edit && p.onEdit) p.onEdit(e);
+      }}
+      onClose={p.onClose}
     >
-      {/* The editor comes in a later step; until then the box shows, switched off. */}
-      <span title="The editor comes in a later step">
-        <Checkbox checked={false} disabled onChange={() => {}}>
+      {p.onEdit ? (
+        <Checkbox
+          checked={edit}
+          onChange={(v) => {
+            setEdit(v);
+            localStorage.setItem(OPEN_AFTER, v ? '1' : '0');
+          }}
+        >
           Open in the editor after creating
         </Checkbox>
-      </span>
+      ) : null}
     </NameDialog>
   );
 }

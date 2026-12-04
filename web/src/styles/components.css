@@ -203,7 +203,7 @@ a.btn.row { height: 26px; }
 .tabs [aria-selected=true], .tabs [aria-current=page] { color: var(--text); border-bottom-color: var(--blue); }
 
 /* Menus */
-.menu { position: fixed; z-index: 60; min-width: 180px; background: var(--hover); border: 1px solid var(--border); border-radius: 8px; padding: 4px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45); display: flex; flex-direction: column; }
+.menu { position: fixed; z-index: 60; min-width: 180px; max-height: calc(100vh - 16px); overflow-y: auto; background: var(--hover); border: 1px solid var(--border); border-radius: 8px; padding: 4px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45); display: flex; flex-direction: column; }
 .menu button { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border: 0; background: none; color: var(--text-2); border-radius: var(--radius-sm); text-align: left; font-size: 12px; white-space: nowrap; }
 .menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--control); color: var(--text); outline: none; }
 .menu button.danger { color: var(--red); }
@@ -748,3 +748,61 @@ a.btn.row { height: 26px; }
 .explorer .table tbody tr.row.dropon { background: rgba(76, 130, 251, 0.14); box-shadow: inset 0 0 0 1px var(--blue); }
 .crumbs a.dropon { background: rgba(76, 130, 251, 0.18); color: var(--text); box-shadow: inset 0 0 0 1px var(--blue); }
 .replist { font-family: var(--mono); font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; }
+
+/* ---- Editor (board 09) ---- */
+.page.editor { overflow: hidden; }
+.edbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--control); flex: none; }
+.edback { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: var(--radius); color: var(--text-2); font-size: 12px; }
+.edback:hover { background: var(--hover); color: var(--text); }
+.edpath { font-family: var(--mono); font-size: 12px; color: var(--muted); flex: 1 1 240px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seg button.edlang { display: inline-flex; align-items: center; gap: 4px; }
+.btn.sm.edsaved { background: var(--raised); color: var(--muted); font-weight: 600; }
+.btn.sm.edsaved:hover:not(:disabled) { background: var(--raised); color: var(--muted); }
+.edbar .btn.sm.primary { font-weight: 600; }
+.edkbd { font: inherit; margin-left: 4px; opacity: .9; }
+.edtabs { display: flex; align-items: stretch; background: var(--group); border-bottom: 1px solid var(--control); overflow-x: auto; flex: none; }
+.edtab { display: flex; align-items: center; gap: 4px; padding-right: 10px; border-right: 1px solid var(--raised); flex: none; }
+.edtab.on { background: #0E0F12; box-shadow: inset 0 2px 0 var(--blue); }
+.edtab [role=tab] { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 6px 0 14px; border: 0; background: none; font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+.edtab [role=tab]:hover, .edtab.on [role=tab] { color: var(--text); }
+.edtab [role=tab] svg { width: 13px; height: 13px; }
+.eddir { color: var(--muted); font-size: 11px; }
+.edx { width: 18px; height: 18px; display: grid; place-items: center; border: 0; border-radius: var(--radius-sm); background: none; color: var(--muted); padding: 0; }
+.edx:hover { background: var(--control); color: var(--text); }
+.edx > * { grid-area: 1 / 1; }
+.edx .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text); display: none; }
+.edx.dirty .dot { display: block; }
+.edx.dirty svg { visibility: hidden; }
+.edx.dirty:hover .dot, .edx.dirty:focus-visible .dot { display: none; }
+.edx.dirty:hover svg, .edx.dirty:focus-visible svg { visibility: visible; }
+.edbanner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; flex: none; font-size: 13px; }
+.edbanner.warn { background: rgba(245, 165, 36, 0.10); border-bottom: 1px solid rgba(245, 165, 36, 0.30); }
+.edbanner.err { background: rgba(240, 97, 109, 0.10); border-bottom: 1px solid rgba(240, 97, 109, 0.30); }
+.edbanner.info { background: var(--blue-tint); border-bottom: 1px solid rgba(76, 130, 251, 0.25); }
+.edglyph { font-weight: 700; width: 12px; text-align: center; }
+.edbanner.warn .edglyph { color: var(--amber); }
+.edbanner.err .edglyph { color: var(--red); }
+.edbanner.info .edglyph { color: var(--blue); }
+.edmsg { flex: 1 1 320px; line-height: 1.5; }
+.btn.amber-text, .btn.amber-text:hover:not(:disabled) { color: var(--amber); }
+.btn.muted-text { color: var(--muted); }
+.edhost { flex: 1; min-height: 0; position: relative; display: flex; background: #0E0F12; }
+.edcode { position: absolute; inset: 0; }
+.edcode[hidden] { display: none; }
+.edcode.diff { top: 28px; }
+.edcmp { position: absolute; top: 0; left: 0; right: 0; height: 28px; display: grid; grid-template-columns: 1fr 1fr; align-items: center; border-bottom: 1px solid var(--raised); font-size: 11px; color: var(--muted); }
+.edcmp span { padding-left: 14px; }
+.edclose { width: 26px; height: 26px; display: grid; place-items: center; border: 0; border-radius: var(--radius-sm); background: none; color: var(--muted); padding: 0; }
+.edclose:hover { background: var(--control); color: var(--text); }
+.edplain { flex: 1; width: 100%; resize: none; border: 0; outline: none; background: #0E0F12; color: #D5D8DE; font-family: var(--mono); font-size: 13px; line-height: 21px; padding: 8px 14px; tab-size: 4; }
+.edstatus { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 7px 14px; min-height: 30px; border-top: 1px solid var(--control); font-family: var(--mono); font-size: 11px; color: var(--muted); flex: none; }
+.edro { color: var(--amber); }
+.edrefuse { flex: 1; display: grid; place-items: center; padding: 24px; }
+.edrefuse .card { display: flex; flex-direction: column; gap: 10px; max-width: 440px; padding: 22px; border-radius: 10px; background: var(--panel); border: 1px solid var(--raised); }
+.edrefuse h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.edrefuse p { margin: 0; font-size: 12px; color: var(--text-2); line-height: 1.5; }
+.edrefuse .acts { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
+.edrefuse .mono { font-size: 12px; }
+/* Changed lines since the last save, at the left edge as on the board; a red tick where lines went. */
+.monaco-editor .gut-added, .monaco-editor .gut-modified { box-shadow: inset 3px 0 0 var(--green); }
+.monaco-editor .gut-deleted { background: linear-gradient(var(--red), var(--red)) left top / 8px 2px no-repeat; }

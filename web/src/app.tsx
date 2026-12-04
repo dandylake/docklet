@@ -16,6 +16,7 @@ import { Images } from './pages/images/Images';
 import { Volumes } from './pages/volumes/Volumes';
 import { Networks } from './pages/networks/Networks';
 import { Files } from './pages/files/Files';
+import { Editor } from './pages/editor/Editor';
 import { Settings } from './pages/settings/Settings';
 import { Setup } from './pages/Setup';
 import { DialogHost } from './components/Dialog';
@@ -111,6 +112,7 @@ function Route() {
   if (match('/images', p)) return <Images />;
   if (match('/volumes', p)) return <Volumes />;
   if (match('/networks', p)) return <Networks />;
+  if (match('/files/edit', p)) return <Editor />;
   if (match('/files', p)) return <Files />;
   if ((m = match('/settings/:section?', p))) return <Settings section={m.section} />;
   return <NotFound />;

@@ -204,7 +204,8 @@ Compared with `png/12-settings-security.png`. M1 builds Password, Two-factor aut
 
 Compared with `png/08-files.png`. Step 7 of M2 builds the explorer: locations, path bar, table, selection, keyboard, filter, hidden files and status bar. The board's other parts come in later steps.
 
-- **Coming in later M2 steps:** Edit in the row menu stays disabled, with "Not available yet", until the editor (step 10). The Files tab in the header stays dimmed until step 11; `/files` already works when typed in.
+- **Coming in later M2 steps:** the Files tab in the header stays dimmed until step 11; `/files` already works when typed in.
+- **Edit** in the row menu opens any file in the editor (the editor explains binary and large files itself); it's disabled for folders, special files and broken links. Its key hint E works on the cursor row. Open does the same for files that don't preview in a new tab.
 - **Uploads** (the panel on board 08):
   - Upload opens the file picker for files. Folders are uploaded by dropping them; the picker has no folder mode, to keep the board's single button.
   - The panel sits above the status bar, bottom right, over the table. Its header shows "Uploading 3 files · 61%" with Cancel all, then "Uploaded 3 files" (with "· 1 skipped", "· 1 not uploaded") and a close button once nothing is left to do. A chevron folds the list away.
@@ -260,6 +261,32 @@ Compared with `png/08-files.png`. Step 7 of M2 builds the explorer: locations, p
 - **Missing folder:** a folder that's gone (deleted, or an old link) shows "This folder isn't there" with a link to the top of the location.
 - **Other screens:** the last location used is remembered, and `/files` with no location opens it, falling back to the first folder.
 
+## 09 · File editor
+
+Compared with `png/09-file-editor.png`, and the editor cards on `png/18-states.png`. Step 10 of M2.
+
+- **Monaco** is bundled and loads the first time the editor opens (decision 1 in PLAN-M2): the editor core, find and replace, multi-cursor, folding, the diff view and plain highlighting for 35 languages, about 875 KB gzipped. JSON and Nginx have small highlighters of Docklet's own, since Monaco has none without its language services. Its find widget, minimap and context menu are Monaco's own, in the board's colours, rather than redrawn as on the board.
+- **Colours:** keys blue, quoted and unquoted values green, numbers amber, comments grey italic. Monaco's YAML highlighter colours every value as a string, so the board's white unquoted values (`unless-stopped`) show green.
+- **Changed lines:** green bars at the left edge, as on the board, for added and changed lines since the last save, also shown in the minimap. Deleted lines get a small red tick. The marks are measured against the last save, not the file as first opened.
+- **Top bar:** the path reads "homelab-01 · files / www / site-v2 / compose.yaml", with the location's name, as the explorer's breadcrumb does. The language picker is a menu of the 35 languages (the current one ticked). Find shows pressed while Monaco's find widget is open. Wrap is remembered per browser. Save reads "Save Ctrl+S" off a Mac. Save & redeploy shows for Compose files (`compose.yaml`, `docker-compose.yml`, …), disabled with "Coming in a later milestone".
+- **Tabs:** the unsaved dot turns into × on hover, as in desktop editors. Middle-click closes a tab. Two open files with the same name show their folder after the name. Switching tabs replaces the address rather than adding history steps.
+- **Unsaved changes:**
+  - Closing a tab with changes asks "Save changes to compose.yaml?" with Cancel, Don't save (red) and Save. No board has this dialog; it follows the standard layout, Cancel focused.
+  - Unsaved text stays in the page's memory, so going back to Files and returning to the editor loses nothing. Reloading or closing the browser tab asks first (the browser's own prompt). After a reload the tabs come back, read from disk again.
+- **Changed on disk** (the board's conflict banner):
+  - The editor checks the file when you come back to the browser tab, when you switch to its tab, and every 30 seconds, as well as on save (409). The banner then shows before you save, as on the board.
+  - With no unsaved changes, the editor takes the new text instead of showing the banner, with an info notification ("Reloaded compose.yaml").
+  - The time reads "at 05:24", or "on 3 Dec at 05:24" before today.
+  - Compare shows Monaco's diff view in place of the text, labelled "On disk" and "Yours". Your side stays editable, and Ctrl+S still saves. Compare turns into Close compare.
+  - Reload from disk replaces the text as one edit, so Undo brings your changes back. Overwrite saves over the disk's version.
+- **Refusal states** (board 18) fill the text area as cards:
+  - Binary: Download and Open as text anyway.
+  - Too large: "The editor opens files up to 5.0 MB (set with DOCKLET_MAX_EDIT_MB)", since the Settings → General limit arrives with M4. View last 1,000 lines opens them read-only, under a banner ("Showing the last 1,000 lines of access.log (6.0 MB), read-only.") with Download. The status bar adds "Read-only".
+  - Couldn't save: shown as a red banner over the text rather than a card, because the text has to stay visible and editable. Its wording follows the reason the agent gives: permission denied ("Docklet isn't allowed to write default.conf or its folder. The file is owned by 1000 with mode 0444."), read-only filesystem, or a single file mounted from the host. "Save as a copy…" asks for a path in the same location (another folder is allowed), prefilled with "default (copy).conf" next to the original. The tab then edits the copy, as Save As does. "Copy changes" copies the whole text to the clipboard. An × dismisses the banner.
+  - Other save failures (network, the agent unreachable) are an error notification; the text stays.
+- **Status bar:** "Spaces: 2" or "Tab size: 4" comes from Monaco's indentation detection. Size, mode and owner are the file's as last read or saved. The board's "Preview: file changed on disk" is the mockup's own switch and isn't built.
+- **Fallback:** when Monaco can't load, a plain text box with the same tabs, saving, banners and status bar (no highlighting, gutter marks or Find), under an info banner saying so.
+
 ## 17 · Dialogs · Files
 
 Compared with `png/17-dialogs.png` (Delete, Permissions, Move to, New folder, New file) and the Extract dialog on `png/08-files.png`.
@@ -285,7 +312,7 @@ Compared with `png/17-dialogs.png` (Delete, Permissions, Move to, New folder, Ne
 - **New folder, New file, Rename:**
   - The "already exists" error appears as you type, naming what's there ("A folder named css…" or "A file named…").
   - Other problems are explained the same way: an empty name, `/`, `.` or `..`, and over 255 bytes.
-  - New file's "Open in the editor after creating" shows unticked and disabled until the editor exists (step 10).
+  - New file's "Open in the editor after creating" starts ticked, and the choice is remembered per browser.
   - Rename (no design) uses the New folder layout, titled "Rename nginx.conf". The name is selected up to its extension (`nginx` of `nginx.conf`, `backup` of `backup.tar.gz`). Rename is disabled until the name changes.
 - **Extract** (board 08):
   - It uses the standard dialog layout: the title "Extract site-v2.zip", with "128 files · 24.3 MB unpacked · zip" at the right of the header rather than under the title, and Cancel and Extract in the footer.

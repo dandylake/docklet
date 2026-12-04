@@ -7,6 +7,7 @@ import type { ApiError } from '../../lib/api';
 import {
   archiveBadge,
   baseName,
+  editorHref,
   crumbs,
   downloadUrl,
   type Entry,
@@ -55,17 +56,24 @@ const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 const MIME = 'application/x-docklet-files';
 const HIDDEN = 'docklet.files.hidden';
 
-const locations = signal<Record<string, { data?: Locations; error?: string }>>({});
+export const locations = signal<Record<string, { data?: Locations; error?: string }>>({});
 const showHidden = signal(localStorage.getItem(HIDDEN) === '1');
 const sort = signal<Sort>({ key: 'name', desc: false });
 
-async function refreshLocations(host: string) {
+export async function refreshLocations(host: string) {
   try {
     const data = await loadLocations(host);
     locations.value = { ...locations.value, [host]: { data } };
   } catch (e) {
     locations.value = { ...locations.value, [host]: { ...locations.value[host], error: (e as ApiError).message } };
   }
+}
+
+/** A location's name for paths and messages: the folder's, volume's or container's. */
+export function locationName(locs: Locations | undefined, t: string) {
+  return (
+    locs?.folders.find((f) => f.t === t)?.name ?? locs?.volumes.find((v) => v.t === t)?.name ?? locs?.containers.find((c) => c.t === t)?.name ?? t.split(':')[1]
+  );
 }
 
 /** Where the explorer is: a location and a folder in it, kept in the address. */
@@ -186,15 +194,18 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
 
   const selected = rows?.filter((e) => selection.value.has(e.name)) ?? [];
   const folder = props.locs?.folders.find((f) => f.t === t);
-  const locName = folder?.name ?? props.locs?.volumes.find((v) => v.t === t)?.name ?? props.locs?.containers.find((c) => c.t === t)?.name ?? t.split(':')[1];
+  const locName = locationName(props.locs, t);
 
   const open = (e: Entry) => {
     const a = openAction(host, t, path, e);
     if (a.kind === 'folder') go(filesHref(t, a.path));
     else if (a.kind === 'preview') window.open(a.url, '_blank', 'noopener');
     else if (a.kind === 'none') notify.err("Can't open " + e.name, a.why);
-    else notify.err('The editor isn\'t built yet', 'It comes with step 10 of milestone 2.');
+    else edit(e);
   };
+  // The editor opens any file; it explains binary and large ones itself.
+  const canEdit = (e: Entry) => !isDir(e) && e.type !== 'other' && !(e.type === 'link' && !e.targetType);
+  const edit = (e: Entry) => canEdit(e) && navigate(editorHref(t, joinPath(path, e.name)));
   const download = (sel: Entry[]) => startDownload(downloadUrl(host, t, path, sel));
   const selectOnly = (name: string) => {
     selection.value = new Set([name]);
@@ -315,7 +326,7 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
 
   const act = {
     newFolder: () => show((h) => newFolder(h, created)),
-    newFile: () => show((h) => newFile(h, created)),
+    newFile: () => show((h) => newFile(h, created, (e) => navigate(editorHref(t, joinPath(path, e.name))))),
     rename: (e: Entry) => show((h) => rename(h, e, created)),
     remove: (items: Entry[]) => items.length && show((h) => (close) => <DeleteDialog here={h} items={items} onDone={clear} onClose={close} />),
     permissions: (items: Entry[]) => items.length && show((h) => (close) => <PermissionsDialog here={h} items={items} onDone={reload} onClose={close} />),
@@ -334,7 +345,7 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
 
   const rowMenu = (e: Entry): MenuItem[] => [
     { label: 'Open', key: '↵', onSelect: () => open(e) },
-    { label: 'Edit', key: 'E', onSelect: () => {}, disabled: true, title: NOT_YET },
+    { label: 'Edit', key: 'E', onSelect: () => edit(e), disabled: !canEdit(e), title: canEdit(e) ? undefined : isDir(e) ? 'Folders open in Files' : "This can't be opened as text" },
     { label: 'Download', onSelect: () => download(forRow(e)) },
     'sep',
     { label: 'Rename', key: 'F2', onSelect: () => (selectOnly(e.name), act.rename(e)) },
@@ -434,6 +445,9 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
     } else if (ev.key === 'Delete' || (ev.key === 'Backspace' && (ev.metaKey || ev.ctrlKey))) {
       ev.preventDefault();
       act.remove(selected.length ? selected : i >= 0 ? [rows[i]] : []);
+    } else if (ev.key.toLowerCase() === 'e' && !ev.ctrlKey && !ev.metaKey && !ev.altKey && i >= 0) {
+      ev.preventDefault();
+      edit(rows[i]);
     } else if (ev.key === 'F2') {
       ev.preventDefault();
       const e = selected.length === 1 ? selected[0] : !selected.length && i >= 0 ? rows[i] : undefined;

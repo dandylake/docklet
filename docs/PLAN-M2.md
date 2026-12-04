@@ -35,7 +35,7 @@ web/src/
 └── pages/editor/           editor page, tabs, Monaco loader, textarea fallback, conflict banner, refusal states
 ```
 
-**Third-party code.** Go stays on the standard library: `archive/zip`, `archive/tar`, `compress/gzip` and `compress/bzip2` cover every archive format the spec lists (bzip2 is read-only in Go, which matches the spec: compress offers zip, tar.gz and tar only). Frontend: `monaco-editor`, see question 1.
+**Third-party code.** Go stays on the standard library: `archive/zip`, `archive/tar`, `compress/gzip` and `compress/bzip2` cover every archive format the spec lists (bzip2 is read-only in Go, which matches the spec: compress offers zip, tar.gz and tar only). Frontend: `monaco-editor`, see question 1. Monaco 0.58 pins a DOMPurify with a published advisory, so `web/package.json` overrides it to a fixed release (3.5.1).
 
 ## 2. How the pieces fit
 

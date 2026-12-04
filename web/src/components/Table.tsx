@@ -32,6 +32,8 @@ export interface TableProps<T> {
   selection?: Signal<Set<string>>;
   selectLabel?: (r: T) => string;
   rowClass?: (r: T) => string | undefined;
+  /** Extra attributes for a row's <tr>, such as draggable. */
+  rowAttrs?: (r: T) => Record<string, unknown>;
   collapsed?: Signal<Set<string>>;
   minWidth?: number;
   /** Shown instead of rows when there are none (no data, or nothing matches). */
@@ -66,7 +68,7 @@ export function Table<T>(p: TableProps<T>) {
     const k = p.rowKey(r);
     const on = !!sel?.value.has(k);
     return (
-      <tr key={k} data-key={k} class={['row', on && 'selected', p.rowClass?.(r)].filter(Boolean).join(' ')}>
+      <tr {...(p.rowAttrs?.(r) ?? {})} key={k} data-key={k} class={['row', on && 'selected', p.rowClass?.(r)].filter(Boolean).join(' ')}>
         {sel ? (
           <td class="sel">
             <input type="checkbox" aria-label={p.selectLabel?.(r) ?? 'Select row'} checked={on} onChange={() => toggle(k)} />

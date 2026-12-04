@@ -242,4 +242,5 @@ I'll go with these unless you say otherwise.
 - **Paths** in URLs and the API are relative to the location and always start with `/`. The breadcrumb shows the location's name first, as on the board ("files / www / site-v2"). The status bar shows the real path ("/data/www/site-v2").
 - **Activity log:** every change to files (save, create, rename, delete, chmod and chown, move, copy, upload, extract, compress) is written with type `files`, the location and path as target. File contents are never written to it.
 - **Symlinks** show with their target and open as the folder or file they point to, as long as it's inside the same root. Links leaving the root show as broken.
-- **Uploads** go one file at a time, chunks in order.
+- **Uploads** go one file at a time, chunks in order. A name that's already there waits in the panel for Replace or Skip while the others go on.
+- **The clipboard** (Copy, Cut, Paste) lasts for the browser tab, reloads included, and works across locations on the same host.

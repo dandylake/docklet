@@ -204,11 +204,30 @@ Compared with `png/12-settings-security.png`. M1 builds Password, Two-factor aut
 
 Compared with `png/08-files.png`. Step 7 of M2 builds the explorer: locations, path bar, table, selection, keyboard, filter, hidden files and status bar. The board's other parts come in later steps.
 
-- **Coming in later M2 steps.** These show as on the board but are disabled, with the tooltip "Not available yet":
-  - Upload, Paste, Copy and Cut (step 9), and Edit in the row menu (step 10).
-  - The upload panel and the status bar's "Drop files anywhere to upload" (step 9).
-  - The Files tab in the header stays dimmed until step 11. `/files` already works when typed in.
-  - Open goes into folders and previews images, PDFs, audio and video in a new tab. Download works. The dialogs (step 8) are in "17 · Dialogs · Files" below.
+- **Coming in later M2 steps:** Edit in the row menu stays disabled, with "Not available yet", until the editor (step 10). The Files tab in the header stays dimmed until step 11; `/files` already works when typed in.
+- **Uploads** (the panel on board 08):
+  - Upload opens the file picker for files. Folders are uploaded by dropping them; the picker has no folder mode, to keep the board's single button.
+  - The panel sits above the status bar, bottom right, over the table. Its header shows "Uploading 3 files · 61%" with Cancel all, then "Uploaded 3 files" (with "· 1 skipped", "· 1 not uploaded") and a close button once nothing is left to do. A chevron folds the list away.
+  - Each row:
+    - Its state: a percentage, Waiting, Exists, Paused, Failed, Done, Skipped or Cancelled.
+    - A bar, and a line such as "Chunk 3 of 5 · 312 MB of 486 MB · resumable".
+    - × cancels that file and removes what arrived.
+  - A name already there doesn't wait for its turn: the upload tries it, then shows "Exists · already in site-v2" with Skip and Replace while the other files go on. The board's "asks before overwriting hero.mp4" detail for a waiting file isn't shown, since Docklet only knows once it tries.
+  - After three failed tries a file shows Paused with "Connection lost at chunk 3 of 5. Resuming continues from there." and Resume. When the panel isn't on screen (another page), this is the States board's "Upload failed" notification with Resume. Finished uploads then end with a notification, "Uploaded 3 files into /data/www/site-v2".
+  - Closing or reloading the tab during an upload asks first. Choosing the same files again afterwards resumes them.
+  - The folder reloads as uploads into it finish.
+- **Drop to upload** (board 18): the overlay covers the whole Files panel, not just the table, and appears for files dragged in from the computer anywhere on the page. Dropped folders keep their structure; empty folders inside them aren't created.
+- **Copy, Cut and Paste:**
+  - Copy and Cut, from the buttons, the row menu or ⌘/Ctrl+C and X, remember the selection. Cut rows show dimmed.
+  - Paste (⌘/Ctrl+V, or the button when nothing is selected) copies or moves them into the folder shown, from any folder, volume or container. Its tooltip says what it holds ("Paste 2 items cut from /www/site-v2").
+  - What was cut is cleared once moved; what was copied can be pasted again. The clipboard lasts for the browser tab, reloads included.
+  - Pasting a copy into the folder it came from gives "That's the folder they're already in. Choose another one." Duplicating in place isn't supported.
+  - Names already there open "Replace compose.yaml?" (or "Replace 3 items?", with the names), with Skip and Replace, opening on Cancel.
+  - The row menu's key hints read ⌘C and ⌘X on a Mac and Ctrl+C and Ctrl+X elsewhere.
+- **Drag to move** (no design):
+  - Rows can be dragged onto a folder row or onto any part of the path above. They move there, or are copied with Ctrl or ⌥ held.
+  - The target is outlined in blue. Dragging a row that's selected takes the whole selection.
+  - The Locations panel isn't a drop target. Paste covers moving to another location.
 - **Locations panel:**
   - Folders show their real path on the right, cut short with … when long. The board shows `/data`.
   - Volumes:

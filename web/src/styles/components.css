@@ -716,3 +716,35 @@ a.btn.row { height: 26px; }
 /* A path in a dialog's header gives way to the title, losing its start rather than its end. */
 :is(.dialog, .dialog > form) > header .meta.path { max-width: 55%; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
 .lead-ellipsis { direction: rtl; text-align: left; }
+
+/* Files: uploads, drop overlay, cut rows, drop targets (boards 08 and 18) */
+.explorer { position: relative; }
+.uppanel { position: absolute; right: 16px; bottom: 48px; z-index: 5; width: 340px; max-width: calc(100% - 32px); background: var(--hover); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column; max-height: calc(100% - 120px); }
+.uppanel > header { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); flex: none; }
+.uppanel > header b { font-weight: 600; flex: 1; min-width: 0; font-size: 13px; }
+.uppanel .uplink { background: none; border: 0; color: var(--muted); font-size: 12px; padding: 0; }
+.uppanel .uplink:hover { color: var(--text); }
+.uppanel .upmin, .uppanel .upx { width: 20px; height: 20px; border: 0; background: none; color: var(--muted); display: grid; place-items: center; padding: 0; border-radius: var(--radius-sm); flex: none; }
+.uppanel .upmin:hover, .uppanel .upx:hover { color: var(--text); background: var(--control); }
+.uplist { overflow: auto; min-height: 0; }
+.uprow { display: flex; flex-direction: column; gap: 5px; padding: 10px 14px; }
+.uprow + .uprow { border-top: 1px solid var(--raised); }
+.uphead { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.upname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upstate { flex: none; font-family: var(--mono); }
+.upbar { height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; display: flex; }
+.upbar > span { transition: width .2s linear; }
+.updetail { font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+.upacts { display: flex; gap: 6px; margin-top: 2px; }
+
+.dropzone { position: absolute; inset: 0; z-index: 6; padding: 16px; background: rgba(20, 21, 25, 0.86); display: flex; pointer-events: none; }
+.dropzone > div { flex: 1; border: 2px dashed var(--blue); border-radius: 8px; background: rgba(76, 130, 251, 0.07); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 16px; }
+.dropzone svg { color: var(--blue); }
+.dropzone b { font-size: 16px; font-weight: 600; }
+.dropzone .mono { font-family: var(--mono); font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; }
+.dropzone .muted { font-size: 12px; color: var(--muted); }
+
+.explorer .table tbody tr.row.cut td:not(.sel):not(.actions) { opacity: .5; }
+.explorer .table tbody tr.row.dropon { background: rgba(76, 130, 251, 0.14); box-shadow: inset 0 0 0 1px var(--blue); }
+.crumbs a.dropon { background: rgba(76, 130, 251, 0.18); color: var(--text); box-shadow: inset 0 0 0 1px var(--blue); }
+.replist { font-family: var(--mono); font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; }

@@ -26,7 +26,7 @@ import {
   sortEntries,
   startDownload,
 } from '../../lib/files';
-import { fileSize, fileTime } from '../../lib/format';
+import { fileSize, fileTime, plural } from '../../lib/format';
 import { currentHost } from '../../lib/hosts';
 import { onJobDone } from '../../lib/jobs';
 import { navigate, query } from '../../lib/router';
@@ -41,6 +41,9 @@ import { openDialog } from '../../components/Dialog';
 import { FileIcon } from './FileIcon';
 import { CompressDialog, DeleteDialog, ExtractDialog, type Here, newFile, newFolder, PermissionsDialog, rename } from './dialogs';
 import { MoveDialog } from './MoveDialog';
+import { clipboard, transfer } from './transfer';
+import { UploadPanel } from './UploadPanel';
+import { droppedFiles, enqueue, onUploaded, pickedFiles } from '../../lib/uploads';
 import { LocationsPanel, locationHref } from './LocationsPanel';
 
 /** Actions whose dialogs and flows come in the next build steps. */
@@ -48,6 +51,8 @@ const NOT_YET = 'Not available yet';
 
 const LAST_LOCATION = 'docklet.files.location';
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+/** What a row drag carries, so the folder it's dropped on knows what to move. */
+const MIME = 'application/x-docklet-files';
 const HIDDEN = 'docklet.files.hidden';
 
 const locations = signal<Record<string, { data?: Locations; error?: string }>>({});
@@ -143,6 +148,17 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
 
   // Jobs that change files (copy, move, delete…) end with a fresh listing.
   useEffect(() => onJobDone(host, 'files', reload), [host]);
+  // Finished uploads into this location reload it, a few at a time.
+  const soon = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(
+    () =>
+      onUploaded((u) => {
+        if (u.host !== host || u.t !== t) return;
+        clearTimeout(soon.current);
+        soon.current = setTimeout(reload, 300);
+      }),
+    [host, t],
+  );
   useEffect(() => {
     const vis = () => document.visibilityState === 'visible' && reload();
     document.addEventListener('visibilitychange', vis);
@@ -198,6 +214,105 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
   };
   const clear = () => (selection.value = new Set());
   const canExtract = (e: Entry | undefined) => !!e && e.type === 'file' && !!archiveBadge(e.name);
+  // ---- clipboard, uploads and dragging ----
+  const clip = clipboard.value;
+  const canPaste = !!clip && clip.host === host && !!data;
+  const folderLabel = path === '/' ? locName : baseName(path);
+  const copyOrCut = (op: 'copy' | 'cut', items: Entry[]) => {
+    if (items.length) clipboard.value = { op, host, t, dir: path, names: items.map((e) => e.name) };
+  };
+  const paste = async () => {
+    const c = clipboard.value;
+    if (!c || c.host !== host || !data) return;
+    const started = await transfer(host, c.op === 'cut' ? 'move' : 'copy', { t: c.t, dir: c.dir }, c.names, { t, dir: path, label: folderLabel });
+    if (started && c.op === 'cut') clipboard.value = null; // what was cut is moved once
+  };
+  const isCut = (e: Entry) => clip?.op === 'cut' && clip.t === t && clip.dir === path && clip.names.includes(e.name);
+  const pasteTitle = clip
+    ? `Paste ${plural(clip.names.length, 'item')} ${clip.op === 'cut' ? 'cut' : 'copied'} from ${clip.dir}`
+    : 'Copy or cut something first';
+
+  const picker = useRef<HTMLInputElement>(null);
+  const upload = (items: { file: File; name: string }[]) => {
+    if (data && items.length) enqueue(host, t, path, data.real, items);
+  };
+
+  // Files dragged in from the computer: the overlay, then an upload into this folder.
+  const [dropping, setDropping] = useState(false);
+  useEffect(() => {
+    let depth = 0;
+    const files = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files') && !e.dataTransfer.types.includes(MIME) && !!data && !document.querySelector('[role=dialog]');
+    const enter = (e: DragEvent) => files(e) && (depth++, setDropping(true));
+    const over = (e: DragEvent) => {
+      if (!files(e)) return;
+      e.preventDefault();
+      e.dataTransfer!.dropEffect = 'copy';
+    };
+    const leave = (e: DragEvent) => {
+      if (!files(e)) return;
+      depth = Math.max(0, depth - 1);
+      if (!depth) setDropping(false);
+    };
+    const drop = (e: DragEvent) => {
+      if (!files(e)) return;
+      e.preventDefault();
+      depth = 0;
+      setDropping(false);
+      droppedFiles(e.dataTransfer!).then(upload, (err) => notify.err("Couldn't read what was dropped", (err as Error).message));
+    };
+    const all: [string, (e: DragEvent) => void][] = [['dragenter', enter], ['dragover', over], ['dragleave', leave], ['drop', drop]];
+    all.forEach(([k, fn]) => document.addEventListener(k, fn as EventListener));
+    return () => all.forEach(([k, fn]) => document.removeEventListener(k, fn as EventListener));
+  }, [host, t, path, data]);
+
+  // Rows dragged onto a folder row or a part of the path: moved there (copied with Ctrl, Alt or ⌥).
+  const dragged = useRef<string[] | null>(null);
+  const dropTarget = (el: HTMLElement): { dir: string; label: string; el: HTMLElement } | null => {
+    const tr = el.closest<HTMLElement>('tr[data-key]');
+    if (tr) {
+      const e = rows?.find((x) => x.name === tr.dataset.key);
+      if (!e || !isDir(e) || dragged.current?.includes(e.name)) return null;
+      return { dir: joinPath(path, e.name), label: e.name, el: tr };
+    }
+    const a = el.closest<HTMLElement>('a[data-path]');
+    if (a && a.dataset.path !== path) return { dir: a.dataset.path!, label: a.textContent ?? '', el: a };
+    return null;
+  };
+  const unmark = () => document.querySelectorAll('.dropon').forEach((x) => x.classList.remove('dropon'));
+  const onDragStart = (ev: DragEvent) => {
+    const tr = (ev.target as HTMLElement).closest<HTMLElement>('tr[data-key]');
+    if (!tr || !ev.dataTransfer) return;
+    const name = tr.dataset.key!;
+    const names = selection.value.has(name) ? selected.map((e) => e.name) : (selectOnly(name), [name]);
+    dragged.current = names;
+    ev.dataTransfer.setData(MIME, JSON.stringify({ host, t, dir: path, names }));
+    ev.dataTransfer.setData('text/plain', names.join('\n'));
+    ev.dataTransfer.effectAllowed = 'copyMove';
+  };
+  const onDragOver = (ev: DragEvent) => {
+    if (!ev.dataTransfer?.types.includes(MIME)) return;
+    const tg = dropTarget(ev.target as HTMLElement);
+    unmark();
+    if (!tg) return;
+    ev.preventDefault();
+    ev.dataTransfer.dropEffect = ev.ctrlKey || ev.altKey ? 'copy' : 'move';
+    tg.el.classList.add('dropon');
+  };
+  const onDrop = (ev: DragEvent) => {
+    if (!ev.dataTransfer?.types.includes(MIME)) return;
+    const tg = dropTarget(ev.target as HTMLElement);
+    unmark();
+    if (!tg) return;
+    ev.preventDefault();
+    const from = JSON.parse(ev.dataTransfer.getData(MIME)) as { host: string; t: string; dir: string; names: string[] };
+    if (from.host !== host) return notify.err("Files can't be dragged between hosts");
+    void transfer(host, ev.ctrlKey || ev.altKey ? 'copy' : 'move', from, from.names, { t, dir: tg.dir, label: tg.label });
+  };
+  const onDragEnd = () => {
+    dragged.current = null;
+    unmark();
+  };
+
   const act = {
     newFolder: () => show((h) => newFolder(h, created)),
     newFile: () => show((h) => newFile(h, created)),
@@ -223,8 +338,8 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
     { label: 'Download', onSelect: () => download(forRow(e)) },
     'sep',
     { label: 'Rename', key: 'F2', onSelect: () => (selectOnly(e.name), act.rename(e)) },
-    { label: 'Copy', key: '⌘C', onSelect: () => {}, disabled: true, title: NOT_YET },
-    { label: 'Cut', key: '⌘X', onSelect: () => {}, disabled: true, title: NOT_YET },
+    { label: 'Copy', key: MAC ? '⌘C' : 'Ctrl+C', onSelect: () => copyOrCut('copy', forRow(e)) },
+    { label: 'Cut', key: MAC ? '⌘X' : 'Ctrl+X', onSelect: () => copyOrCut('cut', forRow(e)) },
     { label: 'Move to…', onSelect: () => act.move(forRow(e)), disabled: !props.locs },
     'sep',
     { label: 'Extract…', onSelect: () => (selectOnly(e.name), act.extract(e)), disabled: !canExtract(e), title: canExtract(e) ? undefined : 'Only archives can be extracted' },
@@ -281,6 +396,12 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
   const onKey = (ev: KeyboardEvent) => {
     const el = ev.target as HTMLElement;
     if (el.closest('.menu') || (el.tagName === 'INPUT' && (el as HTMLInputElement).type !== 'checkbox')) return;
+    // Paste works in an empty folder too.
+    if (ev.key.toLowerCase() === 'v' && (ev.ctrlKey || ev.metaKey)) {
+      ev.preventDefault();
+      void paste();
+      return;
+    }
     if (!rows?.length) return;
     const i = cursor ? rows.findIndex((e) => e.name === cursor) : -1;
     const move = (n: number) => {
@@ -320,6 +441,9 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
     } else if ((ev.key === 'Backspace' || (ev.key === 'ArrowUp' && ev.altKey)) && path !== '/') {
       ev.preventDefault();
       go(filesHref(t, parentPath(path)));
+    } else if ((ev.key.toLowerCase() === 'c' || ev.key.toLowerCase() === 'x') && (ev.ctrlKey || ev.metaKey) && selected.length) {
+      ev.preventDefault();
+      copyOrCut(ev.key.toLowerCase() === 'c' ? 'copy' : 'cut', selected);
     } else if (ev.key.toLowerCase() === 'a' && (ev.ctrlKey || ev.metaKey)) {
       ev.preventDefault();
       selection.value = new Set(rows.map((e) => e.name));
@@ -387,7 +511,18 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
   const fwd = step() < Number(sessionStorage.getItem(STEP) ?? 0);
 
   return (
-    <section class="page explorer" aria-label="Files">
+    <section class="page explorer" aria-label="Files" onDragStart={onDragStart} onDragOver={onDragOver} onDrop={onDrop} onDragEnd={onDragEnd}>
+      <input
+        type="file"
+        multiple
+        hidden
+        ref={picker}
+        onChange={(ev) => {
+          const el = ev.target as HTMLInputElement;
+          if (el.files) upload(pickedFiles(el.files));
+          el.value = '';
+        }}
+      />
       <div class="fbar">
         <div class="fnav">
           <button type="button" class="btn ghost icon sm" aria-label="Back" disabled={!back} onClick={() => history.back()}>
@@ -405,7 +540,7 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
         <nav class="crumbs" aria-label="Path">
           {crumbs(locName, path).map((c, i, all) => (
             <>
-              <a key={c.path} href={filesHref(t, c.path)} aria-current={i === all.length - 1 ? 'page' : undefined} onClick={(ev) => (ev.preventDefault(), go(filesHref(t, c.path)))}>
+              <a key={c.path} data-path={c.path} href={filesHref(t, c.path)} aria-current={i === all.length - 1 ? 'page' : undefined} onClick={(ev) => (ev.preventDefault(), go(filesHref(t, c.path)))}>
                 {c.name}
               </a>
               {i < all.length - 1 ? <span class="sep">/</span> : null}
@@ -419,16 +554,18 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
           <>
             {sel('New file', { onClick: act.newFile })}
             {sel('New folder', { onClick: act.newFolder })}
-            {sel('Upload')}
-            {sel('Paste')}
+            {sel('Upload', { onClick: data ? () => picker.current?.click() : undefined })}
+            <button type="button" class="btn sm fa" onClick={paste} disabled={!canPaste} title={pasteTitle}>
+              Paste
+            </button>
           </>
         ) : (
           <>
             <span class="n">{n} selected</span>
             {sel('Download', { onClick: () => download(selected) })}
             {canExtract(one) ? sel('Extract…', { onClick: () => act.extract(one!) }) : sel('Compress…', { onClick: () => act.compress(selected) })}
-            {sel('Copy')}
-            {sel('Cut')}
+            {sel('Copy', { onClick: () => copyOrCut('copy', selected) })}
+            {sel('Cut', { onClick: () => copyOrCut('cut', selected) })}
             {sel('Move to…', { onClick: props.locs ? () => act.move(selected) : undefined })}
             {one ? sel('Rename', { onClick: () => act.rename(one) }) : null}
             {sel('Permissions…', { onClick: () => act.permissions(selected) })}
@@ -461,7 +598,8 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
             rowKey={(e) => e.name}
             selection={selection}
             selectLabel={(e) => 'Select ' + e.name}
-            rowClass={(e) => (e.name === cursor ? 'h38 active' : 'h38')}
+            rowClass={(e) => 'h38' + (e.name === cursor ? ' active' : '') + (isCut(e) ? ' cut' : '')}
+            rowAttrs={() => ({ draggable: true })}
             minWidth={760}
             loadingLabel="Loading folder…"
             empty={
@@ -476,9 +614,22 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
           />
         )}
       </div>
+      {dropping ? (
+        <div class="dropzone" aria-hidden="true">
+          <div>
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+            </svg>
+            <b>Drop to upload</b>
+            <span class="mono">into {data?.real}</span>
+            <span class="muted">Folders keep their structure. Existing names will ask first.</span>
+          </div>
+        </div>
+      ) : null}
+      <UploadPanel />
       <div class="pagefoot">
         <span>{status}</span>
-        <span>{free}</span>
+        <span>{['Drop files anywhere to upload', free].filter(Boolean).join(' · ')}</span>
       </div>
     </section>
   );

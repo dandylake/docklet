@@ -125,6 +125,56 @@ func ValidName(name string) error {
 	return nil
 }
 
+// InsideMode is the mode a recursive chmod gives an item inside the folder: a
+// folder gets mode's permission bits; a file gets the read and write bits, and
+// Run only where mode has it and the file already had Run for someone, as chmod
+// -R with X does. So 0755 on a folder doesn't make every file in it executable.
+// Both keep their own setuid, setgid and sticky bits.
+func InsideMode(mode fs.FileMode, isDir bool, old fs.FileMode) fs.FileMode {
+	special := old & (fs.ModeSetuid | fs.ModeSetgid | fs.ModeSticky)
+	if isDir {
+		return mode.Perm() | special
+	}
+	m := mode.Perm() & 0o666
+	if old.Perm()&0o111 != 0 {
+		m |= mode.Perm() & 0o111
+	}
+	return m | special
+}
+
+// insideSpec is mode as a symbolic chmod spec that applies InsideMode's rule
+// in one chmod -R: "a-rw,u+rw,g+r,u+X,g+X,o-x" for 0750. It avoids "=", since
+// BusyBox's chmod clears a class's bits before judging X ("had Run") under "=",
+// and puts every +X before any -x so X judges the original bits.
+func insideSpec(mode fs.FileMode) string {
+	who := []string{"u", "g", "o"}
+	bits := func(i int) uint32 { return uint32(mode.Perm()) >> uint(6-3*i) & 7 }
+	parts := []string{"a-rw"}
+	for i, w := range who {
+		rw := ""
+		if bits(i)&4 != 0 {
+			rw += "r"
+		}
+		if bits(i)&2 != 0 {
+			rw += "w"
+		}
+		if rw != "" {
+			parts = append(parts, w+"+"+rw)
+		}
+	}
+	for i, w := range who {
+		if bits(i)&1 != 0 {
+			parts = append(parts, w+"+X")
+		}
+	}
+	for i, w := range who {
+		if bits(i)&1 == 0 {
+			parts = append(parts, w+"-x")
+		}
+	}
+	return strings.Join(parts, ",")
+}
+
 // PermString renders a mode as ls does: drwxr-xr-x.
 func PermString(typ string, mode uint32) string {
 	b := []byte("----------")

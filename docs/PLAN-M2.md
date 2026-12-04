@@ -103,7 +103,7 @@ All host-scoped, under `/api/hosts/{host}`, served by the agent like the M1 rout
 | --- | --- | --- |
 | `/fs/locations` | GET | Folders (with free space), volumes (with size when known), running containers (with whether they can be browsed). Not in the spec's table; added |
 | `/fs/list` | GET | One folder: name, type, size, mtime, mode, owner and group (id and name), symlink target |
-| `/fs/stat` | GET | One item; `deep=1` counts files and bytes inside for the Delete dialog, stopping at 100,000 files or 5 seconds |
+| `/fs/stat` | GET | One item; `deep=1` counts files and bytes inside for the Delete dialog, stopping at 100,000 files or 5 seconds; `archive=1` says what an archive holds once unpacked (files, folders, size) for the Extract dialog, or why it can't tell (damaged, or more than 5 seconds to read) |
 | `/fs/read` | GET | Text for the editor and its version tag; 413 over the size limit, 415 if binary; `force=1` opens anyway; `tail=1000` for large files |
 | `/fs/write` | PUT | Save with `If-Match`; 409 with the current tag on conflict. Keeps mode and owner |
 | `/fs/mkdir`, `/fs/newfile`, `/fs/rename`, `/fs/chmod` | POST | Single operations, parameters in the query. Rename takes `name` (same folder). Chmod takes octal `mode`, optional numeric `uid` and `gid`, and `recursive=1` |
@@ -224,6 +224,11 @@ Answered 4 Dec 2026: the first four use the defaults.
    - **Decided (4 Dec 2026):** new files and folders in host folders and volumes (New file, New folder, uploads, extracted archives) take the owner and group of the folder they're created in, so an app running as that user can still change them. In containers they stay root's.
    - Copy and move keep each item's own owner, in both.
    - Archive extraction and copying also skip entries that could land outside the target: absolute names, `..` anywhere, drive letters, and links that lead out of the location. They're listed in the job's result, not silently dropped. Docker refuses a whole archive when a relative link climbs above the folder it unpacks into, so for containers those links are skipped too.
+
+6. **"Apply to everything inside" in Permissions.** A plain `chmod -R 755` makes every file executable, and `chmod -R 644` leaves the folders inside unopenable.
+   - **Decided (4 Dec 2026):** the folder itself gets the mode exactly. Folders inside get the same permission bits. Files inside get the read and write bits, plus Run only where the mode has it and the file already had Run for someone, as chmod's `X` does. Everything inside keeps its own setuid, setgid and sticky bits.
+   - Containers get the same result from one `chmod -R` with `+`, `-` and `+X` clauses. `=` isn't used, because BusyBox's chmod clears a class before judging `X` under `=`, which drops Run from scripts.
+   - The dialog says this under the checkbox.
 
 ## 8. Assumptions
 

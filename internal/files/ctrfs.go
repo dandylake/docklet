@@ -579,12 +579,14 @@ func (c *Ctr) Chmod(ctx context.Context, p string, mode fs.FileMode, recursive b
 	if err := c.confine(ctx, "chmod", p); err != nil {
 		return err
 	}
-	args := []string{"chmod"}
 	if recursive {
-		args = append(args, "-R")
+		// What's inside: folders get the mode, files Run only if they had it.
+		if err := c.simple(ctx, "chmod", p, "chmod", "-R", insideSpec(mode), "--", c.full(p)); err != nil {
+			return err
+		}
 	}
-	args = append(args, strconv.FormatUint(uint64(unixMode(mode)), 8), "--", c.full(p))
-	return c.simple(ctx, "chmod", p, args...)
+	// The folder itself gets the mode exactly, with any setuid, setgid and sticky bits.
+	return c.simple(ctx, "chmod", p, "chmod", strconv.FormatUint(uint64(unixMode(mode)), 8), "--", c.full(p))
 }
 
 func (c *Ctr) Chown(ctx context.Context, p string, uid, gid int, recursive bool) error {

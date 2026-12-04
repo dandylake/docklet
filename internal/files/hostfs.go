@@ -278,32 +278,47 @@ func (h *Host) Remove(ctx context.Context, p string) error {
 
 // walk calls fn for p and, when recursive, everything under it, without following
 // links. The first error stops it.
-func (h *Host) walk(ctx context.Context, p string, recursive bool, fn func(rp string, link bool) error) error {
+func (h *Host) walk(ctx context.Context, p string, recursive bool, fn func(rp string, d fs.DirEntry) error) error {
 	p, err := Clean(p)
 	if err != nil {
 		return err
 	}
 	if !recursive {
-		return fn(rel(p), false)
+		return fn(rel(p), nil)
 	}
-	return fs.WalkDir(h.root.FS(), rel(p), func(rp string, d fs.DirEntry, err error) error {
+	top := rel(p)
+	return fs.WalkDir(h.root.FS(), top, func(rp string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		return fn(rp, d.Type()&fs.ModeSymlink != 0)
+		if rp == top {
+			d = nil // the item itself is treated as when not recursive
+		}
+		return fn(rp, d)
 	})
 }
 
-// Chmod sets the permission bits. Recursive skips links, as chmod -R does.
+func isLink(d fs.DirEntry) bool { return d != nil && d.Type()&fs.ModeSymlink != 0 }
+
+// Chmod sets the permission bits. Recursive skips links, as chmod -R does, and
+// gives what's inside InsideMode: folders the mode as set, files without Run
+// unless they had it.
 func (h *Host) Chmod(ctx context.Context, p string, mode fs.FileMode, recursive bool) error {
-	err := h.walk(ctx, p, recursive, func(rp string, link bool) error {
-		if link {
+	err := h.walk(ctx, p, recursive, func(rp string, d fs.DirEntry) error {
+		switch {
+		case d == nil:
+			return h.root.Chmod(rp, mode)
+		case isLink(d):
 			return nil
 		}
-		return h.root.Chmod(rp, mode)
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		return h.root.Chmod(rp, InsideMode(mode, d.IsDir(), info.Mode()))
 	})
 	return hostErr("chmod", p, err)
 }
@@ -311,8 +326,8 @@ func (h *Host) Chmod(ctx context.Context, p string, mode fs.FileMode, recursive 
 // Chown sets owner and group; -1 leaves one as it is. Recursive changes links
 // themselves rather than what they point to, as chown -R does.
 func (h *Host) Chown(ctx context.Context, p string, uid, gid int, recursive bool) error {
-	err := h.walk(ctx, p, recursive, func(rp string, link bool) error {
-		if link {
+	err := h.walk(ctx, p, recursive, func(rp string, d fs.DirEntry) error {
+		if isLink(d) {
 			return h.root.Lchown(rp, uid, gid)
 		}
 		return h.root.Chown(rp, uid, gid)

@@ -441,11 +441,21 @@ func (a *Agent) handleList(w http.ResponseWriter, r *http.Request, req fsRequest
 	return nil
 }
 
-// StatResult is GET /fs/stat. With deep=1 it counts what's inside a folder.
+// StatResult is GET /fs/stat. With deep=1 it counts what's inside a folder; with
+// archive=1 it says what an archive holds, for the Extract dialog.
 type StatResult struct {
 	files.Entry
-	Real string `json:"real"`
-	Deep *Count `json:"deep,omitempty"`
+	Real    string       `json:"real"`
+	Deep    *Count       `json:"deep,omitempty"`
+	Archive *ArchiveInfo `json:"archive,omitempty"`
+}
+
+// ArchiveInfo is what an archive holds once unpacked. Error says why it couldn't
+// be read (damaged, or reading took too long); the counts are then zero.
+type ArchiveInfo struct {
+	Format string `json:"format"`
+	files.Summary
+	Error string `json:"error,omitempty"`
 }
 
 // Count is what a folder holds. Partial is set when counting stopped early.
@@ -471,6 +481,20 @@ func (a *Agent) handleFsStat(w http.ResponseWriter, r *http.Request, req fsReque
 	if r.URL.Query().Get("deep") == "1" && e.Type == "dir" {
 		c := countTree(r.Context(), req.loc, req.path)
 		out.Deep = &c
+	}
+	if f, ok := files.FormatOf(e.Name); ok && r.URL.Query().Get("archive") == "1" && e.Type == "file" {
+		ctx, cancel := context.WithTimeout(r.Context(), countMaxTime)
+		s, err := summarize(ctx, req.loc, req.path, f)
+		slow := errors.Is(ctx.Err(), context.DeadlineExceeded)
+		cancel()
+		out.Archive = &ArchiveInfo{Format: string(f), Summary: s}
+		if err != nil {
+			out.Archive.Summary = files.Summary{}
+			out.Archive.Error = fsError(err).Error()
+			if slow {
+				out.Archive.Error = "It's too large to look inside quickly."
+			}
+		}
 	}
 	httpx.JSON(w, http.StatusOK, out)
 	return nil

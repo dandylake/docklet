@@ -368,8 +368,7 @@ func (m *memFS) exec(args []string, now time.Time) (stdout, stderr string, code 
 		}
 		apply := func(n *node) {
 			if cmd == "chmod" {
-				v, _ := strconv.ParseUint(spec, 8, 32)
-				n.mode = n.mode&sIFMT | uint32(v)
+				n.mode = n.mode&sIFMT | chmodSpec(spec, n)
 				return
 			}
 			u, g, hasG := strings.Cut(spec, ":")
@@ -557,4 +556,51 @@ func (m *memFS) put(w http.ResponseWriter, r *http.Request, dir string, now time
 		parent.kids[base] = n
 	}
 	w.WriteHeader(200)
+}
+
+// chmodSpec is the mode chmod gives n: octal, or symbolic clauses like
+// "a-rw,u+rw,g+X,o-x", applied in order. X is Run for folders and for files
+// that have Run for someone at that point, as GNU and BusyBox chmod do with + and -.
+func chmodSpec(spec string, n *node) uint32 {
+	if v, err := strconv.ParseUint(spec, 8, 32); err == nil {
+		return uint32(v)
+	}
+	m := n.mode &^ sIFMT
+	for _, part := range strings.Split(spec, ",") {
+		i := strings.IndexAny(part, "+-=")
+		if i < 0 {
+			continue
+		}
+		who, op, perms := part[:i], part[i], part[i+1:]
+		if who == "" || who == "a" {
+			who = "ugo"
+		}
+		var v uint32
+		for _, b := range perms {
+			switch b {
+			case 'r':
+				v |= 4
+			case 'w':
+				v |= 2
+			case 'x':
+				v |= 1
+			case 'X':
+				if n.isDir() || m&0o111 != 0 {
+					v |= 1
+				}
+			}
+		}
+		for _, w := range who {
+			shift := map[rune]uint{'u': 6, 'g': 3, 'o': 0}[w]
+			switch op {
+			case '+':
+				m |= v << shift
+			case '-':
+				m &^= v << shift
+			case '=':
+				m = m&^(7<<shift) | v<<shift
+			}
+		}
+	}
+	return m
 }

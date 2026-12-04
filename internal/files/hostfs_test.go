@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -228,6 +229,38 @@ func TestMkdirRenameRemove(t *testing.T) {
 	}
 }
 
+func TestInsideMode(t *testing.T) {
+	for _, c := range []struct {
+		mode, old fs.FileMode
+		dir       bool
+		want      fs.FileMode
+	}{
+		{0o755, 0o700, true, 0o755},
+		{0o644, 0o755, true, 0o644},
+		{0o755, 0o644, false, 0o644},
+		{0o755, 0o700, false, 0o755},
+		{0o750, 0o100, false, 0o750},
+		{0o644, 0o755, false, 0o644},
+		{0o755, 0o755 | fs.ModeSetuid, false, 0o755 | fs.ModeSetuid},
+		{0o755 | fs.ModeSetuid, 0o644, false, 0o644},
+		{0o755 | fs.ModeSetgid, 0o700, true, 0o755},
+		{0o750, 0o700 | fs.ModeSetgid, true, 0o750 | fs.ModeSetgid},
+	} {
+		if got := InsideMode(c.mode, c.dir, c.old); got != c.want {
+			t.Errorf("InsideMode(%o, dir %v, had %o) = %o, want %o", c.mode, c.dir, c.old, got, c.want)
+		}
+	}
+	for mode, want := range map[fs.FileMode]string{
+		0o750: "a-rw,u+rw,g+r,u+X,g+X,o-x",
+		0o644: "a-rw,u+rw,g+r,o+r,u-x,g-x,o-x",
+		0o711: "a-rw,u+rw,u+X,g+X,o+X",
+	} {
+		if got := insideSpec(mode); got != want {
+			t.Errorf("insideSpec(%o) = %s, want %s", mode, got, want)
+		}
+	}
+}
+
 func TestChmodAndChown(t *testing.T) {
 	h, root, _ := tree(t)
 	if err := h.Chmod(ctx, "/www/index.html", 0o600, false); err != nil {
@@ -236,12 +269,16 @@ func TestChmodAndChown(t *testing.T) {
 	if e, _ := h.Stat(ctx, "/www/index.html"); e.Perm != "-rw-------" {
 		t.Fatalf("chmod: %s", e.Perm)
 	}
-	if err := h.Chmod(ctx, "/www", 0o750, true); err != nil {
+	// Recursive: folders get the mode, files Run only where they had it.
+	if err := os.WriteFile(filepath.Join(root, "www/run.sh"), []byte("#!/bin/sh\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range []string{"www", "www/css", "www/index.html"} {
-		if fi, _ := os.Stat(filepath.Join(root, p)); fi.Mode().Perm() != 0o750 {
-			t.Fatalf("%s: %v", p, fi.Mode())
+	if err := h.Chmod(ctx, "/www", 0o750|fs.ModeSetgid, true); err != nil {
+		t.Fatal(err)
+	}
+	for p, want := range map[string]os.FileMode{"www": 0o750 | os.ModeSetgid, "www/css": 0o750, "www/index.html": 0o640, "www/run.sh": 0o750} {
+		if fi, _ := os.Stat(filepath.Join(root, p)); fi.Mode()&(os.ModePerm|os.ModeSetgid) != want {
+			t.Fatalf("%s: %v, want %v", p, fi.Mode(), want)
 		}
 	}
 	// Owner changes need root; changing to what it already is works for anyone.

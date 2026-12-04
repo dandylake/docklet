@@ -3,6 +3,7 @@ package agent
 import (
 	"bufio"
 	"encoding/json"
+	"fmt"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -111,6 +112,15 @@ func TestDeleteCompressExtract(t *testing.T) {
 	}
 	if _, m, _ := runJob(t, a, "compress", `{"t":"host:files","dir":"/","names":["www"],"name":"s.7z","format":"7z"}`); m["code"] != "invalid" {
 		t.Fatalf("unknown format: %v", m)
+	}
+
+	// Stat says what the archive holds, for the Extract dialog.
+	if w, m := req(t, a, "GET", "/fs/stat?t=host:files&path=/site.zip&archive=1", ""); w.Code != 200 || fmt.Sprint(m["archive"]) != "map[dirs:1 files:2 format:zip size:2012]" {
+		t.Fatalf("archive stat: %d %v", w.Code, m)
+	}
+	os.WriteFile(filepath.Join(root, "fake.zip"), []byte("not a zip"), 0o644)
+	if _, m := req(t, a, "GET", "/fs/stat?t=host:files&path=/fake.zip&archive=1", ""); !strings.Contains(fmt.Sprint(m["archive"]), "damaged") {
+		t.Fatalf("damaged archive stat: %v", m)
 	}
 
 	// Extracting next to the originals asks first, then overwrites or goes into a folder.

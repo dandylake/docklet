@@ -177,8 +177,11 @@ func TestSingleOperations(t *testing.T) {
 	if w, m := req(t, a, "POST", "/fs/chmod?t=host:files&path=/www&mode=0700&recursive=1", ""); w.Code != 200 || m["perm"] != "drwx------" {
 		t.Fatalf("chmod: %d %v", w.Code, m)
 	}
-	if fi, _ := os.Stat(filepath.Join(root, "www", "new", "b.txt")); fi.Mode().Perm() != 0o700 {
-		t.Fatalf("recursive chmod: %v", fi.Mode())
+	// Inside: folders get the mode; files without Run don't gain it.
+	for p, want := range map[string]os.FileMode{"www/new": 0o700, "www/new/b.txt": 0o600} {
+		if fi, _ := os.Stat(filepath.Join(root, p)); fi.Mode().Perm() != want {
+			t.Fatalf("recursive chmod %s: %v", p, fi.Mode())
+		}
 	}
 	if _, m := req(t, a, "POST", "/fs/chmod?t=host:files&path=/www&mode=999", ""); m["code"] != "bad_mode" {
 		t.Fatalf("bad mode: %v", m)

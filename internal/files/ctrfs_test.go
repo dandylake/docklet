@@ -165,11 +165,26 @@ func ctrSuite(t *testing.T, c *Ctr) {
 	if got := listNames(t, c, "/suite/sub"); strings.Join(got, ",") != "moved.txt" {
 		t.Fatalf("after move: %v", got)
 	}
-	if err := c.Chmod(ctx, "/suite/sub", 0o700, true); err != nil {
+	// Recursive: folders get the mode, files Run only where they had it.
+	if err := c.Chmod(ctx, "/suite/sub/moved.txt", 0o644, false); err != nil {
 		t.Fatal(err)
 	}
-	if e, _ := c.Stat(ctx, "/suite/sub/moved.txt"); e.Mode != 0o700 {
-		t.Fatalf("chmod -R: %+v", e)
+	if err := c.Mkdir(ctx, "/suite/sub/bin"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Write(ctx, "/suite/sub/bin/run.sh", strings.NewReader("#!/bin/sh\n"), WriteOptions{Create: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Chmod(ctx, "/suite/sub/bin/run.sh", 0o700, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Chmod(ctx, "/suite/sub", 0o750, true); err != nil {
+		t.Fatal(err)
+	}
+	for p, want := range map[string]uint32{"/suite/sub": 0o750, "/suite/sub/bin": 0o750, "/suite/sub/moved.txt": 0o640, "/suite/sub/bin/run.sh": 0o750} {
+		if e, _ := c.Stat(ctx, p); e.Mode != want {
+			t.Fatalf("chmod -R %s: %o, want %o", p, e.Mode, want)
+		}
 	}
 	if err := c.Remove(ctx, "/suite/sub"); err != nil {
 		t.Fatal(err)

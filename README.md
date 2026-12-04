@@ -2,7 +2,7 @@
 
 A lightweight, self-hosted Docker manager: one Go binary, no database. It runs as a panel with a built-in agent for the machine it's on.
 
-This is milestone 1 ("Core"). It covers containers (list, detail, live logs, console, stats), images, volumes, networks, first-run setup, sign-in with two-factor codes, and Settings · Security. The full plan is in [docs/SPEC.md](docs/SPEC.md); what M1 builds is in [docs/PLAN.md](docs/PLAN.md).
+This is milestone 1 ("Core") plus the dashboard. It covers the dashboard (host usage, top consumers, events, needs attention, reclaimable space and prune), containers (list, detail, live logs, console, stats), images, volumes, networks, first-run setup, sign-in with two-factor codes, and Settings · Security. The full plan is in [docs/SPEC.md](docs/SPEC.md); what M1 builds is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Run it
 
@@ -14,6 +14,8 @@ docker logs docklet 2>&1 | grep -A3 "Setup code"
 Open `http://<this machine>:9000`, enter the setup code, create the admin account and turn on two-factor sign-in.
 
 To skip the setup screen, set both `DOCKLET_EMAIL` and `DOCKLET_PASSWORD` (12+ characters) in `docker-compose.yml`.
+
+The dashboard reads the host's network counters and the free space on Docker's disk through two read-only mounts in `docker-compose.yml`: `/proc:/host/proc:ro` and `/var/lib/docker:/host/docker-root:ro`. Without them those figures show "—"; everything else works.
 
 ### Behind HTTPS
 
@@ -40,6 +42,8 @@ The override stops publishing Docklet's own port. It sets `DOCKLET_TRUSTED_PROXI
 | `DOCKLET_EMAIL`, `DOCKLET_PASSWORD` | none | Preset admin; skips setup. Both or neither. |
 | `DOCKLET_TRUSTED_PROXIES` | none | IPs or CIDRs whose `X-Forwarded-For` and `X-Forwarded-Proto` are believed |
 | `DOCKER_HOST` | `unix:///var/run/docker.sock` | Docker endpoint |
+| `DOCKLET_HOST_PROC` | `/host/proc` | Where the host's `/proc` is mounted, for the dashboard's network figures |
+| `DOCKLET_DOCKER_ROOT` | `/host/docker-root` | Where Docker's data directory is mounted, for the dashboard's disk figures |
 
 `DOCKLET_ROOTS`, `DOCKLET_STACKS` and `DOCKLET_MAX_EDIT_MB` are read already but are used by later milestones (files, stacks, editor).
 

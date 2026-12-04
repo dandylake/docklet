@@ -5,8 +5,34 @@ Each M1 screen was compared with its board in `docs/design/png/` using screensho
 ## All screens
 
 - **Line height.** The app uses the browser's normal line height, like the boards. Fonts are Inter and JetBrains Mono from `@fontsource`, bundled with the app instead of loaded from Google Fonts, so a LAN-only install works offline. Glyphs can differ slightly from the PNGs because the boards were rendered with Google's builds.
-- **Header items from later milestones.** Dashboard, Files, the search field and Run… are shown as designed but disabled and dimmed, with the tooltip "Coming in a later milestone" (plan decision 2). The Docklet logo links to Containers.
+- **Header items from later milestones.** Files, the search field and Run… are shown as designed but disabled and dimmed, with the tooltip "Coming in a later milestone" (plan decision 2). Dashboard works, and the Docklet logo links to it.
 - **Lost connection to Docklet** is not designed. When the live stream has been down for 4 seconds, a banner styled like the States board's "remote host offline" bar appears under the header: "Lost the connection to Docklet. Reconnecting; live updates are paused until then."
+
+## 01 · Dashboard
+
+- **Landing page.** The dashboard is at `/`. Sign-in, setup and the Docklet logo lead to it, and the last setup button reads "Go to dashboard", as on the board.
+- **Known issue 1 fixed.** On the board the Top consumers columns drift because each row sizes its own cells. Here CPU and Mem / limit have fixed widths (52px and 112px, 12px apart) in the header and every row, so they line up. Memory against a limit uses the short form "1.2 / 1.5 GB".
+- **Host figures need two read-only mounts.** In a container, Docklet reads the host's CPU and memory from its own `/proc`. The host's network and the free space on Docker's disk need `/proc:/host/proc:ro` and `/var/lib/docker:/host/docker-root:ro`, which `docker-compose.yml` now has. Without them Disk free and the Network chart show "—", with a hint that names the missing mount. Not designed.
+- **Resource usage.** History is kept in memory for 24 hours and starts empty when Docklet starts, as the board's note says. Until the first samples arrive the chart reads "Collecting the first samples…". The axis is scaled to round values in binary units (4G, 8G, 40K) and memory is drawn against the machine's total.
+- **Events.** The board shows one row per change. Docker sends several events for one change, so they are collapsed into one row:
+  - stop, kill and die within 5 seconds become "stopped"; kill and die without a stop become "killed"; a die on its own stays "exited N";
+  - an OOM kill absorbs its die and reads "OOM killed";
+  - a die followed by a start within 10 seconds becomes "restarted", and repeats within 10 minutes count up as "restarted ×N";
+  - a health status that repeats is shown once.
+  The log is replayed from Docker for the last 24 hours when Docklet starts. With no events the panel reads "No state changes yet."
+- **Needs attention.**
+  - Rows are ordered crash loop, out of memory, dead, unhealthy, then exited with an error; newest first within each.
+  - Detail is written from the container's state ("Exits with code 1 a few seconds after start", "Killed at its 512 MB limit (exit 137)", "Health check failed 3 times in a row").
+  - Since comes from the event log, or from Docker's timestamps when the log doesn't reach back far enough.
+  - A non-zero exit, which the board doesn't show, gets a red "Exited (N)" pill and Restart. A dead container gets Remove…, which opens the Containers board's remove dialog.
+  - Container names link to their page.
+  - The empty state, not designed, reads "Nothing needs attention." and lists what would show up.
+- **Reclaimable space.**
+  - Sizes are worked out only when you press Calculate, because `/system/df` can be slow, as on the Volumes page. Until then the panel reads "Not calculated yet. It can take a while on a busy machine." Afterwards the header link reads Recalculate.
+  - "Unused images" counts dangling images and tagged images no container uses, like `docker system df`. The prune dialog splits them: "Dangling images" is ticked by default and "Unused tagged images" is not, because those may be wanted again.
+  - "Stopped containers" means containers that exited cleanly or never started. Ones that exited with an error are left out, because they are listed under Needs attention and their logs may still be wanted.
+  - "Unused networks" leaves out Docker's built-in networks and shows "—" for size, since networks take no disk space.
+- **Prune runs as a background job.** Background jobs were planned for milestone 3 and arrive here instead. The dialog removes exactly the items it listed, checking each again first, and a progress toast follows the job. When it finishes the toast reads "Freed 2.9 GB · Dangling images, build cache and 1 stopped container.", the entry goes to the activity log, and the sizes are recalculated. Ticking unused volumes turns the title and button red, and the button reads "Prune 5.0 GB" or "Nothing selected".
 
 ## 10 · First-run setup
 
@@ -15,9 +41,9 @@ Each M1 screen was compared with its board in `docs/design/png/` using screensho
 - **Strength meter wording.** The board shows one state, "Strong · 21 characters" with three bars. The rules behind it aren't specified, so they are based on length, since the page recommends passphrases: under 12 characters is red "Too short · N of 12 characters" with one bar; 12–15 is amber "Fair" with two; 16–23 is green "Strong" with three; 24 or more is green "Very strong" with four. Common words, short repeats or fewer than 5 distinct characters show amber "Easy to guess" with one bar. The server only enforces the 12-character minimum.
 - **"Exposure guide" link** under the card is left out: the guide doesn't exist yet. The sentence stays.
 - **Turn on 2FA** stays enabled, as on the board. With fewer than 6 digits it says "Enter all 6 digits from the app." The code is also submitted on its own once the sixth digit is typed or pasted.
-- **Last step's button** reads "Go to containers", not "Go to dashboard", because the Dashboard arrives in milestone 4 (plan decision 2). Until "I've stored these codes somewhere safe" is ticked it's disabled, styled as on the board.
+- **Last step's button** reads "Go to dashboard", as on the board. Until "I've stored these codes somewhere safe" is ticked it's disabled, styled as on the board.
 - **Errors** (wrong or expired setup code, wrong 2FA code) use the red alert box from the Sign in board, which the Setup board doesn't show.
-- **Reloading during steps 3 or 4** leaves setup and opens Containers, since the account already exists. 2FA can be turned on from Settings · Security.
+- **Reloading during steps 3 or 4** leaves setup and opens the Dashboard, since the account already exists. 2FA can be turned on from Settings · Security.
 
 ## 11 · Sign in
 
@@ -68,7 +94,7 @@ Each M1 screen was compared with its board in `docs/design/png/` using screensho
 Compared with `png/05-images.png` (list, inspect panel, Pull dialog).
 
 - **Order.** Images are sorted by size, largest first. The board's sample list is roughly in that order but has no stated rule.
-- **Run… and Prune unused…** are shown but disabled ("Coming in a later milestone"). Run needs the Run dialog (board 04), and pruning comes in a later milestone.
+- **Run… and Prune unused…** are shown but disabled ("Coming in a later milestone"). Run needs the Run dialog (board 04). Pruning from here has no designed dialog; the Dashboard's Review and prune… covers unused images meanwhile.
 - **Used by chips** show each container's real state: a green dot when it's up, a grey dot otherwise. The board shows every chip green.
 - **Chips are links** to the container's page.
 - **Remove… on an in-use image** is disabled. Its tooltip names the containers and says to remove them first. The board shows only the disabled colour.
@@ -96,7 +122,7 @@ Compared with `png/06-volumes.png` (list, inspect panel, Create volume dialog).
 
 - **Sizes on demand.** Sizes show "—" until you press Calculate in the footer (plan decision 6). Calculate calls `/system/df`, which can be slow on big hosts. Afterwards the footer reads "Sizes calculated N min ago · Recalculate", as on the board. The size total in the subtitle appears only once sizes are known. Sizes are kept while the tab stays open.
 - **Order.** Named volumes are sorted by name, with anonymous volumes last. Once sizes are known, the list is sorted largest first, as on the board.
-- **Browse, Browse files, Download backup(s) and Prune unused…** are shown but disabled ("Coming in a later milestone"). The file explorer and backups arrive in M2, pruning in M4.
+- **Browse, Browse files, Download backup(s) and Prune unused…** are shown but disabled ("Coming in a later milestone"). The file explorer and backups arrive in M2. Pruning from here has no designed dialog; the Dashboard's Review and prune… can remove unused volumes meanwhile.
 - **Used by chips** show each container's real state and link to the container. A container that mounts the volume twice gets one chip.
 - **Remove… on an in-use volume** is disabled. Its tooltip names the containers.
 - **Remove dialog** uses the Remove container layout, with "Deletes its data permanently." in red (plan decision 4). For several volumes, the dialog lists them with their sizes when known. Bulk Remove skips volumes in use; the selection note says "N in use and can't be removed", as on the board.

@@ -277,12 +277,23 @@ func (e *Engine) inspect(c *ctr) map[string]any {
 		"Restarting": c.Kind == "restarting", "OOMKilled": c.Kind == "oom", "Dead": false, "Pid": 0,
 		"ExitCode": 0, "Error": "", "StartedAt": rfc(started), "FinishedAt": "0001-01-01T00:00:00Z"}
 	if !c.running() {
+		// The same story the seeded event history tells.
+		fin := now.Add(-2 * time.Hour)
+		switch {
+		case c.Kind == "restarting":
+			fin = now.Add(-4 * time.Second)
+		case c.Kind == "oom":
+			fin = e.start.Add(-27 * time.Minute)
+		case c.Name == "backup-job" && c.Kind == "exited":
+			fin = e.start.Add(-4*time.Hour + 5*time.Minute)
+		}
+		run := time.Hour
+		if c.Kind == "restarting" {
+			run = 3 * time.Second
+		}
 		state["ExitCode"] = c.ExitCode
-		state["StartedAt"] = rfc(now.Add(-3 * time.Hour))
-		state["FinishedAt"] = rfc(now.Add(-2 * time.Hour))
-	}
-	if c.Kind == "restarting" {
-		state["FinishedAt"] = rfc(now.Add(-4 * time.Second))
+		state["StartedAt"] = rfc(fin.Add(-run))
+		state["FinishedAt"] = rfc(fin)
 	}
 	if c.Health != nil {
 		logs := []map[string]any{}
@@ -522,7 +533,10 @@ func (e *Engine) logs(w http.ResponseWriter, r *http.Request, c *ctr) {
 		write(i, l, base.Add(time.Duration(i)*7*time.Second))
 	}
 	http.NewResponseController(w).Flush()
-	if !follow || !c.running() {
+	e.mu.Lock()
+	up := c.running()
+	e.mu.Unlock()
+	if !follow || !up {
 		return
 	}
 	tick := time.NewTicker(1500 * time.Millisecond)

@@ -157,8 +157,43 @@ func (a *Agent) passthrough() http.Handler {
 				return
 			}
 		}
+		switch {
+		case r.Method == http.MethodGet && containerList.MatchString(p):
+			a.listContainers(w, r)
+			return
+		case r.Method == http.MethodDelete:
+			if m := volumeItem.FindStringSubmatch(p); m != nil {
+				if name, err := url.PathUnescape(m[2]); err == nil {
+					a.fs.helpers.drop(r.Context(), name)
+				}
+			}
+		}
 		rp.ServeHTTP(w, r)
 	})
+}
+
+var (
+	containerList = regexp.MustCompile(`^(/v[\d.]+)?/containers/json$`)
+	volumeItem    = regexp.MustCompile(`^(/v[\d.]+)?/volumes/([^/]+)$`)
+)
+
+// listContainers answers /containers/json without Docklet's helper containers, so
+// no page lists them or counts their mounts and networks.
+func (a *Agent) listContainers(w http.ResponseWriter, r *http.Request) {
+	var list []json.RawMessage
+	if err := a.dc.JSON(r.Context(), http.MethodGet, "/containers/json", r.URL.Query(), nil, &list); err != nil {
+		httpx.Fail(w, dockerError(err))
+		return
+	}
+	out := make([]json.RawMessage, 0, len(list))
+	for _, raw := range list {
+		var c struct{ Labels map[string]string }
+		if json.Unmarshal(raw, &c) == nil && c.Labels[HelperLabel] == "true" {
+			continue
+		}
+		out = append(out, raw)
+	}
+	httpx.JSON(w, http.StatusOK, out)
 }
 
 // ---- status ----

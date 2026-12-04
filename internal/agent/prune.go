@@ -144,6 +144,7 @@ func (a *Agent) pruneSteps(req PruneRequest) []pruneStep {
 			var n int
 			var failed []PruneFailure
 			for _, name := range req.Volumes {
+				a.fs.helpers.drop(ctx, name)
 				err := a.dc.JSON(ctx, http.MethodDelete, "/volumes/"+url.PathEscape(name), nil, nil, nil)
 				if err != nil {
 					failed = append(failed, fail(name, err)) // Docker refuses volumes in use

@@ -162,6 +162,44 @@ func (p *helpers) remove(ctx context.Context, ref string) {
 	}
 }
 
+// drop removes the helper holding vol, if any, so Docker can remove the volume:
+// a helper's mount would make it refuse ("volume is in use"). A browse in progress
+// in that volume fails, as it would once the volume is gone anyway.
+func (p *helpers) drop(ctx context.Context, vol string) {
+	p.mu.Lock()
+	h := p.byVol[vol]
+	delete(p.byVol, vol)
+	p.mu.Unlock()
+	if h != nil {
+		<-h.ready
+		if h.id != "" {
+			p.remove(ctx, h.id)
+		}
+	}
+	// And any left by an earlier run.
+	list, err := p.dc.Containers(ctx, true)
+	if err != nil {
+		return
+	}
+	for _, c := range list {
+		if c.Labels[HelperLabel] == "true" && c.Labels[helperVolumeLabel] == vol {
+			p.remove(ctx, c.ID)
+		}
+	}
+}
+
+// helperRefs counts the helpers mounting each volume, so disk usage can tell
+// volumes only a helper holds from ones containers use.
+func helperRefs(list []docker.ContainerSummary) map[string]int64 {
+	refs := map[string]int64{}
+	for _, c := range list {
+		if c.Labels[HelperLabel] == "true" {
+			refs[c.Labels[helperVolumeLabel]]++
+		}
+	}
+	return refs
+}
+
 // reap removes helpers unused for the idle time (all of them when all is set), and
 // any helper container this process doesn't know about, left by an earlier run.
 func (p *helpers) reap(ctx context.Context, all bool) {

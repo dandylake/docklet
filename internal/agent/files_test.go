@@ -302,3 +302,47 @@ func TestVolumesReachedDirectly(t *testing.T) {
 		}
 	}
 }
+
+// A helper doesn't make a volume look used, and doesn't stop it being removed.
+func TestHelpersStayOutOfTheWay(t *testing.T) {
+	a, _ := filesAgent(t)
+	ctx := context.Background()
+	if w, _ := req(t, a, "GET", "/fs/list?t=vol:old_cache&path=/", ""); w.Code != 200 {
+		t.Fatalf("browse: %d", w.Code)
+	}
+	all, _ := a.dc.Containers(ctx, true)
+	if len(helperRefs(all)) != 1 {
+		t.Fatal("no helper started")
+	}
+	// The Volumes and Networks pages read the passthrough's list.
+	w := call(t, a, "GET", "/docker/containers/json?all=1", "")
+	var list []struct{ Names []string }
+	if err := json.Unmarshal(w.Body.Bytes(), &list); err != nil || len(list) == 0 {
+		t.Fatalf("list: %v %s", err, w.Body)
+	}
+	for _, c := range list {
+		if strings.HasPrefix(c.Names[0], "/docklet-helper") {
+			t.Fatalf("helper in the containers list: %v", c.Names)
+		}
+	}
+	// Disk usage still offers it as unused.
+	u, err := a.calcDiskUsage(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, it := range u.Volumes.Items {
+		found = found || it.Name == "old_cache"
+	}
+	if !found {
+		t.Fatalf("old_cache not offered as unused: %+v", u.Volumes.Items)
+	}
+	// Removing it takes the helper away first.
+	if w, m := req(t, a, "DELETE", "/docker/volumes/old_cache", ""); w.Code != http.StatusNoContent {
+		t.Fatalf("remove: %d %v", w.Code, m)
+	}
+	all, _ = a.dc.Containers(ctx, true)
+	if len(helperRefs(all)) != 0 {
+		t.Fatal("helper left behind")
+	}
+}

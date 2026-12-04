@@ -186,8 +186,14 @@ func (a *Agent) calcDiskUsage(ctx context.Context) (*DiskUsage, error) {
 		group(&u.Stopped, it)
 	}
 
+	// Docklet's helpers don't count as using a volume.
+	all, err := a.dc.Containers(ctx, true)
+	if err != nil {
+		return nil, err
+	}
+	helping := helperRefs(all)
 	for _, v := range df.Volumes {
-		if v.UsageData == nil || v.UsageData.RefCount > 0 {
+		if v.UsageData == nil || v.UsageData.RefCount-helping[v.Name] > 0 {
 			continue
 		}
 		_, anonLabel := v.Labels["com.docker.volume.anonymous"]

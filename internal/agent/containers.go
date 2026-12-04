@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -80,6 +81,8 @@ func (a *Agent) Containers(ctx context.Context) ([]Container, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Helper containers (see helpers.go) are Docklet's own plumbing: never listed.
+	list = slices.DeleteFunc(list, func(s docker.ContainerSummary) bool { return s.Labels[HelperLabel] == "true" })
 	out := make([]Container, len(list))
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, 8)

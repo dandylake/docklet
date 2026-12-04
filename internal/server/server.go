@@ -2,6 +2,7 @@
 package server
 
 import (
+	"docklet/internal/activity"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -28,6 +29,7 @@ type Server struct {
 	hub       *stream.Hub
 	hosts     *hosts.Registry
 	jobs      *jobs.Manager
+	act       *activity.Log
 	hostLabel func() string
 }
 
@@ -40,6 +42,8 @@ type Options struct {
 	Hub    *stream.Hub
 	Hosts  *hosts.Registry
 	Jobs   *jobs.Manager
+	// Activity records changes made through the panel (file changes; auth has its own).
+	Activity *activity.Log
 	// HostLabel names the local machine on the sign-in screen (Docker's host name).
 	HostLabel func() string
 }
@@ -57,6 +61,7 @@ func New(o Options) *Server {
 		hub:       o.Hub,
 		hosts:     o.Hosts,
 		jobs:      o.Jobs,
+		act:       o.Activity,
 		hostLabel: o.HostLabel,
 	}
 	s.routes()

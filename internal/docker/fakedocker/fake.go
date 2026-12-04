@@ -7,11 +7,13 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"math/rand"
 	"net"
 	"net/http"
 	"os"
+	"path"
 	"regexp"
 	"slices"
 	"strconv"
@@ -33,6 +35,7 @@ type Engine struct {
 	events     []chan map[string]any
 	history    []map[string]any // recent events, replayed for ?since=
 	buildMB    int64            // build cache size
+	volFS      map[string]*node // volume contents, shared by the containers mounting them
 	// Unreachable makes every request fail, to show the "Docker unreachable" state.
 	Unreachable bool
 }
@@ -111,6 +114,8 @@ func (e *Engine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"CachesDeleted": []string{"bc1"}, "SpaceReclaimed": freed})
 	case p == "/containers/json":
 		e.listContainers(w, r)
+	case p == "/containers/create" && m == "POST":
+		e.createContainer(w, r)
 	case len(seg) >= 2 && seg[0] == "containers":
 		e.container(w, r, seg[1], strings.Join(seg[2:], "/"))
 	case len(seg) == 3 && seg[0] == "exec" && seg[2] == "start" && m == "POST":
@@ -212,6 +217,7 @@ func (c *ctr) labels() map[string]string {
 		l["com.docker.compose.project.config_files"] = "/srv/stacks/" + c.Project + "/compose.yaml"
 		l["com.docker.compose.project.working_dir"] = "/srv/stacks/" + c.Project
 	}
+	maps.Copy(l, c.Labels)
 	return l
 }
 
@@ -629,8 +635,65 @@ func (e *Engine) fs(c *ctr) *memFS {
 	defer e.mu.Unlock()
 	if c.files == nil {
 		c.files = newMemFS(c.Name, e.now())
+		// A volume is one tree, seen by every container that mounts it.
+		for _, m := range c.Mounts {
+			if m.Type != "volume" {
+				continue
+			}
+			c.files.mkdirs(path.Dir(m.Dest), e.now())
+			parent, base, err := c.files.parent(m.Dest)
+			if err != nil {
+				continue
+			}
+			if e.volFS == nil {
+				e.volFS = map[string]*node{}
+			}
+			if e.volFS[m.Name] == nil {
+				e.volFS[m.Name] = parent.kids[base] // the first container's folder seeds it
+				if e.volFS[m.Name] == nil || !e.volFS[m.Name].isDir() {
+					e.volFS[m.Name] = &node{mode: sIFDIR | 0o755, mtime: e.now(), kids: map[string]*node{}}
+				}
+			}
+			parent.kids[base] = e.volFS[m.Name]
+		}
 	}
 	return c.files
+}
+
+// createContainer makes a stopped container: enough for Docklet's helper containers.
+func (e *Engine) createContainer(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Image      string
+		Cmd        []string
+		Entrypoint []string
+		Labels     map[string]string
+		HostConfig struct {
+			Mounts []struct{ Type, Source, Target string }
+		}
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		fail(w, 400, err.Error())
+		return
+	}
+	name := r.URL.Query().Get("name")
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.findImage(body.Image) == nil {
+		fail(w, 404, "No such image: "+body.Image)
+		return
+	}
+	if name != "" && e.find(name) != nil {
+		fail(w, 409, "Conflict. The container name \"/"+name+"\" is already in use")
+		return
+	}
+	c := &ctr{ID: fakeID("ctr:" + name + e.now().String()), Name: name, Image: body.Image, Kind: "created",
+		Cmd: body.Cmd, Entrypoint: body.Entrypoint, Labels: body.Labels, Nets: map[string]string{}, Policy: "no"}
+	for _, m := range body.HostConfig.Mounts {
+		c.Mounts = append(c.Mounts, mnt{Type: m.Type, Name: m.Source, Source: m.Source, Dest: m.Target})
+	}
+	e.containers = append(e.containers, c)
+	go e.emit("container", "create", c.ID, map[string]string{"name": c.Name, "image": c.Image})
+	writeJSON(w, 201, map[string]any{"Id": c.ID, "Warnings": []string{}})
 }
 
 func (e *Engine) execCreate(w http.ResponseWriter, r *http.Request, c *ctr) {

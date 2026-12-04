@@ -2,6 +2,8 @@ package server
 
 import (
 	"context"
+	"docklet/internal/activity"
+	"docklet/internal/clientip"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -75,5 +77,70 @@ func (s *Server) handleHostProxy(w http.ResponseWriter, r *http.Request) {
 			httpx.Fail(w, &httpx.Error{Status: http.StatusBadGateway, Code: "agent_unreachable", Message: "Can't reach this host's agent: " + err.Error()})
 		},
 	}
-	rp.ServeHTTP(w, r)
+	action, logged := fileChanges[r.Method+" "+r.PathValue("rest")]
+	if !logged || s.act == nil {
+		rp.ServeHTTP(w, r)
+		return
+	}
+	sw := &statusWriter{ResponseWriter: w}
+	rp.ServeHTTP(sw, r)
+	if sw.status >= 200 && sw.status < 300 {
+		q := r.URL.Query()
+		s.act.Add(activity.Entry{Who: "admin", Type: "files", Host: h.ID, Action: action, Result: "ok",
+			Target: FileTarget(q.Get("t"), q.Get("path")), IP: clientip.String(clientip.From(r.Context()).IP), Detail: fileDetail(r)})
+	}
+}
+
+// fileChanges are the single Files operations the agent serves directly, and what
+// the activity log calls them. Longer ones run as jobs (file_jobs.go).
+var fileChanges = map[string]string{
+	"PUT fs/write":    "Saved file",
+	"POST fs/mkdir":   "Created folder",
+	"POST fs/newfile": "Created file",
+	"POST fs/rename":  "Renamed",
+	"POST fs/chmod":   "Changed permissions",
+}
+
+// FileTarget names a path for the activity log: "files:/www/index.html",
+// "volume pg_data:/conf", "container 4f2a1c9e0b3d:/etc/nginx".
+func FileTarget(t, p string) string {
+	kind, name, _ := strings.Cut(t, ":")
+	switch kind {
+	case "vol":
+		return "volume " + name + ":" + p
+	case "ctr":
+		if len(name) > 12 {
+			name = name[:12]
+		}
+		return "container " + name + ":" + p
+	}
+	return name + ":" + p
+}
+
+func fileDetail(r *http.Request) string {
+	q := r.URL.Query()
+	switch r.PathValue("rest") {
+	case "fs/rename":
+		return "To " + q.Get("name") + "."
+	case "fs/chmod":
+		var parts []string
+		if m := q.Get("mode"); m != "" {
+			parts = append(parts, "mode "+m)
+		}
+		if u := q.Get("uid"); u != "" {
+			parts = append(parts, "owner "+u)
+		}
+		if g := q.Get("gid"); g != "" {
+			parts = append(parts, "group "+g)
+		}
+		d := strings.Join(parts, ", ")
+		if q.Get("recursive") == "1" {
+			d += ", including everything inside"
+		}
+		if d != "" {
+			d = strings.ToUpper(d[:1]) + d[1:] + "."
+		}
+		return d
+	}
+	return ""
 }

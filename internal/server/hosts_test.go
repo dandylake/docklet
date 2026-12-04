@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -50,7 +51,11 @@ func fullHarness(t *testing.T) (*harness, *fakedocker.Engine) {
 		t.Fatal(err)
 	}
 	reg := hosts.NewRegistry()
-	reg.Add(&hosts.Host{ID: "local", Name: "local", Local: true, Transport: hosts.InProcess(agent.New(dc, log))})
+	local := agent.New(dc, log)
+	os.MkdirAll(filepath.Join(dir, "files", "www"), 0o755)
+	os.WriteFile(filepath.Join(dir, "files", "www", "index.html"), []byte("<h1>hi</h1>\n"), 0o644)
+	local.EnableFiles(agent.FilesConfig{Roots: []agent.NamedDir{{Name: "files", Path: filepath.Join(dir, "files")}}})
+	reg.Add(&hosts.Host{ID: "local", Name: "local", Local: true, Transport: hosts.InProcess(local)})
 	prod := &live.Producers{Hosts: reg, Log: log, StatsEvery: 200 * time.Millisecond}
 	hub := stream.New(stream.Options{Router: func(topic string) (stream.RunFunc, error) {
 		if topic == JobsTopic {
@@ -62,7 +67,7 @@ func fullHarness(t *testing.T) (*harness, *fakedocker.Engine) {
 	ctx, cancel := context.WithCancel(context.Background())
 	mgr := jobs.New(ctx, jobs.Options{Publish: func(j jobs.Job) { hub.Publish(JobsTopic, "job", j) }, Finished: JobFinished(activity.Open(dir))})
 	t.Cleanup(func() { cancel(); mgr.Wait() })
-	srv := New(Options{Config: cfg, Log: log, UI: fstest.MapFS{"index.html": {Data: []byte("x")}}, Auth: svc, Hub: hub, Hosts: reg, Jobs: mgr})
+	srv := New(Options{Config: cfg, Log: log, UI: fstest.MapFS{"index.html": {Data: []byte("x")}}, Auth: svc, Hub: hub, Hosts: reg, Jobs: mgr, Activity: activity.Open(dir)})
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
 	return &harness{t: t, ts: ts, svc: svc, store: store, clock: clk, dir: dir}, eng

@@ -41,6 +41,8 @@ type Agent struct {
 	infoAt  time.Time
 	dockerV string
 	infoErr error
+
+	fs *fileState // see files.go
 }
 
 // New returns an agent for the given Docker client.
@@ -59,6 +61,7 @@ func New(dc *docker.Client, log *slog.Logger) *Agent {
 	a.mux.HandleFunc("GET /diskusage", a.handleDiskUsage)
 	a.mux.HandleFunc("POST /diskusage", a.handleDiskUsageRefresh)
 	a.mux.HandleFunc("POST /prune", a.handlePrune)
+	a.fileRoutes()
 	a.mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, httpx.Errorf(http.StatusNotFound, "not_found", "No such agent endpoint."))
 	})
@@ -71,6 +74,7 @@ func (a *Agent) Start(ctx context.Context, src hostmetrics.Sources) {
 	a.metrics = hostmetrics.New(src)
 	go a.metrics.Run(ctx)
 	go a.runEvents(ctx)
+	go a.fs.helpers.run(ctx)
 }
 
 // DockerRootDir is where Docker keeps its data, from the engine info.

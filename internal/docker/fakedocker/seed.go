@@ -30,6 +30,7 @@ type ctr struct {
 	Policy                            string
 	Health                            *healthSpec
 	NoShell                           bool
+	Labels                            map[string]string // given at create
 	files                             *memFS
 }
 

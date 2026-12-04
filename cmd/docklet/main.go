@@ -100,6 +100,7 @@ func runPanel() error {
 		return err
 	}
 	local := agent.New(dc, log)
+	local.EnableFiles(filesConfig(cfg))
 	registry := hosts.NewRegistry()
 	registry.Add(&hosts.Host{ID: hosts.LocalID, Name: "local", Local: true, Transport: hosts.InProcess(local)})
 	if st := local.Status(ctx); st.Reachable {
@@ -121,7 +122,7 @@ func runPanel() error {
 		Finished: server.JobFinished(act),
 	})
 
-	srv := server.New(server.Options{Config: cfg, Log: log, UI: web.Dist(), Auth: authSvc, Hub: hub, Hosts: registry, Jobs: jobMgr,
+	srv := server.New(server.Options{Config: cfg, Log: log, UI: web.Dist(), Auth: authSvc, Hub: hub, Hosts: registry, Jobs: jobMgr, Activity: act,
 		HostLabel: hostLabel(local)})
 	hs := &http.Server{
 		Addr:              cfg.Addr,
@@ -267,4 +268,15 @@ func hostLabel(a *agent.Agent) func() string {
 		h, _ := os.Hostname()
 		return h
 	}
+}
+
+// filesConfig is the local agent's Files setup from the panel's settings.
+func filesConfig(cfg *config.Config) agent.FilesConfig {
+	fc := agent.FilesConfig{Stacks: cfg.Stacks, MaxEdit: int64(cfg.MaxEditMB) << 20,
+		// Outside a container (development), helpers use the base of Docklet's image.
+		HelperImage: "alpine:3.22"}
+	for _, r := range cfg.Roots {
+		fc.Roots = append(fc.Roots, agent.NamedDir{Name: r.Name, Path: r.Path})
+	}
+	return fc
 }

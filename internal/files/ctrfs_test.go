@@ -1,6 +1,7 @@
 package files
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -243,9 +244,12 @@ func TestHelperLocationStaysInItsFolder(t *testing.T) {
 		}
 	}
 	for name, err := range map[string]error{
-		"list":  func() error { _, err := c.List(ctx, "/escape"); return err }(),
-		"open":  func() error { _, _, err := c.Open(ctx, "/escape/nginx.conf"); return err }(),
-		"write": func() error { _, err := c.Write(ctx, "/escape/x.conf", strings.NewReader("x"), WriteOptions{}); return err }(),
+		"list": func() error { _, err := c.List(ctx, "/escape"); return err }(),
+		"open": func() error { _, _, err := c.Open(ctx, "/escape/nginx.conf"); return err }(),
+		"write": func() error {
+			_, err := c.Write(ctx, "/escape/x.conf", strings.NewReader("x"), WriteOptions{})
+			return err
+		}(),
 		"mkdir": c.Mkdir(ctx, "/escape/new"),
 		"rm":    c.Remove(ctx, "/escape/nginx.conf"),
 		"chmod": c.Chmod(ctx, "/escape/nginx.conf", 0o777, false),
@@ -339,5 +343,43 @@ func TestContainerFilesOnRealDocker(t *testing.T) {
 	}
 	if _, err := h.List(ctx, "/escape"); !errors.Is(err, ErrOutside) {
 		t.Fatalf("based location through a link out: %v", err)
+	}
+	tarSuite(t, c, false)
+	ctrOwnerSuite(t, c)
+	tarSuite(t, h, true)
+}
+
+func TestTarStreamsInContainers(t *testing.T) {
+	dc := fakeDocker(t)
+	c, err := OpenContainer(ctx, dc, "nginx-proxy")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tarSuite(t, c, false)
+	ctrOwnerSuite(t, c)
+	b, err := OpenContainerDir(ctx, dc, "nginx-proxy", "vol", "/usr/share/nginx/html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tarSuite(t, b, true)
+}
+
+// ctrOwnerSuite: new items in containers are root's; copies keep their owner.
+func ctrOwnerSuite(t *testing.T, c *Ctr) {
+	t.Helper()
+	c.Mkdir(ctx, "/owners")
+	t.Cleanup(func() { c.Remove(ctx, "/owners") })
+	in := func(name string, keep bool) Entry {
+		t.Helper()
+		if _, err := c.TarIn(ctx, "/owners", bytes.NewReader(mkTar(t, entry{name: name, body: "x", uid: 33})), TarInOptions{KeepOwner: keep}); err != nil {
+			t.Fatal(err)
+		}
+		return stat(t, c, "/owners/"+name)
+	}
+	if e := in("upload.txt", false); e.UID != 0 || e.GID != 0 {
+		t.Fatalf("upload owner: %d:%d", e.UID, e.GID)
+	}
+	if e := in("copy.txt", true); e.UID != 33 || e.GID != 33 {
+		t.Fatalf("copy owner: %d:%d", e.UID, e.GID)
 	}
 }

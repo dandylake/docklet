@@ -124,7 +124,7 @@ func ctrErr(op, p, stderr string) error {
 		kind = ErrPermission
 	case strings.Contains(msg, "not a directory"):
 		kind = ErrNotDir
-	case strings.Contains(msg, "is a directory"):
+	case strings.Contains(msg, "is a directory"), strings.Contains(msg, "overwrite directory"):
 		kind = ErrIsDir
 	case strings.Contains(msg, "resource busy"):
 		kind = ErrMounted

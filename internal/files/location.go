@@ -67,6 +67,12 @@ type Location interface {
 	Chown(ctx context.Context, p string, uid, gid int, recursive bool) error
 	// Free is the free and total space where the location lives, when known.
 	Free(ctx context.Context) (free, total uint64, ok bool)
+	// TarOut streams names (in dir) and everything in them as a tar archive.
+	TarOut(ctx context.Context, dir string, names []string) (io.ReadCloser, error)
+	// TarIn writes a tar stream into the folder dir.
+	TarIn(ctx context.Context, dir string, r io.Reader, o TarInOptions) (TarInResult, error)
+	// Existing returns which of the paths (relative to dir) are already there.
+	Existing(ctx context.Context, dir string, rels []string) ([]string, error)
 	// Path is the location's real path, for display ("/data"); "" for containers.
 	Path() string
 	Close() error

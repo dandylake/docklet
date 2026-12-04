@@ -480,6 +480,24 @@ func (m *memFS) archive(w http.ResponseWriter, r *http.Request, ctrName string, 
 	tw.Close()
 }
 
+// mkdirs creates the missing folders of p (as root, 0755), like MkdirAll.
+func (m *memFS) mkdirs(p string, now time.Time) {
+	cur := "/"
+	for _, part := range strings.Split(strings.Trim(p, "/"), "/") {
+		if part == "" {
+			continue
+		}
+		d, _, err := m.walk(cur, true)
+		if err != nil || !d.isDir() {
+			return
+		}
+		if d.kids[part] == nil {
+			d.kids[part] = &node{mode: sIFDIR | 0o755, kids: map[string]*node{}, mtime: now}
+		}
+		cur = path.Join(cur, part)
+	}
+}
+
 func (m *memFS) put(w http.ResponseWriter, r *http.Request, dir string, now time.Time) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -499,6 +517,7 @@ func (m *memFS) put(w http.ResponseWriter, r *http.Request, dir string, now time
 			return
 		}
 		name := path.Clean("/" + h.Name)
+		m.mkdirs(path.Dir(path.Join(dir, name)), now) // Docker makes missing parents
 		parent, base, err := m.parent(path.Join(dir, name))
 		if err != nil {
 			fail(w, 400, err.Error())
@@ -513,7 +532,19 @@ func (m *memFS) put(w http.ResponseWriter, r *http.Request, dir string, now time
 			}
 			n.mode |= sIFDIR
 			n.kids = map[string]*node{}
+		case tar.TypeLink:
+			t, _, err := m.walk(path.Join(dir, path.Clean("/"+h.Linkname)), false)
+			if err != nil {
+				fail(w, 400, err.Error())
+				return
+			}
+			n = t // the same node: a hard link
 		case tar.TypeSymlink:
+			// Like Docker: a relative link may not climb above the folder unpacked into.
+			if t := path.Join(path.Dir(path.Join(dir, name)), h.Linkname); !path.IsAbs(h.Linkname) && dir != "/" && t != dir && !strings.HasPrefix(t, strings.TrimSuffix(dir, "/")+"/") {
+				fail(w, 400, fmt.Sprintf("invalid symlink %q -> %q", path.Join(dir, name), h.Linkname))
+				return
+			}
 			n.mode, n.link = sIFLNK|0o777, h.Linkname
 		default:
 			if old != nil && old.isDir() {

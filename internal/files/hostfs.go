@@ -190,9 +190,13 @@ func (h *Host) Write(ctx context.Context, p string, r io.Reader, o WriteOptions)
 	if mode == 0 {
 		mode = 0o644
 	}
+	_, statErr := h.root.Lstat(rel(p))
 	f, err := h.root.OpenFile(rel(p), flag, mode)
 	if err != nil {
 		return Entry{}, hostErr("write", p, err)
+	}
+	if errors.Is(statErr, fs.ErrNotExist) {
+		h.inherit(rel(p))
 	}
 	_, err = io.Copy(f, ctxReader{ctx, r})
 	if cerr := f.Close(); err == nil {
@@ -212,7 +216,25 @@ func (h *Host) Mkdir(ctx context.Context, p string) error {
 	if p == "/" {
 		return ErrRoot
 	}
-	return hostErr("mkdir", p, h.root.Mkdir(rel(p), 0o755))
+	if err := h.root.Mkdir(rel(p), 0o755); err != nil {
+		return hostErr("mkdir", p, err)
+	}
+	h.inherit(rel(p))
+	return nil
+}
+
+// inherit gives a newly created item the owner and group of the folder it's in, so
+// files Docklet (running as root) creates stay usable by whoever owns the folder.
+// It's best effort: without the right to chown, the item keeps Docklet's owner.
+func (h *Host) inherit(rp string) {
+	dir := path.Dir(rp)
+	fi, err := h.root.Stat(dir)
+	if err != nil {
+		return
+	}
+	if uid, gid := ownerOf(fi); uid >= 0 {
+		_ = h.root.Lchown(rp, uid, gid)
+	}
 }
 
 func (h *Host) Rename(ctx context.Context, from, to string) error {

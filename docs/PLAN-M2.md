@@ -199,7 +199,7 @@ On your Docker, with the `docklet:m2` image and throwaway `docklet-test-*` conta
 
 ## 7. Decisions on open questions
 
-Answered 4 Dec 2026: all four use the defaults.
+Answered 4 Dec 2026: the first four use the defaults.
 
 1. **Monaco: CDN or bundled?**
    - The spec says to load Monaco from a CDN on first use, with a plain textarea when offline.
@@ -215,6 +215,11 @@ Answered 4 Dec 2026: all four use the defaults.
    - **Decided:** search stays disabled in M2 and gets its own step after M2, building `/fs/search` with the header box.
 4. **Previews.** "Preview images, video, audio and PDF inline" has no board.
    - **Decided:** Open on those files shows them in a new browser tab, served inline with the sandboxing headers.
+
+5. **Who owns new files.** The spec only says new files in containers belong to root.
+   - **Decided (4 Dec 2026):** new files and folders in host folders and volumes (New file, New folder, uploads, extracted archives) take the owner and group of the folder they're created in, so an app running as that user can still change them. In containers they stay root's.
+   - Copy and move keep each item's own owner, in both.
+   - Archive extraction and copying also skip entries that could land outside the target: absolute names, `..` anywhere, drive letters, and links that lead out of the location. They're listed in the job's result, not silently dropped. Docker refuses a whole archive when a relative link climbs above the folder it unpacks into, so for containers those links are skipped too.
 
 ## 8. Assumptions
 

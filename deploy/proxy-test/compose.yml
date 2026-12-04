@@ -1,0 +1,48 @@
+# A throwaway Docklet behind Caddy with a 100 MB request cap, for checking that big
+# uploads get through in chunks and resume after the proxy drops (M2's done
+# criterion 2). Everything is named docklet-test-*; nothing else on the host is used.
+#
+#   make image IMAGE=docklet:m2
+#   make proxy-test-up      # https://localhost:9443, admin@example.com / correct-horse-battery
+#   make proxy-test-down    # removes the containers and their volumes
+name: docklet-test
+
+services:
+  panel:
+    image: ${DOCKLET_IMAGE:-docklet:m2}
+    container_name: docklet-test-panel
+    environment:
+      DOCKLET_ROOTS: files=/data
+      DOCKLET_EMAIL: admin@example.com
+      DOCKLET_PASSWORD: correct-horse-battery
+      DOCKLET_TRUSTED_PROXIES: 172.31.251.0/24
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - files:/data
+      - state:/state
+    networks: [proxy]
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: docklet-test-caddy
+    ports: ["127.0.0.1:9443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    networks: [proxy]
+    depends_on: [panel]
+
+networks:
+  proxy:
+    name: docklet-test-proxy
+    ipam:
+      config:
+        - subnet: 172.31.251.0/24
+
+volumes:
+  files:
+    name: docklet-test-files
+  state:
+    name: docklet-test-state
+  caddy:
+    name: docklet-test-caddy

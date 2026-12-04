@@ -5,7 +5,7 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 IMAGE ?= docklet
 LDFLAGS := -s -w -X docklet/internal/version.Version=$(VERSION)
 
-.PHONY: dev dev-fake build web test test-go test-web test-docker image clean
+.PHONY: dev dev-fake build web test test-go test-web test-docker image clean proxy-test-up proxy-test-down
 
 web/node_modules: web/package.json
 	cd web && npm install
@@ -54,6 +54,13 @@ test-web: web/node_modules
 
 image:
 	docker build -t $(IMAGE) .
+
+# Docklet behind Caddy with a 100 MB request cap, at https://localhost:9443 (see deploy/proxy-test).
+proxy-test-up:
+	docker compose -f deploy/proxy-test/compose.yml up -d
+
+proxy-test-down:
+	docker compose -f deploy/proxy-test/compose.yml down -v
 
 # Removes the built binary only; `make web` rebuilds web/dist in place.
 clean:

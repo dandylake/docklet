@@ -84,7 +84,7 @@ type Location interface {
 - A single file streams with `Range`, `ETag` and `Content-Disposition`, so browsers can resume. A file from a container streams through the archive API and can't resume.
 - Several items or a folder stream as zip (the default), tar.gz or tar, starting immediately so a proxy never sees a silent response.
 - Previews (`inline=1`) carry `Content-Security-Policy: sandbox`, `X-Content-Type-Options: nosniff` and a fixed content type for images, video, audio and PDF. Anything else is sent as a download, also sandboxed.
-- **Changed while building:** PDFs can't be sandboxed. Browsers' PDF viewers refuse sandboxed documents, and the panel's own policy (`object-src 'none'`) blocks them too. PDF previews get `default-src 'none'; object-src 'self'` instead, which allows nothing but the viewer. The browser's PDF viewer runs the file's own scripts in its own sandbox, away from the panel. To check in a real browser with step 12.
+- **Changed while building:** PDFs can't be sandboxed. Browsers' PDF viewers refuse sandboxed documents, and the panel's own policy (`object-src 'none'`) blocks them too. PDF previews get `default-src 'none'; object-src 'self'` instead, which allows nothing but the viewer. The browser's PDF viewer runs the file's own scripts in its own sandbox, away from the panel. Checked in Chromium in step 12: the PDF opens in its viewer in a new tab, with no policy errors.
 - The agent's policy replaces the panel's on these responses, so the browser doesn't enforce both.
 
 **Editor saves and conflicts.**
@@ -200,6 +200,14 @@ On your Docker, with the `docklet:m2` image and throwaway `docklet-test-*` conta
    - The HTTPS override in `deploy/` gets a test variant that refuses request bodies over 100 MB in Caddy.
    - Upload a 500 MB file through it, then compare its SHA-256 on both sides.
    - Cut the connection mid-upload (stop Caddy for a few seconds), then check it resumes from the last chunk.
+
+**Run on 4 Dec 2026** (step 12, Docker Desktop, `docklet:m2`):
+
+- The test variant is `deploy/proxy-test`, started with `make proxy-test-up` and removed with `make proxy-test-down`. **Changed while building:** it's a standalone stack, not an override of `docker-compose.yml`. An override would reuse that file's `docklet-data` volume and image, and the test must leave the real install alone.
+- Caddy answers 413 to a single 150 MB request and passes a 50 MB one.
+- Criterion 1 passes. After the save, `stat` gives `1000:1000 640` with the new content. In the read-only container (`--read-only`), saving `/etc/motd` shows the read-only banner, not the permission-denied one ("Couldn't save: read-only motd is on a read-only filesystem…"), and the file is unchanged. That's the right state for that cause.
+- Criterion 2 passes. A 500 MB upload sent 10 chunks of 50 MB. Caddy was stopped at 30%, so the fifth chunk (at 200 MB) failed all four tries and the upload paused at "Connection lost at chunk 5 of 10". Resume continued from 200 MB, not from the start. The SHA-256 inside the volume matched the original, and no partial file was left behind.
+- Through the proxy the panel sent `X-Content-Type-Options` twice on agent responses: the reverse proxy adds the agent's security headers to the panel's own. Fixed so that the agent's value replaces the panel's for every security header, as it already did for the CSP.
 
 ## 7. Decisions on open questions
 

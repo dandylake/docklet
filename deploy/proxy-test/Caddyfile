@@ -1,0 +1,11 @@
+# The HTTPS setup from deploy/Caddyfile, plus a 100 MB cap on request bodies, as many
+# hosted proxies and tunnels have. Uploads must get through it in chunks.
+localhost {
+	tls internal
+	request_body {
+		max_size 100MB
+	}
+	reverse_proxy docklet-test-panel:9000 {
+		flush_interval -1
+	}
+}

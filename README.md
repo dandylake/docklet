@@ -69,4 +69,6 @@ make build      # bin/docklet with the UI embedded
 make image      # docker build -t docklet .
 ```
 
+`make proxy-test-up` starts a throwaway Docklet behind Caddy with a 100 MB cap on request bodies, at https://localhost:9443, from the `docklet:m2` image (`make image IMAGE=docklet:m2`; set `DOCKLET_IMAGE` for another). It's for checking that big uploads get through such proxies. `make proxy-test-down` removes it and its volumes.
+
 `docs/design-diff.md` lists where the screens knowingly differ from the design boards, and why.

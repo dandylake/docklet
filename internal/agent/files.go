@@ -267,7 +267,9 @@ type VolumeLocation struct {
 	T      string `json:"t"`
 	Name   string `json:"name"`
 	Driver string `json:"driver"`
-	Size   int64  `json:"size"` // -1 until disk usage has been calculated
+	Size   int64  `json:"size"` // -1 while unknown: only unused volumes' sizes are kept
+	// InUse says whether any container, running or not, mounts it.
+	InUse bool `json:"inUse"`
 	// Project is the compose project that made it, if any.
 	Project string `json:"project,omitempty"`
 }
@@ -300,6 +302,24 @@ func (a *Agent) handleLocations(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, dockerError(err))
 		return
 	}
+	all, err := a.dc.Containers(ctx, true)
+	if err != nil {
+		httpx.Fail(w, dockerError(err))
+		return
+	}
+	used := map[string]bool{}
+	for _, c := range all {
+		if c.Labels[HelperLabel] == "true" {
+			continue
+		}
+		for _, m := range c.Mounts {
+			if m.Type == "volume" {
+				used[m.Name] = true
+			}
+		}
+	}
+	// Calculated disk usage keeps the sizes of unused volumes, the ones it offers to
+	// prune; the others stay unknown here.
 	sizes := map[string]int64{}
 	a.usageMu.Lock()
 	if a.usage != nil {
@@ -307,27 +327,18 @@ func (a *Agent) handleLocations(w http.ResponseWriter, r *http.Request) {
 			sizes[it.Name] = it.Size
 		}
 	}
-	known := a.usage != nil && a.usage.At > 0
 	a.usageMu.Unlock()
 	for _, v := range vols.Volumes {
 		size, ok := sizes[v.Name]
-		if !ok && !known {
+		if !ok || used[v.Name] {
 			size = -1
 		}
-		out.Volumes = append(out.Volumes, VolumeLocation{T: "vol:" + v.Name, Name: v.Name, Driver: v.Driver, Size: size,
+		out.Volumes = append(out.Volumes, VolumeLocation{T: "vol:" + v.Name, Name: v.Name, Driver: v.Driver, Size: size, InUse: used[v.Name],
 			Project: v.Labels["com.docker.compose.project"]})
 	}
 	sort.Slice(out.Volumes, func(i, j int) bool { return out.Volumes[i].Name < out.Volumes[j].Name })
-	list, err := a.dc.Containers(ctx, false)
-	if err != nil {
-		httpx.Fail(w, dockerError(err))
-		return
-	}
-	var wg sync.WaitGroup
-	pctx, cancel := context.WithTimeout(ctx, 3*time.Second)
-	defer cancel()
-	for _, s := range list {
-		if s.Labels[HelperLabel] == "true" {
+	for _, s := range all {
+		if s.Labels[HelperLabel] == "true" || s.State != "running" {
 			continue
 		}
 		name := ""
@@ -337,6 +348,9 @@ func (a *Agent) handleLocations(w http.ResponseWriter, r *http.Request) {
 		out.Containers = append(out.Containers, ContainerLocation{T: "ctr:" + s.ID, ID: s.ID, Name: name, Image: s.Image,
 			Project: s.Labels["com.docker.compose.project"]})
 	}
+	var wg sync.WaitGroup
+	pctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
 	sem := make(chan struct{}, 8)
 	for i := range out.Containers {
 		wg.Add(1)

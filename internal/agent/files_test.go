@@ -61,6 +61,27 @@ func TestLocations(t *testing.T) {
 	if !strings.Contains(strings.Join(vols, ","), "pg_data") {
 		t.Fatalf("volumes: %v", vols)
 	}
+	inUse := map[string]bool{}
+	for _, v := range l.Volumes {
+		inUse[v.Name] = v.InUse
+	}
+	if !inUse["pg_data"] || inUse["old_cache"] {
+		t.Fatalf("in use: %v", inUse)
+	}
+
+	// Calculated disk usage gives unused volumes their size; the others stay
+	// unknown rather than showing 0.
+	a.usageMu.Lock()
+	a.usage = &DiskUsage{At: 1, Volumes: DUGroup{Items: []DUItem{{ID: "old_cache", Name: "old_cache", Size: 4096}}}}
+	a.usageMu.Unlock()
+	w = call(t, a, "GET", "/fs/locations", "")
+	l = Locations{}
+	json.Unmarshal(w.Body.Bytes(), &l)
+	for _, v := range l.Volumes {
+		if want := map[bool]int64{true: 4096, false: -1}[v.Name == "old_cache"]; v.Size != want {
+			t.Fatalf("%s: size %d, want %d", v.Name, v.Size, want)
+		}
+	}
 	byName := map[string]ContainerLocation{}
 	for _, c := range l.Containers {
 		byName[c.Name] = c

@@ -157,9 +157,10 @@ func fileDetail(r *http.Request) string {
 	return ""
 }
 
-// agentCSP lets a Content-Security-Policy from the agent replace the panel's own:
-// downloads and previews carry a stricter one (a sandbox), and PDFs one their viewer
-// accepts. Otherwise the browser would enforce both.
+// agentCSP lets the agent's security headers replace the panel's own (the proxy
+// adds them after securityHeaders set them): downloads and previews carry a
+// stricter Content-Security-Policy (a sandbox), and PDFs one their viewer accepts.
+// Otherwise the browser would enforce both, and the rest would be sent twice.
 type agentCSP struct {
 	http.ResponseWriter
 	wrote bool
@@ -168,8 +169,10 @@ type agentCSP struct {
 func (w *agentCSP) WriteHeader(code int) {
 	if !w.wrote {
 		w.wrote = true
-		if v := w.Header().Values("Content-Security-Policy"); len(v) > 1 {
-			w.Header().Set("Content-Security-Policy", v[len(v)-1])
+		for _, k := range []string{"Content-Security-Policy", "X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Cross-Origin-Opener-Policy"} {
+			if v := w.Header().Values(k); len(v) > 1 {
+				w.Header().Set(k, v[len(v)-1])
+			}
 		}
 	}
 	w.ResponseWriter.WriteHeader(code)

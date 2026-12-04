@@ -177,6 +177,9 @@ func TestDownloadsThroughThePanel(t *testing.T) {
 	if res.Header.Get("X-Frame-Options") != "DENY" {
 		t.Fatal("the panel's other headers stay")
 	}
+	if v := res.Header.Values("X-Content-Type-Options"); len(v) != 1 {
+		t.Fatalf("a header both set is sent once: %q", v)
+	}
 	b.headers = map[string]string{"Range": "bytes=0-3"}
 	res = b.raw("GET", "/api/hosts/local/fs/download?t=host:files&path=/cat.png", "")
 	b.headers = map[string]string{}

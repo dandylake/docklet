@@ -3,8 +3,10 @@ package docker
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/url"
+	"time"
 )
 
 // Event is a Docker engine event.
@@ -21,8 +23,17 @@ type Event struct {
 
 // Events streams engine events to fn until ctx ends or the connection drops.
 func (c *Client) Events(ctx context.Context, fn func(Event)) error {
+	return c.EventsSince(ctx, time.Time{}, fn)
+}
+
+// EventsSince is Events, first replaying what Docker still remembers since t (the
+// daemon keeps its recent events in memory).
+func (c *Client) EventsSince(ctx context.Context, t time.Time, fn func(Event)) error {
 	filters, _ := json.Marshal(map[string][]string{"type": {"container", "image", "volume", "network"}})
 	q := url.Values{"filters": {string(filters)}}
+	if !t.IsZero() {
+		q.Set("since", fmt.Sprintf("%d.%09d", t.Unix(), t.Nanosecond()))
+	}
 	res, err := c.Do(ctx, http.MethodGet, "/events", q, nil, "")
 	if err != nil {
 		return err

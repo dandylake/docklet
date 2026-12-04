@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"docklet/internal/docker"
+	"docklet/internal/hostmetrics"
 	"docklet/internal/httpx"
 	"docklet/internal/version"
 )
@@ -28,6 +29,13 @@ type Agent struct {
 	log *slog.Logger
 	mux *http.ServeMux
 
+	events  *EventLog
+	metrics *hostmetrics.Sampler // nil until Start
+
+	usageMu sync.Mutex // disk usage cache, see diskusage.go
+	usage   *DiskUsage
+	usageCh chan struct{} // closed when the calculation in progress ends
+
 	infoMu  sync.Mutex
 	info    docker.Info
 	infoAt  time.Time
@@ -37,7 +45,7 @@ type Agent struct {
 
 // New returns an agent for the given Docker client.
 func New(dc *docker.Client, log *slog.Logger) *Agent {
-	a := &Agent{dc: dc, log: log, mux: http.NewServeMux()}
+	a := &Agent{dc: dc, log: log, mux: http.NewServeMux(), events: NewEventLog()}
 	a.mux.Handle("/docker/", a.passthrough())
 	a.mux.HandleFunc("GET /status", a.handleStatus)
 	a.mux.HandleFunc("GET /containers", a.handleContainers)
@@ -45,10 +53,39 @@ func New(dc *docker.Client, log *slog.Logger) *Agent {
 	a.mux.HandleFunc("POST /containers/{id}/exec", a.handleExec)
 	a.mux.HandleFunc("GET /containers/{id}/stats", a.handleStats)
 	a.mux.HandleFunc("GET /events", a.handleEvents)
+	a.mux.HandleFunc("GET /events/recent", a.handleRecentEvents)
+	a.mux.HandleFunc("GET /metrics", a.handleMetrics)
+	a.mux.HandleFunc("GET /attention", a.handleAttention)
+	a.mux.HandleFunc("GET /diskusage", a.handleDiskUsage)
+	a.mux.HandleFunc("POST /diskusage", a.handleDiskUsageRefresh)
+	a.mux.HandleFunc("POST /prune", a.handlePrune)
 	a.mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, httpx.Errorf(http.StatusNotFound, "not_found", "No such agent endpoint."))
 	})
 	return a
+}
+
+// Start runs the agent's background work until ctx ends: sampling the machine's CPU,
+// memory, network and disk for the dashboard, and recording Docker events.
+func (a *Agent) Start(ctx context.Context, src hostmetrics.Sources) {
+	a.metrics = hostmetrics.New(src)
+	go a.metrics.Run(ctx)
+	go a.runEvents(ctx)
+}
+
+// DockerRootDir is where Docker keeps its data, from the engine info.
+func (a *Agent) DockerRootDir() string {
+	a.infoMu.Lock()
+	defer a.infoMu.Unlock()
+	return a.info.DockerRootDir
+}
+
+func (a *Agent) handleMetrics(w http.ResponseWriter, r *http.Request) {
+	if a.metrics == nil {
+		httpx.Fail(w, httpx.Errorf(http.StatusServiceUnavailable, "not_sampling", "This agent isn't sampling the machine."))
+		return
+	}
+	httpx.JSON(w, http.StatusOK, a.metrics.Series(r.URL.Query().Get("range")))
 }
 
 // ServeHTTP implements http.Handler.

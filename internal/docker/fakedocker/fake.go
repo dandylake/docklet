@@ -31,6 +31,8 @@ type Engine struct {
 	networks   []*netw
 	execs      map[string]*execRun
 	events     []chan map[string]any
+	history    []map[string]any // recent events, replayed for ?since=
+	buildMB    int64            // build cache size
 	// Unreachable makes every request fail, to show the "Docker unreachable" state.
 	Unreachable bool
 }
@@ -46,8 +48,9 @@ type execRun struct {
 
 // New returns an engine with the sample data.
 func New() *Engine {
-	e := &Engine{now: time.Now, start: time.Now(), execs: map[string]*execRun{}}
+	e := &Engine{now: time.Now, start: time.Now(), execs: map[string]*execRun{}, buildMB: 1946}
 	e.containers, e.images, e.volumes, e.networks = seed(e.now())
+	e.seedHistory()
 	return e
 }
 
@@ -98,6 +101,14 @@ func (e *Engine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		e.serveEvents(w, r)
 	case p == "/system/df":
 		e.systemDF(w)
+	case p == "/images/prune" && m == "POST":
+		e.pruneImages(w, r)
+	case p == "/build/prune" && m == "POST":
+		e.mu.Lock()
+		freed := e.buildMB * mb
+		e.buildMB = 0
+		e.mu.Unlock()
+		writeJSON(w, 200, map[string]any{"CachesDeleted": []string{"bc1"}, "SpaceReclaimed": freed})
 	case p == "/containers/json":
 		e.listContainers(w, r)
 	case len(seg) >= 2 && seg[0] == "containers":
@@ -705,10 +716,18 @@ func (e *Engine) execInspect(w http.ResponseWriter, id string) {
 // ---- events ----
 
 func (e *Engine) emit(typ, action, id string, attrs map[string]string) {
-	now := e.now()
+	e.record(e.now(), typ, action, id, attrs)
+}
+
+// record sends an event at t and keeps it for replays, like the daemon's buffer.
+func (e *Engine) record(t time.Time, typ, action, id string, attrs map[string]string) {
 	ev := map[string]any{"Type": typ, "Action": action, "Actor": map[string]any{"ID": id, "Attributes": attrs},
-		"scope": "local", "time": now.Unix(), "timeNano": now.UnixNano()}
+		"scope": "local", "time": t.Unix(), "timeNano": t.UnixNano()}
 	e.mu.Lock()
+	e.history = append(e.history, ev)
+	if len(e.history) > 256 {
+		e.history = e.history[len(e.history)-256:]
+	}
 	subs := slices.Clone(e.events)
 	e.mu.Unlock()
 	for _, ch := range subs {
@@ -717,6 +736,33 @@ func (e *Engine) emit(typ, action, id string, attrs map[string]string) {
 		default:
 		}
 	}
+}
+
+// seedHistory writes the past the Events board shows, ending a few minutes ago.
+func (e *Engine) seedHistory() {
+	now := e.now()
+	id := func(name string) string { return fakeID("ctr:" + name) }
+	c := func(ago time.Duration, action, name string, kv ...string) {
+		attrs := map[string]string{"name": name}
+		for i := 0; i+1 < len(kv); i += 2 {
+			attrs[kv[i]] = kv[i+1]
+		}
+		e.record(now.Add(-ago), "container", action, id(name), attrs)
+	}
+	c(7*time.Hour, "health_status: healthy", "grafana")
+	c(6*time.Hour, "destroy", "old-builder")
+	e.record(now.Add(-5*time.Hour), "volume", "create", "app_data", map[string]string{"driver": "local"})
+	c(4*time.Hour, "start", "backup-job")
+	c(4*time.Hour-5*time.Minute, "die", "backup-job", "exitCode", "0")
+	e.record(now.Add(-62*time.Minute), "image", "pull", "postgres:16", map[string]string{"name": "postgres"})
+	c(27*time.Minute+200*time.Millisecond, "oom", "imgproxy")
+	c(27*time.Minute, "die", "imgproxy", "exitCode", "137")
+	for i := 0; i < 4; i++ {
+		at := 10*time.Minute - time.Duration(i)*2*time.Minute
+		c(at, "die", "worker", "exitCode", "1")
+		c(at-3*time.Second, "start", "worker")
+	}
+	c(3*time.Minute, "health_status: unhealthy", "nextcloud")
 }
 
 func (e *Engine) serveEvents(w http.ResponseWriter, r *http.Request) {
@@ -731,8 +777,22 @@ func (e *Engine) serveEvents(w http.ResponseWriter, r *http.Request) {
 	}()
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
-	http.NewResponseController(w).Flush()
 	enc := json.NewEncoder(w)
+	if since := r.URL.Query().Get("since"); since != "" {
+		sec, frac, _ := strings.Cut(since, ".")
+		s, _ := strconv.ParseInt(sec, 10, 64)
+		n, _ := strconv.ParseInt((frac + "000000000")[:9], 10, 64)
+		from := s*int64(time.Second) + n
+		e.mu.Lock()
+		past := slices.Clone(e.history)
+		e.mu.Unlock()
+		for _, ev := range past {
+			if ev["timeNano"].(int64) >= from {
+				enc.Encode(ev)
+			}
+		}
+	}
+	http.NewResponseController(w).Flush()
 	for {
 		select {
 		case <-r.Context().Done():

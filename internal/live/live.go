@@ -4,6 +4,7 @@
 //
 //	host/{host}                         agent status every 5 s (emitted on change)
 //	events/{host}                       Docker events for containers, images, volumes, networks
+//	metrics/{host}                      the machine's CPU, memory, network and disk, every 5 s
 //	stats/{host}                        CPU and memory of every running container, every 2 s
 //	stats/{host}/{id}                   one container's full sample, every 2 s
 //	logs/{host}/{id}?tail=500&n=<nonce> log lines, followed across restarts
@@ -68,6 +69,8 @@ func (p *Producers) Route(topic string) (stream.RunFunc, error) {
 		return p.hostStatus(h), nil
 	case parts[0] == "events" && len(parts) == 2:
 		return p.events(h), nil
+	case parts[0] == "metrics" && len(parts) == 2:
+		return p.metrics(h), nil
 	case parts[0] == "stats" && len(parts) == 2:
 		return p.allStats(h), nil
 	case parts[0] == "stats" && len(parts) == 3 && idPattern(parts[2]):
@@ -132,6 +135,41 @@ func ndjsonOpen(ctx context.Context, h *hosts.Host, path string, open func(), fn
 }
 
 func isPing(raw json.RawMessage) bool { return strings.HasPrefix(string(raw), `{"t":"ping"`) }
+
+// ---- host metrics ----
+
+// MetricsEvery is how often the agent samples the machine.
+const MetricsEvery = 5 * time.Second
+
+// metrics relays each new machine reading as a "sample". Pages load the history with
+// GET /metrics?range= and append these.
+func (p *Producers) metrics(h *hosts.Host) stream.RunFunc {
+	return func(ctx context.Context, emit stream.Emit) {
+		var last int64
+		for {
+			var s struct {
+				Now json.RawMessage `json:"now"`
+			}
+			var t struct {
+				T int64 `json:"t"`
+			}
+			if h.GetJSON(ctx, "/metrics", &s) == nil && json.Unmarshal(s.Now, &t) == nil && t.T != 0 && t.T != last {
+				last = t.T
+				emit("sample", s.Now)
+			}
+			if !sleep(ctx, p.metricsEvery()) {
+				return
+			}
+		}
+	}
+}
+
+func (p *Producers) metricsEvery() time.Duration {
+	if p.StatsEvery > 0 {
+		return p.StatsEvery
+	}
+	return MetricsEvery
+}
 
 // ---- host status ----
 

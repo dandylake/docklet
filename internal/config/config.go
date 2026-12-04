@@ -33,6 +33,8 @@ type Config struct {
 	DockerHost     string
 	MaxEditMB      int
 	StateDir       string
+	HostProc       string // DOCKLET_HOST_PROC: the host's /proc, mounted read-only (network figures)
+	DockerRoot     string // DOCKLET_DOCKER_ROOT: Docker's data folder, mounted read-only (disk free)
 	Dev            bool
 }
 
@@ -55,6 +57,8 @@ func Load(getenv func(string) string) (*Config, error) {
 		Stacks:     get("DOCKLET_STACKS", "/srv/stacks"),
 		DockerHost: get("DOCKER_HOST", "unix:///var/run/docker.sock"),
 		StateDir:   get("DOCKLET_STATE", "/state"),
+		HostProc:   get("DOCKLET_HOST_PROC", "/host/proc"),
+		DockerRoot: get("DOCKLET_DOCKER_ROOT", "/host/docker-root"),
 		Dev:        get("DOCKLET_DEV", "") == "1",
 	}
 	var errs []error

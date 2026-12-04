@@ -413,9 +413,47 @@ func (e *Engine) systemDF(w http.ResponseWriter) {
 		vols = append(vols, j)
 	}
 	imgs := []map[string]any{}
+	var layers int64
 	for _, im := range e.images {
-		imgs = append(imgs, map[string]any{"Id": "sha256:" + im.ID, "RepoTags": im.tags(), "Size": im.SizeMB * mb, "Containers": len(e.usersOf(im))})
+		layers += im.SizeMB * mb
+		imgs = append(imgs, map[string]any{"Id": "sha256:" + im.ID, "RepoTags": im.tags(), "Size": im.SizeMB * mb, "SharedSize": 0, "Containers": len(e.usersOf(im))})
 	}
-	writeJSON(w, 200, map[string]any{"LayersSize": 8670 * mb, "Images": imgs, "Containers": []any{}, "Volumes": vols,
-		"BuildCache": []map[string]any{{"ID": "bc1", "Size": 1946 * mb, "InUse": false, "Shared": false}}})
+	ctrs := []map[string]any{}
+	for _, c := range e.containers {
+		size := int64(2 * mb)
+		if c.Name == "backup-job" {
+			size = 12 * mb
+		}
+		ctrs = append(ctrs, map[string]any{"Id": c.ID, "Names": []string{"/" + c.Name}, "State": c.state(), "SizeRw": size})
+	}
+	cache := []map[string]any{}
+	if e.buildMB > 0 {
+		cache = append(cache, map[string]any{"ID": "bc1", "Size": e.buildMB * mb, "InUse": false, "Shared": false})
+	}
+	writeJSON(w, 200, map[string]any{"LayersSize": layers, "Images": imgs, "Containers": ctrs, "Volumes": vols, "BuildCache": cache})
+}
+
+// pruneImages removes unused images; with dangling=true (the default) only untagged ones.
+func (e *Engine) pruneImages(w http.ResponseWriter, r *http.Request) {
+	var f map[string][]string
+	_ = json.Unmarshal([]byte(r.URL.Query().Get("filters")), &f)
+	onlyDangling := len(f["dangling"]) == 0 || f["dangling"][0] != "false"
+	e.mu.Lock()
+	var gone []*img
+	var freed int64
+	e.images = slices.DeleteFunc(e.images, func(im *img) bool {
+		if len(e.usersOf(im)) > 0 || onlyDangling && im.Repo != "" {
+			return false
+		}
+		gone = append(gone, im)
+		freed += im.SizeMB * mb
+		return true
+	})
+	e.mu.Unlock()
+	deleted := []map[string]string{}
+	for _, im := range gone {
+		deleted = append(deleted, map[string]string{"Deleted": "sha256:" + im.ID})
+		e.emit("image", "delete", "sha256:"+im.ID, nil)
+	}
+	writeJSON(w, 200, map[string]any{"ImagesDeleted": deleted, "SpaceReclaimed": freed})
 }

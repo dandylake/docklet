@@ -24,7 +24,9 @@ import (
 	"docklet/internal/auth"
 	"docklet/internal/config"
 	"docklet/internal/docker"
+	"docklet/internal/hostmetrics"
 	"docklet/internal/hosts"
+	"docklet/internal/jobs"
 	"docklet/internal/live"
 	"docklet/internal/server"
 	"docklet/internal/state"
@@ -105,11 +107,21 @@ func runPanel() error {
 	} else {
 		log.Warn("can't reach docker yet; pages will show the problem until it comes back", "host", cfg.DockerHost, "err", st.Error)
 	}
+	local.Start(ctx, metricSources(cfg, local))
 	producers := &live.Producers{Hosts: registry, Log: log}
-	hub := stream.New(stream.Options{Router: producers.Route, Log: log})
+	hub := stream.New(stream.Options{Router: func(topic string) (stream.RunFunc, error) {
+		if topic == server.JobsTopic { // published by the jobs manager; nothing to run
+			return func(ctx context.Context, _ stream.Emit) { <-ctx.Done() }, nil
+		}
+		return producers.Route(topic)
+	}, Log: log})
 	defer hub.Close()
+	jobMgr := jobs.New(ctx, jobs.Options{
+		Publish:  func(j jobs.Job) { hub.Publish(server.JobsTopic, "job", j) },
+		Finished: server.JobFinished(act),
+	})
 
-	srv := server.New(server.Options{Config: cfg, Log: log, UI: web.Dist(), Auth: authSvc, Hub: hub, Hosts: registry,
+	srv := server.New(server.Options{Config: cfg, Log: log, UI: web.Dist(), Auth: authSvc, Hub: hub, Hosts: registry, Jobs: jobMgr,
 		HostLabel: hostLabel(local)})
 	hs := &http.Server{
 		Addr:              cfg.Addr,
@@ -134,6 +146,40 @@ func runPanel() error {
 	}
 	return nil
 }
+
+// metricSources decides where the dashboard's machine figures come from. In a
+// container, the host's network counters need the host's /proc mounted (read-only) at
+// DOCKLET_HOST_PROC, and disk free needs Docker's data folder mounted at
+// DOCKLET_DOCKER_ROOT. Run straight on the host, Docklet reads them directly.
+func metricSources(cfg *config.Config, a *agent.Agent) hostmetrics.Sources {
+	_, err := os.Stat("/.dockerenv")
+	inContainer := err == nil
+	exists := func(p string) bool { _, err := os.Stat(p); return p != "" && err == nil }
+	src := hostmetrics.Sources{
+		Stat:     "/proc/stat",
+		Meminfo:  "/proc/meminfo",
+		NetHint:  "Docklet can't see the machine's network. Mount the host's /proc read-only: -v /proc:" + cfg.HostProc + ":ro",
+		DiskHint: "Docklet can't see the disk Docker keeps its data on. Mount it read-only: -v /var/lib/docker:" + cfg.DockerRoot + ":ro",
+	}
+	switch hostNet := filepathJoin(cfg.HostProc, "1/net/dev"); {
+	case exists(hostNet):
+		src.NetDev = hostNet
+	case !inContainer:
+		src.NetDev = "/proc/net/dev"
+	}
+	src.DiskPath = func() string {
+		if exists(cfg.DockerRoot) {
+			return cfg.DockerRoot
+		}
+		if root := a.DockerRootDir(); !inContainer && exists(root) {
+			return root
+		}
+		return ""
+	}
+	return src
+}
+
+func filepathJoin(dir, rel string) string { return strings.TrimSuffix(dir, "/") + "/" + rel }
 
 // printSetupCode writes the one-time setup code to the logs. The setup screen tells
 // people to find it with: docker logs docklet 2>&1 | grep "Setup code"

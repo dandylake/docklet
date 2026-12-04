@@ -30,9 +30,18 @@ func (h *Host) Client() *http.Client { return &http.Client{Transport: h.Transpor
 
 // Get sends a GET for an agent path and returns the response; status >= 400 is an error.
 func (h *Host) Get(ctx context.Context, path string) (*http.Response, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://agent"+path, nil)
+	return h.Do(ctx, http.MethodGet, path, nil)
+}
+
+// Do sends a request for an agent path (a JSON body if body isn't nil); status >= 400
+// is an error.
+func (h *Host) Do(ctx context.Context, method, path string, body io.Reader) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, method, "http://agent"+path, body)
 	if err != nil {
 		return nil, err
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
 	}
 	res, err := h.Transport.RoundTrip(req)
 	if err != nil {

@@ -21,6 +21,7 @@ import (
 	"docklet/internal/docker"
 	"docklet/internal/docker/fakedocker"
 	"docklet/internal/hosts"
+	"docklet/internal/jobs"
 	"docklet/internal/live"
 	"docklet/internal/state"
 	"docklet/internal/stream"
@@ -51,9 +52,17 @@ func fullHarness(t *testing.T) (*harness, *fakedocker.Engine) {
 	reg := hosts.NewRegistry()
 	reg.Add(&hosts.Host{ID: "local", Name: "local", Local: true, Transport: hosts.InProcess(agent.New(dc, log))})
 	prod := &live.Producers{Hosts: reg, Log: log, StatsEvery: 200 * time.Millisecond}
-	hub := stream.New(stream.Options{Router: prod.Route, Log: log})
+	hub := stream.New(stream.Options{Router: func(topic string) (stream.RunFunc, error) {
+		if topic == JobsTopic {
+			return func(ctx context.Context, _ stream.Emit) { <-ctx.Done() }, nil
+		}
+		return prod.Route(topic)
+	}, Log: log})
 	t.Cleanup(hub.Close)
-	srv := New(Options{Config: cfg, Log: log, UI: fstest.MapFS{"index.html": {Data: []byte("x")}}, Auth: svc, Hub: hub, Hosts: reg})
+	ctx, cancel := context.WithCancel(context.Background())
+	mgr := jobs.New(ctx, jobs.Options{Publish: func(j jobs.Job) { hub.Publish(JobsTopic, "job", j) }, Finished: JobFinished(activity.Open(dir))})
+	t.Cleanup(func() { cancel(); mgr.Wait() })
+	srv := New(Options{Config: cfg, Log: log, UI: fstest.MapFS{"index.html": {Data: []byte("x")}}, Auth: svc, Hub: hub, Hosts: reg, Jobs: mgr})
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
 	return &harness{t: t, ts: ts, svc: svc, store: store, clock: clk, dir: dir}, eng

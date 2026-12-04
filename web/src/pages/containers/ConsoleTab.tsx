@@ -1,7 +1,9 @@
 // One-shot commands in a running container (POST …/exec, NDJSON output).
 // Each run shows its prompt, output and exit code; ↑ and ↓ walk the history.
+// The output stays at the bottom unless scrolled up; "Jump to latest" goes back.
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { ApiError, hostPath, ndjson, request } from '../../lib/api';
+import { JumpToLatest } from '../../components/JumpToLatest';
 
 interface Run {
   n: number;
@@ -33,6 +35,9 @@ export function ConsoleTab(props: { host: string; id: string; name: string; runn
   const abort = useRef<AbortController | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const [pinned, setPinned] = useState(true);
+  const pinnedRef = useRef(true);
+  pinnedRef.current = pinned;
   const busy = runs.some((r) => r.running);
 
   useEffect(() => {
@@ -41,8 +46,20 @@ export function ConsoleTab(props: { host: string; id: string; name: string; runn
   }, [user, dir]);
   useEffect(() => () => abort.current?.abort(), []);
   useLayoutEffect(() => {
-    if (box.current) box.current.scrollTop = box.current.scrollHeight;
-  }, [runs]);
+    if (pinned && box.current) box.current.scrollTop = box.current.scrollHeight;
+  }, [runs, pinned]);
+
+  const unpin = () => {
+    pinnedRef.current = false;
+    setPinned(false);
+  };
+  const scrolls = () => box.current!.scrollHeight > box.current!.clientHeight;
+  const onScroll = () => {
+    const el = box.current!;
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+    if (atBottom && !pinnedRef.current) setPinned(true);
+    else if (!atBottom && pinnedRef.current) unpin();
+  };
 
   const update = (n: number, patch: (r: Run) => Partial<Run>) => {
     sess.runs = sess.runs.map((r) => (r.n === n ? { ...r, ...patch(r) } : r));
@@ -55,6 +72,7 @@ export function ConsoleTab(props: { host: string; id: string; name: string; runn
     sess.history = [c, ...sess.history.filter((h) => h !== c)].slice(0, 100);
     histPos.current = -1;
     setCmd('');
+    setPinned(true); // a new command shows its output
     const r: Run = { n: ++seq, cmd: c, user, dir, out: '', running: true };
     sess.runs = [...sess.runs, r].slice(-50);
     setRuns(sess.runs);
@@ -121,25 +139,45 @@ export function ConsoleTab(props: { host: string; id: string; name: string; runn
 
   return (
     <div class="console">
-      <div ref={box} class="runs" role="log" aria-label="Console output">
-        {!runs.length ? (
-          <span class="hint">{props.running ? `Commands run in ${props.name} with sh -c. Output appears here.` : `${props.name} isn't running. Start it to run commands.`}</span>
-        ) : null}
-        {runs.map((r) => (
-          <div class="run" key={r.n}>
-            <div class="cmdline">
-              <span class="p">
-                {r.user}@{props.name}:{r.dir} $
-              </span>
-              <span class="c">{r.cmd}</span>
-              <span class="e" style={`color: ${r.running ? 'var(--muted)' : r.exit === 0 ? 'var(--green)' : r.cancelled ? 'var(--muted)' : 'var(--red)'}`}>
-                {r.running ? 'running…' : r.cancelled ? 'cancelled' : r.exit !== undefined ? `exit ${r.exit}` : 'failed'}
-              </span>
+      <div class="scrollwrap">
+        <div
+          ref={box}
+          class="runs"
+          role="log"
+          aria-label="Console output"
+          tabIndex={0}
+          onScroll={onScroll}
+          onWheel={(e) => pinned && e.deltaY < 0 && scrolls() && unpin()}
+          onKeyDown={(e) => pinned && (e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'Home') && scrolls() && unpin()}
+        >
+          {!runs.length ? (
+            <span class="hint">{props.running ? `Commands run in ${props.name} with sh -c. Output appears here.` : `${props.name} isn't running. Start it to run commands.`}</span>
+          ) : null}
+          {runs.map((r) => (
+            <div class="run" key={r.n}>
+              <div class="cmdline">
+                <span class="p">
+                  {r.user}@{props.name}:{r.dir} $
+                </span>
+                <span class="c">{r.cmd}</span>
+                <span class="e" style={`color: ${r.running ? 'var(--muted)' : r.exit === 0 ? 'var(--green)' : r.cancelled ? 'var(--muted)' : 'var(--red)'}`}>
+                  {r.running ? 'running…' : r.cancelled ? 'cancelled' : r.exit !== undefined ? `exit ${r.exit}` : 'failed'}
+                </span>
+              </div>
+              {r.out ? <div class="out">{r.out.replace(/\n$/, '')}</div> : null}
+              {r.error ? <div class="msg">{r.error}</div> : null}
             </div>
-            {r.out ? <div class="out">{r.out.replace(/\n$/, '')}</div> : null}
-            {r.error ? <div class="msg">{r.error}</div> : null}
-          </div>
-        ))}
+          ))}
+        </div>
+        {pinned ? null : (
+          <JumpToLatest
+            box={box}
+            onClick={() => {
+              setPinned(true);
+              input.current?.focus();
+            }}
+          />
+        )}
       </div>
       <div class="bar">
         {opt('user', user, setUser, 'User')}

@@ -1,5 +1,6 @@
 // Live logs over the logs/{host}/{id} topic: filter, stdout/stderr, tail size,
-// timestamps, wrap, follow (scrolling up pauses it; new lines wait), download.
+// timestamps, wrap, follow (scrolling up pauses it; new lines wait until "Jump to
+// latest" or scrolling back to the bottom), download.
 import { Component } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { hostPath } from '../../lib/api';
@@ -8,6 +9,7 @@ import { int } from '../../lib/format';
 import { Segmented } from '../../components/Segmented';
 import { MenuButton } from '../../components/Menu';
 import { SearchIcon, CloseIcon } from '../../components/icons';
+import { JumpToLatest } from '../../components/JumpToLatest';
 
 interface Line {
   s: 'out' | 'err' | 'mark';
@@ -179,11 +181,26 @@ export function LogsTab(props: { host: string; id: string; name: string }) {
     setVersion((v) => v + 1);
   };
 
+  const pause = () => {
+    followRef.current = false; // before the next batch lands, not at the next render
+    setFollow(false);
+  };
+
   const onScroll = () => {
     const el = box.current!;
     const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
-    if (follow && !atBottom) setFollow(false);
+    if (follow && !atBottom) pause();
     else if (!follow && atBottom && el.scrollTop > 0) resume();
+  };
+  // Scrolling up pauses at once: on a busy stream the next batch would otherwise
+  // pull the view back down before the scroll event arrives.
+  const scrolls = () => box.current!.scrollHeight > box.current!.clientHeight;
+  const onWheel = (e: WheelEvent) => {
+    if (follow && e.deltaY < 0 && scrolls()) pause();
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (follow && (e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'Home') && scrolls()) pause();
+    else if (!follow && e.key === 'End') resume();
   };
 
   const q = text.trim().toLowerCase();
@@ -238,7 +255,7 @@ export function LogsTab(props: { host: string; id: string; name: string }) {
           Wrap
         </button>
         <div style="display: flex; gap: 6px; margin-left: auto">
-          <button type="button" class="follow" aria-pressed={follow} onClick={() => (follow ? setFollow(false) : resume())} title={follow ? 'Pause following' : 'Follow new lines'}>
+          <button type="button" class="follow" aria-pressed={follow} onClick={() => (follow ? pause() : resume())} title={follow ? 'Pause following' : 'Follow new lines'}>
             <span class="dot" />
             {follow ? 'Following' : pending ? `Paused · ${int(pending)} new` : 'Paused'}
           </button>
@@ -247,19 +264,32 @@ export function LogsTab(props: { host: string; id: string; name: string }) {
           </a>
         </div>
       </div>
-      <div ref={box} class={'logbox' + (wrap ? ' wrap' : '')} role="log" aria-label="Container logs" aria-live="off" tabIndex={0} onScroll={onScroll}>
-        {blocks.map((b, i) => (
-          <Block key={i} lines={b} ts={ts} q={q} />
-        ))}
-        {status.k === 'loading' ? <div class="note">Loading logs…</div> : null}
-        {status.k === 'open' && buf.current.count === 0 ? <div class="note">No log lines yet. New lines appear here as {props.name} writes them.</div> : null}
-        {status.k === 'open' && buf.current.count > 0 && shown === 0 ? <div class="note">No lines match.</div> : null}
-        {status.k === 'gone' ? <div class="note">{status.msg ?? 'The container was removed.'}</div> : null}
-        {status.k === 'error' ? (
-          <div class="note red" style="font-family: var(--mono)">
-            {status.msg}
-          </div>
-        ) : null}
+      <div class="scrollwrap">
+        <div ref={box} class={'logbox' + (wrap ? ' wrap' : '')} role="log" aria-label="Container logs" aria-live="off" tabIndex={0} onScroll={onScroll} onWheel={onWheel} onKeyDown={onKeyDown}>
+          {blocks.map((b, i) => (
+            <Block key={i} lines={b} ts={ts} q={q} />
+          ))}
+          {status.k === 'loading' ? <div class="note">Loading logs…</div> : null}
+          {status.k === 'open' && buf.current.count === 0 ? <div class="note">No log lines yet. New lines appear here as {props.name} writes them.</div> : null}
+          {status.k === 'open' && buf.current.count > 0 && shown === 0 ? <div class="note">No lines match.</div> : null}
+          {status.k === 'gone' ? <div class="note">{status.msg ?? 'The container was removed.'}</div> : null}
+          {status.k === 'error' ? (
+            <div class="note red" style="font-family: var(--mono)">
+              {status.msg}
+            </div>
+          ) : null}
+        </div>
+        {follow ? null : (
+          <JumpToLatest
+            box={box}
+            onClick={() => {
+              resume();
+              box.current?.focus(); // the button goes away; keep the keyboard in the log
+            }}
+          >
+            {pending ? `Jump to latest · ${int(pending)} new` : 'Jump to latest'}
+          </JumpToLatest>
+        )}
       </div>
     </>
   );

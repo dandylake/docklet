@@ -1,5 +1,5 @@
 // The ⋯ menu. Opens below its button (above when there's no room), closes on
-// Esc, outside click, scroll or choosing an item; arrow keys move between items.
+// Esc, outside click, scrolling the page under it or choosing an item; arrow keys move between items.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { DotsIcon } from './icons';
@@ -47,6 +47,8 @@ function Menu(props: { anchor: HTMLElement; items: MenuItem[]; onClose: () => vo
   useEffect(() => {
     const close = (e: Event) => {
       if (e.type === 'mousedown' && (ref.current!.contains(e.target as Node) || props.anchor.contains(e.target as Node))) return;
+      // Only scrolling that moves the button; a following log box scrolls all the time.
+      if (e.type === 'scroll' && !(e.target as Node).contains?.(props.anchor)) return;
       props.onClose();
     };
     const key = (e: KeyboardEvent) => {

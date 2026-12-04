@@ -135,3 +135,30 @@ func TestCancelAFileJob(t *testing.T) {
 		t.Fatalf("delete: %s", raw)
 	}
 }
+
+func TestUploadThroughThePanel(t *testing.T) {
+	h, _ := fullHarness(t)
+	b := h.claim()
+	r := b.do("POST", "/api/hosts/local/fs/upload", map[string]any{"t": "host:files", "dir": "/www", "name": "a.txt", "size": 5, "mtime": 1})
+	if r.status != 201 || r.body["chunkSize"] != float64(50<<20) {
+		t.Fatalf("create: %d %v", r.status, r.body)
+	}
+	id := r.body["id"].(string)
+	if len(fileEntries(h)) != 0 {
+		t.Fatal("logged before it finished")
+	}
+	b.headers = map[string]string{"Upload-Offset": "0"}
+	res := b.raw("PATCH", "/api/hosts/local/fs/upload/"+id, "hello")
+	res.Body.Close()
+	b.headers = map[string]string{}
+	if res.StatusCode != 201 {
+		t.Fatalf("chunk: %d", res.StatusCode)
+	}
+	if got, _ := os.ReadFile(filepath.Join(h.dir, "files", "www", "a.txt")); string(got) != "hello" {
+		t.Fatalf("content: %q", got)
+	}
+	es := fileEntries(h)
+	if len(es) != 1 || es[0].Action != "Uploaded file" || es[0].Target != "files:/www/a.txt" {
+		t.Fatalf("activity: %+v", es)
+	}
+}

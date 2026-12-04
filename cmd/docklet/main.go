@@ -272,7 +272,7 @@ func hostLabel(a *agent.Agent) func() string {
 
 // filesConfig is the local agent's Files setup from the panel's settings.
 func filesConfig(cfg *config.Config) agent.FilesConfig {
-	fc := agent.FilesConfig{Stacks: cfg.Stacks, MaxEdit: int64(cfg.MaxEditMB) << 20,
+	fc := agent.FilesConfig{Stacks: cfg.Stacks, MaxEdit: int64(cfg.MaxEditMB) << 20, StateDir: cfg.StateDir,
 		// Outside a container (development), helpers use the base of Docklet's image.
 		HelperImage: "alpine:3.22"}
 	for _, r := range cfg.Roots {

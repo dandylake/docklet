@@ -77,6 +77,9 @@ func (b *browser) raw(method, path, body string) *http.Response {
 	b.h.t.Helper()
 	req, _ := http.NewRequest(method, b.h.ts.URL+path, strings.NewReader(body))
 	req.Header.Set("X-Docklet", "1")
+	for k, v := range b.headers {
+		req.Header.Set(k, v)
+	}
 	for _, c := range b.cookies {
 		req.AddCookie(&http.Cookie{Name: c.Name, Value: c.Value})
 	}

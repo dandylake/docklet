@@ -107,8 +107,8 @@ All host-scoped, under `/api/hosts/{host}`, served by the agent like the M1 rout
 | `/fs/mkdir`, `/fs/newfile`, `/fs/rename`, `/fs/chmod` | POST | Single operations, parameters in the query. Rename takes `name` (same folder). Chmod takes octal `mode`, optional numeric `uid` and `gid`, and `recursive=1` |
 | `/fs/delete`, `/fs/copy`, `/fs/move` | POST | Start a job. The body names items in one folder: `{t, dir, names, to: {t, dir}, conflict}`. `conflict` is `fail` (default), `skip` or `overwrite` |
 | `/fs/extract`, `/fs/compress` | POST | Start a job. Extract: `{t, dir, names: [archive], name?, to?, conflict}`, where `name` is a new folder to extract into. Compress: `{t, dir, names, name, format}` |
-| `/fs/upload` | POST | Create an upload: `{t, path, name, size, mtime, overwrite}` → `{id, offset, chunkSize}`. Replaces the spec's one-request multipart upload, since chunks handle small files too |
-| `/fs/upload/{id}` | PATCH, HEAD, DELETE | Send a chunk at `Upload-Offset`; read the offset; cancel |
+| `/fs/upload` | POST | Create an upload: `{t, dir, name, size, mtime, overwrite}` → `{id, offset, chunkSize}`. `name` may include folders (a dropped folder), which are created. Re-picking the same file returns the same `id` and its offset. 409 `exists` when the name is taken and `overwrite` isn't set. Replaces the spec's one-request multipart upload, since chunks handle small files too |
+| `/fs/upload/{id}` | PATCH, HEAD, DELETE | Send a chunk at `Upload-Offset` (with Content-Length, at most `chunkSize`): 409 `offset` with the right offset when it doesn't match, 201 with the entry when it was the last. HEAD reads the offset. DELETE cancels and removes what arrived |
 | `/fs/download` | GET | One path (Range, `inline=1` for previews), or several paths with `format=zip\|tar.gz\|tar` |
 | `/volumes/{name}/backup` | GET | The volume as `.tar.gz`. Several names give one `.tar.gz` with a folder per volume |
 

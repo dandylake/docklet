@@ -25,7 +25,7 @@ func filesAgent(t *testing.T) (*Agent, string) {
 	os.WriteFile(filepath.Join(root, "www", "index.html"), []byte("<h1>hi</h1>\n"), 0o644)
 	os.WriteFile(filepath.Join(root, "big.log"), []byte(strings.Repeat("line\n", 400)), 0o644)
 	os.WriteFile(filepath.Join(root, "blob.bin"), []byte{1, 0, 2}, 0o644)
-	a.EnableFiles(FilesConfig{Roots: []NamedDir{{"files", root}}, MaxEdit: 1024, HelperImage: "postgres:16",
+	a.EnableFiles(FilesConfig{Roots: []NamedDir{{"files", root}}, MaxEdit: 1024, HelperImage: "postgres:16", StateDir: t.TempDir(), ChunkSize: 8,
 		VolumesDir: t.TempDir()}) // nothing there: volumes go through helpers
 	return a, root
 }

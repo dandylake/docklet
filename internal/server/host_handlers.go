@@ -78,16 +78,27 @@ func (s *Server) handleHostProxy(w http.ResponseWriter, r *http.Request) {
 		},
 	}
 	action, logged := fileChanges[r.Method+" "+r.PathValue("rest")]
+	upload := strings.HasPrefix(r.PathValue("rest"), "fs/upload") && (r.Method == http.MethodPost || r.Method == http.MethodPatch)
+	if upload {
+		action, logged = "Uploaded file", true
+	}
 	if !logged || s.act == nil {
 		rp.ServeHTTP(w, r)
 		return
 	}
 	sw := &statusWriter{ResponseWriter: w}
 	rp.ServeHTTP(sw, r)
+	q := r.URL.Query()
+	t, p := q.Get("t"), q.Get("path")
+	if upload { // only the request that finishes an upload names it
+		t, p = sw.Header().Get(agent.HeaderUploadedT), sw.Header().Get(agent.HeaderUploadedPath)
+		if p == "" {
+			return
+		}
+	}
 	if sw.status >= 200 && sw.status < 300 {
-		q := r.URL.Query()
 		s.act.Add(activity.Entry{Who: "admin", Type: "files", Host: h.ID, Action: action, Result: "ok",
-			Target: FileTarget(q.Get("t"), q.Get("path")), IP: clientip.String(clientip.From(r.Context()).IP), Detail: fileDetail(r)})
+			Target: FileTarget(t, p), IP: clientip.String(clientip.From(r.Context()).IP), Detail: fileDetail(r)})
 	}
 }
 

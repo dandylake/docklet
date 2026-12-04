@@ -42,6 +42,10 @@ type FilesConfig struct {
 	HelperImage string
 	// HelperIdle is how long an unused helper is kept; 0 means 10 minutes.
 	HelperIdle time.Duration
+	// StateDir keeps upload sessions, and the bytes of uploads into containers.
+	StateDir string
+	// ChunkSize is the largest upload chunk; 0 means DefaultChunk.
+	ChunkSize int64
 }
 
 // fileState is the agent's Files state.
@@ -50,6 +54,7 @@ type fileState struct {
 	mu      sync.Mutex
 	roots   map[string]*files.Host // opened on first use
 	helpers *helpers
+	uploads *files.Uploads
 	probeMu sync.Mutex
 	probed  map[string]bool // container id → can be browsed
 }
@@ -63,7 +68,13 @@ func (a *Agent) EnableFiles(cfg FilesConfig) {
 	if cfg.HelperIdle <= 0 {
 		cfg.HelperIdle = 10 * time.Minute
 	}
+	if cfg.ChunkSize <= 0 {
+		cfg.ChunkSize = DefaultChunk
+	}
 	a.fs.cfg = cfg
+	a.fs.mu.Lock()
+	a.fs.uploads = nil // opened in StateDir on first use
+	a.fs.mu.Unlock()
 	a.fs.helpers.idle = cfg.HelperIdle
 	a.fs.helpers.fallback = cfg.HelperImage
 }
@@ -71,7 +82,7 @@ func (a *Agent) EnableFiles(cfg FilesConfig) {
 func (a *Agent) fileRoutes() {
 	a.fs = &fileState{roots: map[string]*files.Host{}, probed: map[string]bool{},
 		helpers: newHelpers(a.dc, a.log)}
-	a.fs.cfg.MaxEdit = 5 << 20
+	a.fs.cfg.MaxEdit, a.fs.cfg.ChunkSize = 5<<20, DefaultChunk
 	a.mux.HandleFunc("GET /fs/locations", a.handleLocations)
 	a.mux.HandleFunc("GET /fs/list", a.fsHandler(a.handleList))
 	a.mux.HandleFunc("GET /fs/stat", a.fsHandler(a.handleFsStat))
@@ -82,6 +93,7 @@ func (a *Agent) fileRoutes() {
 	a.mux.HandleFunc("POST /fs/rename", a.fsHandler(a.handleRename))
 	a.mux.HandleFunc("POST /fs/chmod", a.fsHandler(a.handleChmod))
 	a.fileJobRoutes()
+	a.uploadRoutes()
 }
 
 // ---- locations ----

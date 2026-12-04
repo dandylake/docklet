@@ -75,6 +75,7 @@ func (a *Agent) Start(ctx context.Context, src hostmetrics.Sources) {
 	go a.metrics.Run(ctx)
 	go a.runEvents(ctx)
 	go a.fs.helpers.run(ctx)
+	go a.reapUploads(ctx)
 }
 
 // DockerRootDir is where Docker keeps its data, from the engine info.

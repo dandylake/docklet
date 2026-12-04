@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { DotsIcon } from './icons';
 
 export type MenuItem =
-  | { label: string; onSelect: () => void; danger?: boolean; disabled?: boolean; title?: string }
+  | { label: string; onSelect: () => void; danger?: boolean; disabled?: boolean; title?: string; key?: string }
   | 'sep';
 
 export function MenuButton(props: { label?: string; items: MenuItem[]; class?: string; children?: ComponentChildren }) {
@@ -97,7 +97,14 @@ function Menu(props: { anchor: HTMLElement; items: MenuItem[]; onClose: () => vo
               it.onSelect();
             }}
           >
-            {it.label}
+            {it.key ? (
+              <>
+                <span>{it.label}</span>
+                <span class="mkey">{it.key}</span>
+              </>
+            ) : (
+              it.label
+            )}
           </button>
         ),
       )}

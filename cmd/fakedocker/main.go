@@ -11,7 +11,13 @@ import (
 
 func main() {
 	socket := flag.String("socket", "./fake-docker.sock", "Unix socket to listen on")
+	files := flag.String("files", "", "seed this folder with the Files board's sample tree if it doesn't exist")
 	flag.Parse()
+	if *files != "" {
+		if err := seedFiles(*files); err != nil {
+			log.Fatal(err)
+		}
+	}
 	log.Printf("fake Docker engine on unix://%s", *socket)
 	log.Fatal(fakedocker.New().Serve(*socket))
 }

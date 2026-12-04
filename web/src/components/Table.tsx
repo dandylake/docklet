@@ -66,7 +66,7 @@ export function Table<T>(p: TableProps<T>) {
     const k = p.rowKey(r);
     const on = !!sel?.value.has(k);
     return (
-      <tr key={k} class={['row', on && 'selected', p.rowClass?.(r)].filter(Boolean).join(' ')}>
+      <tr key={k} data-key={k} class={['row', on && 'selected', p.rowClass?.(r)].filter(Boolean).join(' ')}>
         {sel ? (
           <td class="sel">
             <input type="checkbox" aria-label={p.selectLabel?.(r) ?? 'Select row'} checked={on} onChange={() => toggle(k)} />

@@ -162,3 +162,32 @@ export function lastActive(t: string | number | Date | undefined, now = new Date
   if (s >= 86400 && sameDay(d, y)) return 'Yesterday';
   return ago(d, now.getTime());
 }
+
+/** File times: "Today 05:22", "Yesterday 21:40", "3 days ago", else "12 Nov". */
+export function fileTime(t: string | number | Date | undefined, now = new Date()): string {
+  const d = validDate(t);
+  if (!d) return '—';
+  const day = dayOrDate(d, now);
+  if (day.startsWith('Today') || day.startsWith('Yesterday')) return day;
+  const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((start(now) - start(d)) / 86400000);
+  if (days >= 2 && days < 7) return `${days} days ago`;
+  return shortDate(d, now);
+}
+
+/** File sizes as board 08 writes them: one decimal under 100 ("1.2 KB", "14.2 MB"), whole above ("211 MB"). */
+export function fileSize(n: number | undefined | null): string {
+  if (n == null || !isFinite(n) || n < 0) return '—';
+  if (n < 1024) return `${Math.round(n)} B`;
+  let v = n;
+  let i = 0;
+  while (v >= 1024 && i < UNITS.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  if (Number(v.toFixed(1)) >= 1024 && i < UNITS.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  return `${v < 100 ? v.toFixed(1) : Math.round(v)} ${UNITS[i]}`;
+}

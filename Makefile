@@ -32,9 +32,9 @@ dev: web/node_modules
 dev-fake: web/node_modules
 	@mkdir -p .state web/dist && touch web/dist/.keep
 	@trap 'kill 0' EXIT; \
-	$(GO) run ./cmd/fakedocker -socket ./.state/fake-docker.sock & \
+	$(GO) run ./cmd/fakedocker -socket ./.state/fake-docker.sock -files ./.state/files & \
 	sleep 2; \
-	DOCKER_HOST=unix://$(CURDIR)/.state/fake-docker.sock DOCKLET_STATE=./.state DOCKLET_ADDR=127.0.0.1:9000 DOCKLET_DEV=1 \
+	DOCKER_HOST=unix://$(CURDIR)/.state/fake-docker.sock DOCKLET_STATE=./.state DOCKLET_ROOTS=files=$(CURDIR)/.state/files DOCKLET_ADDR=127.0.0.1:9000 DOCKLET_DEV=1 \
 	  $(GO) run ./cmd/docklet & \
 	(cd web && npm run dev) & \
 	wait

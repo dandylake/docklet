@@ -10,11 +10,11 @@ function sync() {
   location$.value = { path: window.location.pathname, search: window.location.search };
 }
 
-export function navigate(to: string, opts: { replace?: boolean } = {}) {
+export function navigate(to: string, opts: { replace?: boolean; state?: unknown } = {}) {
   const url = new URL(to, window.location.origin);
   if (url.pathname + url.search === window.location.pathname + window.location.search) return;
-  if (opts.replace) history.replaceState(null, '', url.pathname + url.search + url.hash);
-  else history.pushState(null, '', url.pathname + url.search + url.hash);
+  if (opts.replace) history.replaceState(opts.state ?? null, '', url.pathname + url.search + url.hash);
+  else history.pushState(opts.state ?? null, '', url.pathname + url.search + url.hash);
   sync();
 }
 

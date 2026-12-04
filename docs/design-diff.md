@@ -199,3 +199,44 @@ Compared with `png/12-settings-security.png`. M1 builds Password, Two-factor aut
   - The list refreshes after password and 2FA changes, which end other sessions.
   - Times: "Today 05:02" / "Yesterday 21:15" / "1 Dec"; "Now" / "2 hours ago" / "Yesterday"; "Until 2 Jan".
 - **Header:** the gear gets the board's blue ring on Settings pages.
+
+## 08 · Files
+
+Compared with `png/08-files.png`. Step 7 of M2 builds the explorer: locations, path bar, table, selection, keyboard, filter, hidden files and status bar. The board's other parts come in later steps.
+
+- **Coming in later M2 steps.** These show as on the board but are disabled, with the tooltip "Not available yet":
+  - New file, New folder, Upload and Paste.
+  - With a selection: Extract… or Compress…, Copy, Cut, Move to…, Rename, Permissions… and Delete….
+  - In the row menu: Edit, Rename, Copy, Cut, Move to…, Extract…, Compress…, Permissions… and Delete….
+  - The upload panel and the status bar's "Drop files anywhere to upload".
+  - The Files tab in the header stays dimmed until step 11. `/files` already works when typed in.
+  - Download and Open work now. Open goes into folders and previews images, PDFs, audio and video in a new tab.
+- **Locations panel:**
+  - Folders show their real path on the right, cut short with … when long. The board shows `/data`.
+  - Volumes:
+    - Volumes no container uses say "unused", as on the board.
+    - Volumes in use show a size only when it's known. Docklet keeps sizes for unused volumes only (from Calculate on the dashboard), so in-use volumes show none, where the board shows 2.4G and 1.9G. Working those out would mean a slow `system df` call on every visit.
+  - Containers lists running containers only. One without `find` or `stat` is dimmed, and its tooltip says why.
+  - The "nas-01 · Remote · 6 locations" row isn't shown: M2 has the local host only. The host line says Local or Remote from the host itself.
+- **Table:**
+  - Column headers sort the table: click again to reverse. Folders always come first, and names sort naturally (file2 before file10).
+  - The name links into folders. For files it opens a preview, where there is one.
+  - Symlinks show their target after the name ("→ /target").
+  - Hovering the time shows the full date. Hovering the owner shows the group when it differs.
+- **Selection and keyboard** (no design):
+  - Clicking a row selects it alone. ⌘ or Ctrl-click adds a row. Shift-click selects a range. Double-click opens. The checkboxes work as on every other table.
+  - Arrow keys move a cursor, shown as a blue bar on the row's left edge, and Shift+arrows extend the selection. Space selects, Enter opens, Backspace or Alt+↑ goes up a folder, ⌘/Ctrl+A selects everything shown, and Esc clears.
+  - The selection empties when you change folders, and drops rows the filter or Hidden files hides.
+- **Path bar:**
+  - Back and Forward follow the browser's history, and each folder has its own URL (`/files?t=…&path=…`). Back is disabled on the first folder you opened.
+  - Each part of the path is a link.
+- **Filter this folder** filters names as you type. With no match it shows the usual "Nothing matches" state. The status bar counts only the shown items.
+- **Hidden files:**
+  - The switch is remembered in this browser.
+  - Half-finished uploads (`.docklet-upload-*`) count as hidden.
+  - An empty folder says "This folder is empty". One with only hidden files says to turn on Hidden files.
+- **Status bar:**
+  - The left side gives the real path (from the agent), which for volumes and containers isn't the location name.
+  - Free space shows for host folders only.
+- **Missing folder:** a folder that's gone (deleted, or an old link) shows "This folder isn't there" with a link to the top of the location.
+- **Other screens:** the last location used is remembered, and `/files` with no location opens it, falling back to the first folder.

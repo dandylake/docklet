@@ -167,7 +167,7 @@ Each step ends with tests passing and a conventional commit.
 
 **Dashboard, 3 Dec 2026** (asked for after M1, ahead of M4): board 01 is built with host metrics, the event log, needs attention, disk usage and prune. Answers given: two read-only mounts for host figures; unused images split into dangling and tagged in the prune dialog; background jobs pulled forward from M3, with prune as the first job; Docker's events collapsed to one row per change. Known issue 1 (Top consumers columns) is fixed. Pulls (the Pull dialog and Pull newer) run as jobs too. Prune unused… on the Images and Volumes pages stays disabled.
 
-Milestone 2 (Files) has its own plan: [PLAN-M2.md](PLAN-M2.md).
+Milestone 2 (Files) has its own plan: [PLAN-M2.md](PLAN-M2.md). Milestone 3 (Run and jobs): [PLAN-M3.md](PLAN-M3.md).
 
 After each screen I record the differences I kept in `docs/design-diff.md`, compared against a screenshot taken with the fake engine serving the boards' sample data.
 

@@ -2,9 +2,9 @@
 // Jobs people started show as notifications with progress; closing one doesn't stop
 // the job, and it comes back when the job ends (States board rules).
 import { signal } from '@preact/signals';
-import { get } from './api';
+import { type ApiError, get, post } from './api';
 import { live } from './stream';
-import { toast, update, dismiss } from '../components/Toasts';
+import { toast, update, dismiss, notify as say } from '../components/Toasts';
 
 export interface PruneFailure {
   name: string;
@@ -17,7 +17,8 @@ export interface Job {
   kind: string;
   title: string;
   quiet: boolean;
-  state: 'running' | 'done' | 'failed';
+  cancellable?: boolean;
+  state: 'running' | 'done' | 'failed' | 'cancelled';
   progress: number;
   step?: string;
   message?: string;
@@ -54,7 +55,15 @@ function notify(j: Job) {
     const progress = Math.max(0, j.progress);
     if (s.toast) update(s.toast, { body, progress });
     else
-      s.toast = toast({ kind: 'info', title: j.title, body, progress, glyph: j.kind === 'pull' ? '↓' : '…', onDismiss: () => (s.closed = true, (s.toast = undefined)) }).id;
+      s.toast = toast({
+        kind: 'info',
+        title: j.title,
+        body,
+        progress,
+        glyph: j.kind === 'pull' ? '↓' : '…',
+        action: j.cancellable ? { label: 'Cancel', run: () => void cancelJob(j.id) } : undefined,
+        onDismiss: () => (s.closed = true, (s.toast = undefined)),
+      }).id;
     return;
   }
   // Finished: replace the progress toast, or bring one back if it was closed.
@@ -63,8 +72,32 @@ function notify(j: Job) {
   if (s.closed === false) return; // already announced
   s.closed = false;
   const failed = j.result?.failed ?? [];
-  if (j.state === 'failed') s.last = toast({ kind: 'err', title: j.kind === 'pull' ? j.title.replace(/^Pulling/, "Couldn't pull") : `${j.title} failed`, body: j.error }).id;
+  if (j.state === 'cancelled') s.last = toast({ kind: 'info', title: cancelledTitle(j), body: cancelledBody(j) }).id;
+  else if (j.state === 'failed') s.last = toast({ kind: 'err', title: j.kind === 'pull' ? j.title.replace(/^Pulling/, "Couldn't pull") : `${j.title} failed`, body: j.error }).id;
   else s.last = toast({ kind: failed.length ? 'warn' : 'ok', title: j.message || j.title, body: j.detail }).id;
+}
+
+/** "Cancelled pulling nginx:1.27". */
+export function cancelledTitle(j: Job) {
+  return j.title.replace(/^Pulling/, 'Cancelled pulling').replace(/^(?!Cancelled)/, 'Cancelled: ');
+}
+
+/** For a pull of several images, how many got done first. */
+export function cancelledBody(j: Job) {
+  const r = j.result as { refs?: string[]; updated?: string[] | null; current?: string[] | null } | undefined;
+  const n = r?.refs?.length ?? 0;
+  if (n < 2) return undefined;
+  const got = (r?.updated?.length ?? 0) + (r?.current?.length ?? 0);
+  return got ? `${got} of ${n} were pulled before it stopped.` : 'None were pulled.';
+}
+
+/** Asks a running job to stop. It ends as "cancelled" on the jobs topic. */
+export async function cancelJob(id: string) {
+  try {
+    await post(`/api/jobs/${encodeURIComponent(id)}/cancel`);
+  } catch (e) {
+    say.err("Couldn't cancel", (e as ApiError).message);
+  }
 }
 
 /**

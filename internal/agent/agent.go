@@ -130,6 +130,9 @@ func (a *Agent) passthrough() http.Handler {
 		},
 		Transport:     a.dc.Transport(),
 		FlushInterval: -1, // pull progress and other streams pass straight through
+		// Copy errors when a stream is cut off (a cancelled pull, a closed tab) are
+		// expected; keep them out of the normal log.
+		ErrorLog: slog.NewLogLogger(slog.Default().Handler(), slog.LevelDebug),
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
 			if r.Context().Err() != nil {
 				return

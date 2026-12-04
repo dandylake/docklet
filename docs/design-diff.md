@@ -114,6 +114,7 @@ Compared with `png/05-images.png` (list, inspect panel, Pull dialog).
   - Errors from the registry (not found, unauthorized) show inline and the dialog stays open.
   - The pull runs as a background job in Docklet, so it keeps going when the dialog or the tab closes, as the dialog's "Keeps going if you close this." promises. "Run in background" closes the dialog and its progress moves to a toast, which becomes a success or error toast when the pull ends. Another tab sees the same toast. While the dialog is open it shows the progress itself and no toast appears.
   - Pulling an image that's already current shows "nginx:1.27 is already up to date" in the progress box.
+  - **Cancel pull** (asked for after M1, not on the board). While a pull runs, the footer has Cancel pull next to Run in background, and the progress toast has a Cancel action. The States board's pull toast has no action. Docker stops downloading, and the image isn't added. The dialog then reads "Cancelled pulling nginx:1.27" and Pull tries again. A toast reads the same. For several images it says how many were pulled before it stopped. Cancelling isn't confirmed: nothing is removed, and the activity log records it as cancelled.
   - The "Private registry? Add credentials" link is omitted: registry credentials aren't in M1.
 - **"3 weeks ago".** Relative times now use weeks between 7 and 29 days, as the board does. This applies everywhere.
 

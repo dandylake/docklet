@@ -10,15 +10,24 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"sync"
 	"time"
 )
 
 // States of a job.
 const (
-	Running = "running"
-	Done    = "done"
-	Failed  = "failed"
+	Running   = "running"
+	Done      = "done"
+	Failed    = "failed"
+	Cancelled = "cancelled"
+)
+
+// Errors from Cancel.
+var (
+	ErrNotFound       = errors.New("there's no such job")
+	ErrNotCancellable = errors.New("this job can't be cancelled")
+	ErrFinished       = errors.New("the job has already finished")
 )
 
 // Job is one operation and its progress.
@@ -28,6 +37,8 @@ type Job struct {
 	Kind     string  `json:"kind"`  // prune, diskusage, pull
 	Title    string  `json:"title"` // "Pruning unused data"
 	Quiet    bool    `json:"quiet"` // no notification (the page that cares shows it)
+	// Cancellable jobs stop when Cancel is called: their context ends.
+	Cancellable bool `json:"cancellable,omitempty"`
 	State    string  `json:"state"`
 	Progress float64 `json:"progress"` // 0–1; negative while unknown
 	Step     string  `json:"step,omitempty"`
@@ -63,9 +74,16 @@ type Manager struct {
 	finished func(Job)
 	now      func() time.Time
 
-	mu   sync.Mutex
-	jobs []*Job
-	wg   sync.WaitGroup
+	mu    sync.Mutex
+	jobs  []*Job
+	stops map[string]*stop // running jobs
+	wg    sync.WaitGroup
+}
+
+// stop cancels a running job and remembers that someone asked.
+type stop struct {
+	cancel context.CancelFunc
+	asked  bool
 }
 
 // Options configures a Manager.
@@ -78,7 +96,7 @@ type Options struct {
 
 // New returns a manager whose jobs stop when ctx ends.
 func New(ctx context.Context, o Options) *Manager {
-	m := &Manager{ctx: ctx, publish: o.Publish, finished: o.Finished, now: time.Now}
+	m := &Manager{ctx: ctx, publish: o.Publish, finished: o.Finished, now: time.Now, stops: map[string]*stop{}}
 	if m.publish == nil {
 		m.publish = func(Job) {}
 	}
@@ -97,10 +115,13 @@ func newID() string {
 // Start runs a job in the background and returns it as it starts.
 func (m *Manager) Start(j Job, run RunFunc) Job {
 	j.ID, j.State, j.Started, j.Progress = newID(), Running, m.now().UnixMilli(), -1
+	ctx, cancel := context.WithCancel(m.ctx)
+	st := &stop{cancel: cancel}
 	m.mu.Lock()
 	m.trim()
 	job := &j
 	m.jobs = append(m.jobs, job)
+	m.stops[j.ID] = st
 	snap := *job
 	m.mu.Unlock()
 	m.publish(snap)
@@ -113,6 +134,9 @@ func (m *Manager) Start(j Job, run RunFunc) Job {
 		}
 		change(job)
 		job.State = Running
+		if st.asked {
+			job.Step = "Cancelling…"
+		}
 		snap := *job
 		m.mu.Unlock()
 		m.publish(snap)
@@ -120,12 +144,18 @@ func (m *Manager) Start(j Job, run RunFunc) Job {
 	m.wg.Add(1)
 	go func() {
 		defer m.wg.Done()
-		out, err := run(m.ctx, progress)
+		out, err := run(ctx, progress)
+		cancel()
 		m.mu.Lock()
+		delete(m.stops, job.ID)
 		job.Finished = m.now().UnixMilli()
-		if err != nil {
+		switch {
+		case err != nil && st.asked:
+			// Whatever the run says about it, it ended because it was cancelled.
+			job.State, job.Step = Cancelled, ""
+		case err != nil:
 			job.State, job.Error = Failed, err.Error()
-		} else {
+		default:
 			job.State, job.Progress, job.Message, job.Detail, job.Result = Done, 1, out.Message, out.Detail, out.Result
 		}
 		snap := *job
@@ -134,6 +164,42 @@ func (m *Manager) Start(j Job, run RunFunc) Job {
 		m.finished(snap)
 	}()
 	return snap
+}
+
+// Cancel asks a running cancellable job to stop. It ends soon after as Cancelled,
+// or as Done if it finished first.
+func (m *Manager) Cancel(id string) (Job, error) {
+	m.mu.Lock()
+	var job *Job
+	for _, j := range m.jobs {
+		if j.ID == id {
+			job = j
+		}
+	}
+	if job == nil {
+		m.mu.Unlock()
+		return Job{}, ErrNotFound
+	}
+	snap := *job
+	switch {
+	case !job.Cancellable:
+		m.mu.Unlock()
+		return snap, ErrNotCancellable
+	case job.State != Running:
+		m.mu.Unlock()
+		return snap, ErrFinished
+	}
+	st := m.stops[id]
+	first := !st.asked
+	st.asked = true
+	job.Step = "Cancelling…"
+	snap = *job
+	m.mu.Unlock()
+	if first {
+		m.publish(snap)
+		st.cancel()
+	}
+	return snap, nil
 }
 
 // Wait blocks until every started job has finished (for shutdown and tests).

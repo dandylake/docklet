@@ -25,7 +25,7 @@ type Entry struct {
 	Who    string    `json:"who"`    // "admin" or "system"
 	Type   string    `json:"type"`   // signin, containers, files, hosts, settings
 	Action string    `json:"action"` // e.g. "Signed in", "Failed sign-in", "Locked"
-	Result string    `json:"result"` // ok, failed, locked
+	Result string    `json:"result"` // ok, failed, locked, cancelled
 	Target string    `json:"target,omitempty"`
 	Host   string    `json:"host,omitempty"`
 	IP     string    `json:"ip,omitempty"`

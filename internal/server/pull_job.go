@@ -206,7 +206,7 @@ func (s *Server) handlePullJob(w http.ResponseWriter, r *http.Request) {
 	if len(refs) > 1 {
 		title = fmt.Sprintf("Pulling %d images", len(refs))
 	}
-	j := s.jobs.Start(jobs.Job{Host: h.ID, Kind: "pull", Title: title},
+	j := s.jobs.Start(jobs.Job{Host: h.ID, Kind: "pull", Title: title, Cancellable: true},
 		func(ctx context.Context, progress jobs.Progress) (jobs.Outcome, error) {
 			return runPull(ctx, h, refs, platform, progress)
 		})

@@ -2,8 +2,10 @@ package server
 
 import (
 	"encoding/json"
+	"io"
 	"strings"
 	"testing"
+	"time"
 
 	"docklet/internal/activity"
 	"docklet/internal/jobs"
@@ -115,4 +117,50 @@ func TestPullRunsAsAJob(t *testing.T) {
 		}
 		t.Fatal("activity log")
 	}
+}
+
+func TestCancelAPull(t *testing.T) {
+	h, _ := fullHarness(t)
+	b := h.claim()
+	res := b.raw("POST", "/api/hosts/local/pull", `{"refs":["linuxserver/sonarr:4"]}`)
+	var j jobs.Job
+	json.NewDecoder(res.Body).Decode(&j)
+	res.Body.Close()
+	if !j.Cancellable {
+		t.Fatalf("pulls can be cancelled: %+v", j)
+	}
+	time.Sleep(400 * time.Millisecond) // into the download
+	if r := b.do("POST", "/api/jobs/"+j.ID+"/cancel", nil); r.status != 202 {
+		t.Fatalf("cancel: %d", r.status)
+	}
+	done := waitJob(t, b, j.ID)
+	if done.State != jobs.Cancelled {
+		t.Fatalf("ended: %+v", done)
+	}
+	// Docker stopped too: the image never arrived.
+	res = b.raw("GET", "/api/hosts/local/docker/images/json", "")
+	raw, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if strings.Contains(string(raw), "sonarr") {
+		t.Fatal("the cancelled image was still pulled")
+	}
+	if r := b.do("POST", "/api/jobs/"+j.ID+"/cancel", nil); r.status != 409 {
+		t.Fatalf("cancelling it again: %d", r.status)
+	}
+	if r := b.do("POST", "/api/jobs/nope/cancel", nil); r.status != 404 {
+		t.Fatalf("unknown job: %d", r.status)
+	}
+	entries := activity.Open(h.dir).Recent(5, func(e activity.Entry) bool { return e.Action == "Pulled image" })
+	if len(entries) != 1 || entries[0].Result != "cancelled" || entries[0].Target != "linuxserver/sonarr:4" {
+		t.Fatalf("activity: %+v", entries)
+	}
+
+	// Prune can't be cancelled.
+	res = b.raw("POST", "/api/hosts/local/prune", `{"buildCache":true}`)
+	json.NewDecoder(res.Body).Decode(&j)
+	res.Body.Close()
+	if r := b.do("POST", "/api/jobs/"+j.ID+"/cancel", nil); r.status != 409 {
+		t.Fatalf("cancel a prune: %d", r.status)
+	}
+	waitJob(t, b, j.ID)
 }

@@ -6,7 +6,7 @@ import { type ApiError, dockerPath, get } from '../../lib/api';
 import { hostLabel } from '../../lib/hosts';
 import { bytes, duration } from '../../lib/format';
 import { type PullState, pullTotals, startPull } from '../../lib/images';
-import { holdNotice, type Job, jobs } from '../../lib/jobs';
+import { cancelJob, holdNotice, type Job, jobs } from '../../lib/jobs';
 import { Dialog } from '../../components/Dialog';
 import { Button } from '../../components/Button';
 import { ErrorAlert, Field, Select, TextInput } from '../../components/form';
@@ -35,6 +35,8 @@ export function PullDialog(props: { host: string; onClose: () => void; initial?:
   const running = starting || job?.state === 'running';
   const failed = job?.state === 'failed';
   const done = job?.state === 'done';
+  const cancelled = job?.state === 'cancelled';
+  const cancelling = running && job?.step === 'Cancelling…';
   const editable = !running && !done;
 
   const begin = async () => {
@@ -62,6 +64,10 @@ export function PullDialog(props: { host: string; onClose: () => void; initial?:
     if (done) {
       title = st?.upToDate ? `${name} is already up to date` : `Downloaded ${name}`;
       total = t.total ? `${bytes(t.total, 2)} · ${took}` : took;
+    } else if (cancelled) {
+      title = `Cancelled pulling ${name}`;
+    } else if (cancelling) {
+      title = `Cancelling the pull of ${name}…`;
     } else {
       title = `Pulling ${name}`;
       total = t.total ? `${bytes(t.have, 2)} of ${bytes(t.total, 2)}` : '';
@@ -84,6 +90,11 @@ export function PullDialog(props: { host: string; onClose: () => void; initial?:
       footer={
         <>
           <span class="note">{running ? 'Keeps going if you close this.' : done ? 'Ready to run.' : ''}</span>
+          {running && started ? (
+            <Button onClick={() => cancelJob(started.id)} disabled={cancelling}>
+              {cancelling ? 'Cancelling…' : 'Cancel pull'}
+            </Button>
+          ) : null}
           <Button variant="cancel" onClick={props.onClose}>
             {running ? 'Run in background' : 'Cancel'}
           </Button>
@@ -123,7 +134,7 @@ export function PullDialog(props: { host: string; onClose: () => void; initial?:
         Docker Hub by default. Use a full name like ghcr.io/owner/image:tag for other registries.
       </span>
       <ErrorAlert>{err || (failed ? job?.error : '')}</ErrorAlert>
-      {job && !failed && (layers.length || running || st?.upToDate) ? (
+      {job && !failed && (layers.length || running || st?.upToDate || cancelled) ? (
         <div class="pullbox">
           <span class="h">
             <b>{title}</b>
@@ -143,7 +154,7 @@ export function PullDialog(props: { host: string; onClose: () => void; initial?:
               </div>
             );
           })}
-          {!layers.length ? <span class="muted" style="font-size: 12px">{st?.status || 'Contacting the registry…'}</span> : null}
+          {!layers.length && !cancelled ? <span class="muted" style="font-size: 12px">{st?.status || 'Contacting the registry…'}</span> : null}
         </div>
       ) : null}
     </Dialog>

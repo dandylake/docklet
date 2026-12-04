@@ -91,3 +91,70 @@ func TestOldJobsAreDropped(t *testing.T) {
 		t.Fatalf("an hour later kept %d, want 0", n)
 	}
 }
+
+func TestCancelStopsACancellableJob(t *testing.T) {
+	r := &recorder{}
+	m := New(context.Background(), Options{Publish: r.publish, Finished: r.finish})
+	progressed := make(chan struct{})
+	var report Progress
+	j := m.Start(Job{Kind: "pull", Cancellable: true}, func(ctx context.Context, p Progress) (Outcome, error) {
+		report = p
+		close(progressed)
+		<-ctx.Done()
+		return Outcome{}, ctx.Err()
+	})
+	<-progressed
+	got, err := m.Cancel(j.ID)
+	if err != nil || got.Step != "Cancelling…" || got.State != Running {
+		t.Fatalf("cancel: %+v %v", got, err)
+	}
+	report(func(j *Job) { j.Step = "12 MB of 40 MB" }) // a late progress line doesn't hide it
+	m.Wait()
+	end := m.List()[0]
+	if end.State != Cancelled || end.Error != "" || end.Step != "" {
+		t.Fatalf("ended: %+v", end)
+	}
+	if len(r.done) != 1 || r.done[0].State != Cancelled {
+		t.Fatalf("finished: %+v", r.done)
+	}
+	for _, s := range r.seen {
+		if s.State == Running && s.Step == "12 MB of 40 MB" {
+			t.Fatal("progress after Cancel replaced Cancelling…")
+		}
+	}
+	if _, err := m.Cancel(j.ID); !errors.Is(err, ErrFinished) {
+		t.Fatalf("cancelling a finished job: %v", err)
+	}
+	if _, err := m.Cancel("nope"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("unknown job: %v", err)
+	}
+}
+
+func TestCancelRefusesOtherJobs(t *testing.T) {
+	m := New(context.Background(), Options{})
+	release := make(chan struct{})
+	j := m.Start(Job{Kind: "prune"}, func(ctx context.Context, p Progress) (Outcome, error) {
+		<-release
+		return Outcome{}, nil
+	})
+	if _, err := m.Cancel(j.ID); !errors.Is(err, ErrNotCancellable) {
+		t.Fatalf("got %v", err)
+	}
+	close(release)
+	m.Wait()
+}
+
+func TestJobThatFinishesAsItIsCancelledIsDone(t *testing.T) {
+	m := New(context.Background(), Options{})
+	asked := make(chan struct{})
+	j := m.Start(Job{Kind: "pull", Cancellable: true}, func(ctx context.Context, p Progress) (Outcome, error) {
+		<-asked
+		return Outcome{Message: "Pulled x"}, nil // it got there first
+	})
+	m.Cancel(j.ID)
+	close(asked)
+	m.Wait()
+	if end := m.List()[0]; end.State != Done || end.Message != "Pulled x" {
+		t.Fatalf("got %+v", end)
+	}
+}

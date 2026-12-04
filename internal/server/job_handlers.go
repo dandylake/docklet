@@ -22,6 +22,7 @@ const JobsTopic = "jobs"
 
 func (s *Server) jobRoutes() {
 	s.mux.Handle("GET /api/jobs", s.authed(s.handleJobs))
+	s.mux.Handle("POST /api/jobs/{id}/cancel", s.authed(s.handleCancelJob))
 	s.mux.Handle("POST /api/hosts/{host}/prune", s.authed(s.handlePruneJob))
 	s.mux.Handle("POST /api/hosts/{host}/diskusage", s.authed(s.handleDiskUsageJob))
 	s.mux.Handle("POST /api/hosts/{host}/pull", s.authed(s.handlePullJob))
@@ -29,6 +30,21 @@ func (s *Server) jobRoutes() {
 
 func (s *Server) handleJobs(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, s.jobs.List())
+}
+
+// handleCancelJob stops a running pull. The job's own change says when it has.
+func (s *Server) handleCancelJob(w http.ResponseWriter, r *http.Request) {
+	j, err := s.jobs.Cancel(r.PathValue("id"))
+	switch {
+	case errors.Is(err, jobs.ErrNotFound):
+		httpx.Fail(w, httpx.Errorf(http.StatusNotFound, "no_job", "That job isn't known. It may have finished more than an hour ago."))
+	case errors.Is(err, jobs.ErrNotCancellable):
+		httpx.Fail(w, httpx.Errorf(http.StatusConflict, "not_cancellable", "This job can't be cancelled."))
+	case errors.Is(err, jobs.ErrFinished):
+		httpx.Fail(w, httpx.Errorf(http.StatusConflict, "finished", "It has already finished."))
+	default:
+		httpx.JSON(w, http.StatusAccepted, j)
+	}
 }
 
 func (s *Server) hostFor(w http.ResponseWriter, r *http.Request) (*hosts.Host, bool) {
@@ -223,8 +239,11 @@ func JobFinished(act *activity.Log) func(jobs.Job) {
 				e.Target = strings.Join(st.Refs, ", ")
 			}
 		}
-		if j.State == jobs.Failed {
+		switch j.State {
+		case jobs.Failed:
 			e.Result, e.Detail = "failed", j.Error
+		case jobs.Cancelled:
+			e.Result, e.Detail = "cancelled", "Cancelled before it finished."
 		}
 		act.Add(e)
 	}

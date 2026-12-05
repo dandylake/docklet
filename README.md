@@ -1,12 +1,18 @@
 # Docklet
 
-A lightweight, self-hosted Docker manager: one Go binary, no database. It runs as a panel with a built-in agent for the machine it's on.
+A lightweight, self-hosted web panel for managing Docker on your machine. It runs as a single container with no database.
 
-This is milestone 1 ("Core") plus the dashboard. It covers the dashboard (host usage, top consumers, events, needs attention, reclaimable space and prune), containers (list, detail, live logs, console, stats), images, volumes, networks, first-run setup, sign-in with two-factor codes, and Settings · Security. The full plan is in [docs/SPEC.md](docs/SPEC.md); what M1 builds is in [docs/PLAN.md](docs/PLAN.md), and the plan for milestone 2 (Files) in [docs/PLAN-M2.md](docs/PLAN-M2.md).
+- **Dashboard:** CPU, memory, network and disk use, the top consumers, recent events, things that need attention, and reclaimable space you can prune.
+- **Containers:** start, stop, restart, pause and remove them, with live logs, stats and a command console.
+- **Images, volumes and networks:** browse them, pull images and remove what you no longer need.
+- **Files:** browse and edit host folders, volumes and container filesystems. Upload, download, move and archive files, and back up volumes.
+- **Sign-in:** a single admin account with optional two-factor codes. There's no default password.
 
-## Run it
+Docklet is in early development. It manages one machine for now; managing several machines from one panel is planned.
 
-Docklet is published as `ghcr.io/dandylake/docklet` for amd64 and arm64. On the machine to manage, with Docker and Compose installed:
+## Install
+
+You need a Linux machine (amd64 or arm64) with Docker and Docker Compose.
 
 ```bash
 mkdir docklet && cd docklet
@@ -15,86 +21,99 @@ docker compose up -d
 docker logs docklet 2>&1 | grep -A3 "Setup code"
 ```
 
-Open `http://<this machine>:9000`, enter the setup code, create the admin account and turn on two-factor sign-in.
+Open `http://<your machine>:9000`, enter the setup code from the logs, then create the admin account and turn on two-factor sign-in.
 
-### Upgrade
+To skip the setup screen, set `DOCKLET_EMAIL` and `DOCKLET_PASSWORD` in `docker-compose.yml` before the first start.
+
+> Docklet has full control of Docker through its socket, which amounts to root on the machine. Don't expose port 9000 to the internet: use [HTTPS](#https) or keep it on a private network.
+
+## Upgrade
 
 ```bash
 docker compose pull && docker compose up -d
 ```
 
-Docklet never updates itself. `latest` is the newest release; to stay on a release line, set the image to a tag such as `ghcr.io/dandylake/docklet:0.3` in `docker-compose.yml`. `edge` follows `main` and is for testing.
+Docklet never updates itself. Your account and settings are kept in the `docklet_state` volume.
 
-To skip the setup screen, set both `DOCKLET_EMAIL` and `DOCKLET_PASSWORD` (12+ characters) in `docker-compose.yml`.
+The image tag in `docker-compose.yml` decides which version you get:
 
-The dashboard reads the host's network counters and the free space on Docker's disk through two read-only mounts in `docker-compose.yml`: `/proc:/host/proc:ro` and `/var/lib/docker:/host/docker-root:ro`. Without them those figures show "—"; everything else works.
+| Tag | Version |
+| --- | --- |
+| `latest` | The newest release (the default) |
+| `0.3` | The newest 0.3.x, so you only get fixes |
+| `0.3.1` | Exactly that version |
+| `edge` | The development version, for testing only |
 
-### Behind HTTPS
+## HTTPS
 
-Don't expose port 9000 to the internet. `deploy/` puts Caddy in front:
+This runs Caddy in front of Docklet and stops publishing port 9000. From the folder where `docker-compose.yml` is:
 
 ```bash
-# https://localhost with Caddy's local CA
-docker compose -f docker-compose.yml -f deploy/compose.https.yml up -d
+mkdir -p deploy
+curl -fsSL -o deploy/compose.https.yml https://raw.githubusercontent.com/dandylake/docklet/main/deploy/compose.https.yml
+curl -fsSL -o deploy/Caddyfile https://raw.githubusercontent.com/dandylake/docklet/main/deploy/Caddyfile
 
-# a public domain with a Let's Encrypt certificate
+# A public domain with a Let's Encrypt certificate (ports 80 and 443 must be reachable):
 DOCKLET_DOMAIN=docklet.example.com DOCKLET_TLS= \
   docker compose -f docker-compose.yml -f deploy/compose.https.yml up -d
+
+# Or https://localhost with a certificate from Caddy's local CA:
+docker compose -f docker-compose.yml -f deploy/compose.https.yml up -d
 ```
 
-The override stops publishing Docklet's own port. It sets `DOCKLET_TRUSTED_PROXIES` to Caddy's network, so Docklet reads the client IP and HTTPS from Caddy's headers and from no one else. For any other proxy or tunnel, set `DOCKLET_TRUSTED_PROXIES` to its address.
+If you use your own reverse proxy or a tunnel such as `cloudflared`, set `DOCKLET_TRUSTED_PROXIES` to its address. Docklet then takes the visitor's IP address and HTTPS status from that proxy's headers, and from nowhere else.
 
-## Settings
+## Configuration
+
+### Mounts
+
+These are already set in `docker-compose.yml`:
+
+| Mount | Why |
+| --- | --- |
+| `/var/run/docker.sock` | Lets Docklet control Docker. Required. |
+| `docklet_state:/state` | Keeps the admin account, sessions, keys and activity log. Required. |
+| `/srv:/data` | The host folder shown in Files as `data`. Change `/srv` to the folder you want, or add more with `DOCKLET_ROOTS`. |
+| `/var/lib/docker/volumes` | Opens volumes in Files directly. Without it, Docklet reaches volumes through a short-lived helper container. |
+| `/proc:/host/proc:ro` | Read-only, for the dashboard's network figures. |
+| `/var/lib/docker:/host/docker-root:ro` | Read-only, for the dashboard's free disk space. |
+
+If you remove either of the last two mounts, those figures show "—"; everything else keeps working.
+
+### Environment variables
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `DOCKLET_ADDR` | `:9000` | Listen address |
-| `DOCKLET_STATE` | `/state` | State directory: admin account, sessions, keys, activity log. Keep it on a volume. |
-| `DOCKLET_SECRET` | generated, kept in state | Key for signing cookies and encrypting the 2FA secret |
-| `DOCKLET_EMAIL`, `DOCKLET_PASSWORD` | none | Preset admin; skips setup. Both or neither. |
-| `DOCKLET_TRUSTED_PROXIES` | none | IPs or CIDRs whose `X-Forwarded-For` and `X-Forwarded-Proto` are believed |
-| `DOCKER_HOST` | `unix:///var/run/docker.sock` | Docker endpoint |
-| `DOCKLET_HOST_PROC` | `/host/proc` | Where the host's `/proc` is mounted, for the dashboard's network figures |
-| `DOCKLET_DOCKER_ROOT` | `/host/docker-root` | Where Docker's data directory is mounted, for the dashboard's disk figures |
+| `DOCKLET_ROOTS` | `files=/data` | Host folders shown in Files, as `name=/path` pairs separated by commas. Each path is inside the container, so mount the host folder there too. |
+| `DOCKLET_EMAIL`, `DOCKLET_PASSWORD` | none | Creates the admin account and skips the setup screen. Set both or neither; the password needs 12 or more characters. |
+| `DOCKLET_TRUSTED_PROXIES` | none | IP addresses or CIDR ranges of your reverse proxy, separated by commas |
+| `DOCKLET_MAX_EDIT_MB` | `5` | Largest file the editor opens, in MB |
+| `DOCKLET_ADDR` | `:9000` | Address and port Docklet listens on inside the container |
+| `DOCKLET_SECRET` | generated and kept in state | Key for signing cookies and encrypting the two-factor secret; at least 16 characters |
+| `DOCKLET_STATE` | `/state` | State folder inside the container |
+| `DOCKER_HOST` | `unix:///var/run/docker.sock` | Docker endpoint (`unix://` or `tcp://`) |
 
-`DOCKLET_ROOTS`, `DOCKLET_STACKS` and `DOCKLET_MAX_EDIT_MB` are read already but are used by later milestones (files, stacks, editor).
+After changing `docker-compose.yml`, apply it with `docker compose up -d`.
 
 ## Lost your authenticator and recovery codes?
 
-On the server:
+On the machine running Docklet:
 
 ```bash
 docker exec docklet docklet reset-2fa
 ```
 
-This turns two-factor sign-in off. Sign in with your password and set it up again in Settings · Security.
+This turns off two-factor sign-in. Sign in with your password, then set it up again in Settings · Security.
 
-## Develop
-
-Requires Go 1.26 and Node 22.
+## Uninstall
 
 ```bash
-make dev        # Go on :9000 and Vite on :5173 against your Docker; open http://localhost:5173
-make dev-fake   # the same against a fake engine seeded with the design boards' data
-make test       # go vet, go test -race, tsc, vitest
-make build      # bin/docklet with the UI embedded
-make image      # docker build -t docklet .
+docker compose down       # stops and removes Docklet; your account and settings are kept
+docker compose down -v    # also deletes them
 ```
 
-To run Compose with an image built from your checkout instead of the published one: `docker compose -f docker-compose.yml -f compose.dev.yml up -d --build`.
+Your containers and their data are not touched.
 
-## Release
+## Contributing
 
-CI (`.github/workflows/ci.yml`) runs `make test`, the real-Docker tests and an amd64 + arm64 image build on every pull request. `.github/workflows/release.yml` runs the same tests on every push to `main` and on version tags, then pushes the image to GHCR:
-
-| Push | Image tags | Also |
-| --- | --- | --- |
-| `main` | `edge` | |
-| tag `v0.3.0` | `0.3.0`, `0.3`, `latest` | GitHub Release with generated notes |
-| tag `v0.3.0-rc.1` | `0.3.0-rc.1` | GitHub prerelease |
-
-To release: `git tag v0.3.0 && git push origin v0.3.0`.
-
-`make proxy-test-up` starts a throwaway Docklet behind Caddy with a 100 MB cap on request bodies, at https://localhost:9443, from the `docklet:m2` image (`make image IMAGE=docklet:m2`; set `DOCKLET_IMAGE` for another). It's for checking that big uploads get through such proxies. `make proxy-test-down` removes it and its volumes.
-
-`docs/design-diff.md` lists where the screens knowingly differ from the design boards, and why.
+To build Docklet from source or work on it, see [CONTRIBUTING.md](CONTRIBUTING.md).

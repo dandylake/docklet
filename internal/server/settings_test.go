@@ -42,7 +42,7 @@ func TestSettingsAPI(t *testing.T) {
 
 	// The activity entry names fields, never values.
 	e := activity.Open(h.dir).Recent(1, nil)[0]
-	if e.Action != "Changed settings" || e.Type != "settings" || e.Detail != "Display name, Public URL, Time zone" || e.Host != activity.PanelHost {
+	if e.Action != "Changed settings" || e.Type != "settings" || e.Detail != "Display name, public URL, time zone" || e.Host != activity.PanelHost {
 		t.Fatalf("entry %+v", e)
 	}
 

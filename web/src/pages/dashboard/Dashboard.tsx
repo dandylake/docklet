@@ -34,6 +34,7 @@ import { runAction } from '../containers/Containers';
 import { RemoveDialog } from '../containers/RemoveDialog';
 import { Segs, UsageChart } from './UsageChart';
 import { PruneDialog } from './PruneDialog';
+import { settings } from '../../lib/settings';
 
 export function Dashboard() {
   const host = currentHost.value;
@@ -238,7 +239,7 @@ function Events(props: { host: string }) {
           State changes only
         </span>
       </div>
-      <ol class="erows">
+      <ol class={'erows' + (settings.value.timeFormat === '12h' ? ' h12' : '')}>
         {ev.data && !ev.data.length ? <li class="dnote">No state changes yet.</li> : null}
         {ev.data?.map((e) => (
           <li key={e.seq} title={fullTime(e.t)}>

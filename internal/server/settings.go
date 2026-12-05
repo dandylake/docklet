@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"unicode"
 
 	"docklet/internal/activity"
 	"docklet/internal/agent"
@@ -100,7 +101,19 @@ func (s *Server) handlePutSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(changed) > 0 {
 		s.act.Add(activity.Entry{Who: "admin", Type: "settings", Action: "Changed settings", Result: "ok", Host: activity.PanelHost,
-			IP: requestIP(r), Detail: strings.Join(changed, ", ")})
+			IP: requestIP(r), Detail: fieldList(changed)})
 	}
 	s.handleGetSettings(w, r)
+}
+
+// fieldList reads as one phrase: "Display name, public URL, time zone".
+func fieldList(labels []string) string {
+	out := make([]string, len(labels))
+	for i, l := range labels {
+		if i > 0 && len(l) > 1 && unicode.IsUpper(rune(l[0])) && unicode.IsLower(rune(l[1])) {
+			l = strings.ToLower(l[:1]) + l[1:]
+		}
+		out[i] = l
+	}
+	return strings.Join(out, ", ")
 }

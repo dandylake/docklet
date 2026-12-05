@@ -351,7 +351,8 @@ a.btn.row { height: 26px; }
 .logbox { flex: 1; min-height: 0; overflow: auto; padding: 10px 0; font-family: var(--mono); font-size: 12px; line-height: 1.7; background: #0E0F12; }
 .logbox .l { display: flex; gap: 12px; padding: 1px 16px; }
 .logbox .l.err { background: rgba(240, 97, 109, 0.07); }
-.logbox .l .ts { color: var(--muted); flex: none; width: 168px; }
+.logbox .l .ts { color: var(--muted); flex: none; width: 168px; white-space: nowrap; }
+.logbox.h12 .l .ts { width: 196px; }
 .logbox .l .x { color: var(--text-2); white-space: pre; }
 .logbox .l.err .x { color: var(--red); }
 .logbox.wrap .l .x { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
@@ -670,7 +671,8 @@ a.btn.row { height: 26px; }
 .events { flex: 1 1 290px; min-height: 300px; }
 .erows { list-style: none; margin: 0; padding: 0; flex: 1; height: 0; min-height: 0; overflow-y: auto; }
 .erows li { display: flex; align-items: center; gap: 10px; padding: 0 16px; height: 30px; font-size: 12px; }
-.erows .et { width: 40px; flex: none; font-family: var(--mono); color: var(--muted); }
+.erows .et { width: 40px; flex: none; font-family: var(--mono); color: var(--muted); white-space: nowrap; }
+.erows.h12 .et { width: 62px; }
 .erows .eo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .erows .ew { font-family: var(--mono); white-space: nowrap; }
 .ew.good { color: var(--green); }

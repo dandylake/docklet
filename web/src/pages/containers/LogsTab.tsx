@@ -10,6 +10,7 @@ import { Segmented } from '../../components/Segmented';
 import { MenuButton } from '../../components/Menu';
 import { SearchIcon, CloseIcon } from '../../components/icons';
 import { JumpToLatest } from '../../components/JumpToLatest';
+import { settings } from '../../lib/settings';
 
 interface Line {
   s: 'out' | 'err' | 'mark';
@@ -262,7 +263,7 @@ export function LogsTab(props: { host: string; id: string; name: string }) {
         </div>
       </div>
       <div class="scrollwrap">
-        <div ref={box} class={'logbox' + (wrap ? ' wrap' : '')} role="log" aria-label="Container logs" aria-live="off" tabIndex={0} onScroll={onScroll} onWheel={onWheel} onKeyDown={onKeyDown}>
+        <div ref={box} class={'logbox' + (wrap ? ' wrap' : '') + (settings.value.timeFormat === '12h' ? ' h12' : '')} role="log" aria-label="Container logs" aria-live="off" tabIndex={0} onScroll={onScroll} onWheel={onWheel} onKeyDown={onKeyDown}>
           {blocks.map((b, i) => (
             <Block key={i} lines={b} ts={ts} q={q} />
           ))}

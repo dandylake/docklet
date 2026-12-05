@@ -6,12 +6,24 @@ This is milestone 1 ("Core") plus the dashboard. It covers the dashboard (host u
 
 ## Run it
 
+Docklet is published as `ghcr.io/dandylake/docklet` for amd64 and arm64. On the machine to manage, with Docker and Compose installed:
+
 ```bash
+mkdir docklet && cd docklet
+curl -fsSLO https://raw.githubusercontent.com/dandylake/docklet/main/docker-compose.yml
 docker compose up -d
 docker logs docklet 2>&1 | grep -A3 "Setup code"
 ```
 
 Open `http://<this machine>:9000`, enter the setup code, create the admin account and turn on two-factor sign-in.
+
+### Upgrade
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+Docklet never updates itself. `latest` is the newest release; to stay on a release line, set the image to a tag such as `ghcr.io/dandylake/docklet:0.3` in `docker-compose.yml`. `edge` follows `main` and is for testing.
 
 To skip the setup screen, set both `DOCKLET_EMAIL` and `DOCKLET_PASSWORD` (12+ characters) in `docker-compose.yml`.
 
@@ -68,6 +80,20 @@ make test       # go vet, go test -race, tsc, vitest
 make build      # bin/docklet with the UI embedded
 make image      # docker build -t docklet .
 ```
+
+To run Compose with an image built from your checkout instead of the published one: `docker compose -f docker-compose.yml -f compose.dev.yml up -d --build`.
+
+## Release
+
+CI (`.github/workflows/ci.yml`) runs `make test`, the real-Docker tests and an amd64 + arm64 image build on every pull request. `.github/workflows/release.yml` runs the same tests on every push to `main` and on version tags, then pushes the image to GHCR:
+
+| Push | Image tags | Also |
+| --- | --- | --- |
+| `main` | `edge` | |
+| tag `v0.3.0` | `0.3.0`, `0.3`, `latest` | GitHub Release with generated notes |
+| tag `v0.3.0-rc.1` | `0.3.0-rc.1` | GitHub prerelease |
+
+To release: `git tag v0.3.0 && git push origin v0.3.0`.
 
 `make proxy-test-up` starts a throwaway Docklet behind Caddy with a 100 MB cap on request bodies, at https://localhost:9443, from the `docklet:m2` image (`make image IMAGE=docklet:m2`; set `DOCKLET_IMAGE` for another). It's for checking that big uploads get through such proxies. `make proxy-test-down` removes it and its volumes.
 

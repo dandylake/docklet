@@ -1,0 +1,7 @@
+# Builds Docklet from this checkout instead of pulling the published image:
+#
+#   docker compose -f docker-compose.yml -f compose.dev.yml up -d --build
+services:
+  docklet:
+    build: .
+    image: ${DOCKLET_IMAGE:-docklet}

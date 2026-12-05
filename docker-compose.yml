@@ -5,10 +5,13 @@
 #
 # Then open http://<this machine>:9000 and enter the setup code. Before exposing it to
 # the internet, put it behind HTTPS: see deploy/compose.https.yml.
+#
+# Upgrade: docker compose pull && docker compose up -d
 services:
   docklet:
-    build: .
-    image: ${DOCKLET_IMAGE:-docklet}
+    # Pin a release line instead of latest if you prefer, e.g. ghcr.io/dandylake/docklet:0.3.
+    # To build from this checkout instead, add -f compose.dev.yml (see that file).
+    image: ${DOCKLET_IMAGE:-ghcr.io/dandylake/docklet:latest}
     container_name: docklet
     restart: unless-stopped
     ports: ["9000:9000"]

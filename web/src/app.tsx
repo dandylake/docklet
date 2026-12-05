@@ -3,6 +3,7 @@ import { useSignal, useSignalEffect } from '@preact/signals';
 import { onUnauthorized } from './lib/api';
 import { installRouter, match, navigate, path, query } from './lib/router';
 import { loadSession, session } from './lib/session';
+import { loadSettings } from './lib/settings';
 import { live } from './lib/stream';
 import { loadHosts, watchHosts } from './lib/hosts';
 import { jobViewers, watchJobs } from './lib/jobs';
@@ -38,10 +39,16 @@ export function App() {
     });
     return onUnauthorized(() => {
       if (session.value?.authenticated) {
-        session.value = { authenticated: false, needsSetup: false, hostName: session.value.hostName };
+        session.value = { authenticated: false, needsSetup: false, hostName: session.value.hostName, displayName: session.value.displayName };
       }
     });
   }, []);
+
+  // The tab reads "<display name> · Docklet".
+  useSignalEffect(() => {
+    const name = session.value?.displayName || session.value?.hostName;
+    document.title = name ? `${name} · Docklet` : 'Docklet';
+  });
 
   // Send people to the right place for their session.
   useSignalEffect(() => {
@@ -83,8 +90,7 @@ function SignedIn() {
     const stopNotices = watchNotices();
     let stopHosts = () => {};
     let cancelled = false;
-    loadHosts()
-      .catch(() => {})
+    Promise.all([loadHosts().catch(() => {}), loadSettings().catch(() => {})])
       .finally(() => {
         if (cancelled) return;
         stopHosts = watchHosts();

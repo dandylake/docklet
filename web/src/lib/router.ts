@@ -10,9 +10,26 @@ function sync() {
   location$.value = { path: window.location.pathname, search: window.location.search };
 }
 
-export function navigate(to: string, opts: { replace?: boolean; state?: unknown } = {}) {
+/**
+ * A page with unsaved changes sets a guard. It gets the destination and returns
+ * true to let the move happen; false keeps the page, and the guard may move later
+ * with navigate(to, { force: true }).
+ */
+type LeaveGuard = (to: string) => boolean;
+let guard: LeaveGuard | null = null;
+
+export function setLeaveGuard(fn: LeaveGuard) {
+  guard = fn;
+  return () => {
+    if (guard === fn) guard = null;
+  };
+}
+
+export function navigate(to: string, opts: { replace?: boolean; state?: unknown; force?: boolean } = {}) {
   const url = new URL(to, window.location.origin);
   if (url.pathname + url.search === window.location.pathname + window.location.search) return;
+  // Query changes (filters, tabs) stay on the page; only a new path asks.
+  if (guard && !opts.force && url.pathname !== window.location.pathname && !guard(url.pathname + url.search + url.hash)) return;
   if (opts.replace) history.replaceState(opts.state ?? null, '', url.pathname + url.search + url.hash);
   else history.pushState(opts.state ?? null, '', url.pathname + url.search + url.hash);
   sync();
@@ -56,7 +73,16 @@ let installed = false;
 export function installRouter() {
   if (installed) return;
   installed = true;
-  window.addEventListener('popstate', sync);
+  window.addEventListener('popstate', () => {
+    const was = location$.value;
+    const to = window.location.pathname + window.location.search;
+    if (guard && window.location.pathname !== was.path && !guard(to)) {
+      // Back or forward can't be cancelled: put the page's address back.
+      history.pushState(null, '', was.path + was.search);
+      return;
+    }
+    sync();
+  });
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = (e.target as Element).closest?.('a');

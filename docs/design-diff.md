@@ -184,7 +184,7 @@ Compared with `png/12-settings-security.png`. M1 builds Password, Two-factor aut
 
 - **Not in M1:**
   - "How you're connected" (the connection checks) and "Recent sign-in activity" come in M4. The sign-in activity is already recorded (`activity.jsonl`), so M4 can show history from today.
-  - General, Hosts and About are shown in the Settings menu but dimmed, with "Coming in a later milestone". Their URLs open a short note with a link back to Security. Activity log arrives in M3 (board 15, below).
+  - General, Hosts and About are shown in the Settings menu but dimmed, with "Coming in a later milestone". Their URLs open a short note with a link back to Security. Activity log arrives in M3 (board 15, below), General and About in M4; Hosts stays dimmed until M5.
 - **Password:**
   - The subtitle reads "Account <email> · last changed N ago" (plan decision 1). It reads "set from DOCKLET_PASSWORD" when the password came from the environment.
   - Change password opens the three fields inline, as on the board, and the button turns into Cancel.
@@ -350,6 +350,19 @@ Compared with `png/04-run-dialog.png` and the board's source, both tabs, the run
   - The Open http://… button appears only when something publishes a port on the local host. It uses the address Docklet was opened with.
 - **Failed and cancelled views** (not designed). These use the finished view with a red or amber status: "Couldn't deploy media" and the last error line from Docker, or "Cancelled the deploy. Some containers may have started." The footer has Close, plus Back to edit when there's typed text to go back to. After a failed deploy, Back to edit may replace the compose.yaml that deploy left.
 - **Notifications.** A deploy finished or failed in the background gets View output in its notification. That reopens the dialog on the job, without the tabs.
+
+## 13 · Settings · General
+
+Compared with `png/13-settings-general.png`. Built in M4.
+
+- **Display name** is empty until you set one, with Docker's host name as its placeholder: empty means "use Docker's name", so a renamed machine follows. The hint reads "Shown in the browser tab and on the sign-in page." The header keeps the Docklet logo and name, as on every other board.
+- **Time zone** is a searchable list rather than a plain select: type part of a name ("tor", "new york") and pick with the arrows and Enter. Its first choice, "Browser's time zone (Europe/Warsaw)", is the default, so nothing changes until you pick a zone. Each zone shows its current offset, "America/Toronto (UTC−05:00)".
+- **Largest file the editor opens** shows "Set with DOCKLET_MAX_EDIT_MB (8 MB)" instead of the choices when that variable is set: the compose file wins.
+- **Metrics history** reads "Host CPU, memory and network, 1-minute resolution." Container stats are live only; their history isn't kept.
+- **Activity log** shows the file's real size, cap and path.
+- **Updates.** The pill reads Up to date, "0.5.0 available" (blue, with a Release notes link), Couldn't check (amber, the reason in the line below), Not checked yet, or Development build for a build that isn't a release. The line reads "Docklet 0.4.0 · checked today 04:00. Updating means…". The daily switch is part of the form and saved with it; Check now asks GitHub right away, even with the switch off.
+- **Unsaved changes.** The bar appears once anything differs from what's saved and goes away when it matches again. Save errors show under their field. Leaving for another page asks "Leave without saving?"; closing the tab gets the browser's own question.
+- **Switches** are 36×20 as on the board; the Files toolbar keeps its smaller one.
 
 ## 15 · Settings · Activity log
 

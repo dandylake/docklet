@@ -4,6 +4,7 @@ import { signal, useSignal } from '@preact/signals';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { dockerPath, get, post, request } from '../../lib/api';
 import { currentHost, hostLabel } from '../../lib/hosts';
+import { PagePrune } from '../dashboard/PruneDialog';
 import { query, setQuery } from '../../lib/router';
 import { useHostList } from '../../lib/useHostList';
 import { useTick } from '../../lib/hooks';
@@ -19,7 +20,6 @@ import { ErrorAlert, Field, Select, TextInput } from '../../components/form';
 import { notify } from '../../components/Toasts';
 import { DockerUnreachable, EmptyState, LoadError, NoMatch } from '../../components/States';
 import { Fact, Facts, Section, SidePanel } from '../../components/SidePanel';
-import { LATER } from '../../components/Header';
 import { backupUrl, locationHref, startDownload } from '../../lib/files';
 import { DiskIcon } from '../../components/icons';
 
@@ -196,7 +196,7 @@ export function Volumes() {
             <button type="button" class="btn" onClick={create}>
               Create volume…
             </button>
-            <button type="button" class="btn" disabled title={LATER}>
+            <button type="button" class="btn" onClick={() => openDialog((close) => <PagePrune host={host} hostName={name} page="volumes" onClose={close} />)}>
               Prune unused…
             </button>
           </div>

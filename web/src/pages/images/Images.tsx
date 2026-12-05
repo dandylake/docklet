@@ -4,6 +4,7 @@ import { useSignal } from '@preact/signals';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { type ApiError, dockerPath, get, hostPath, request } from '../../lib/api';
 import { currentHost, hostLabel } from '../../lib/hosts';
+import { PagePrune } from '../dashboard/PruneDialog';
 import { query, setQuery } from '../../lib/router';
 import { useHostList } from '../../lib/useHostList';
 import { ago, bytes, plural, shortId } from '../../lib/format';
@@ -17,7 +18,6 @@ import { ConfirmDialog, openDialog } from '../../components/Dialog';
 import { notify } from '../../components/Toasts';
 import { DockerUnreachable, EmptyState, LoadError, NoMatch } from '../../components/States';
 import { Fact, Facts, Section, SidePanel } from '../../components/SidePanel';
-import { LATER } from '../../components/Header';
 import { LayersIcon } from '../../components/icons';
 import { PullDialog } from './PullDialog';
 import { openRun } from '../run/RunDialog';
@@ -160,7 +160,7 @@ export function Images() {
             <button type="button" class="btn" onClick={() => openDialog((close) => <PullDialog host={host} onClose={close} />)}>
               Pull image…
             </button>
-            <button type="button" class="btn" disabled title={LATER}>
+            <button type="button" class="btn" onClick={() => openDialog((close) => <PagePrune host={host} hostName={name} page="images" onClose={close} />)}>
               Prune unused…
             </button>
           </div>

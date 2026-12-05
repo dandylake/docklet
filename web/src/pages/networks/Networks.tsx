@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { dockerPath, get, post, request } from '../../lib/api';
 import { currentHost, hostLabel } from '../../lib/hosts';
+import { PagePrune } from '../dashboard/PruneDialog';
 import { query, setQuery } from '../../lib/router';
 import { useHostList } from '../../lib/useHostList';
 import { plural, shortId } from '../../lib/format';
@@ -19,7 +20,6 @@ import { Checkbox, ErrorAlert, Field, Select, TextInput } from '../../components
 import { notify } from '../../components/Toasts';
 import { DockerUnreachable, LoadError, NoMatch } from '../../components/States';
 import { Fact, Facts, SidePanel } from '../../components/SidePanel';
-import { LATER } from '../../components/Header';
 
 type Filter = 'all' | 'custom' | 'builtin';
 const FILTERS: { value: Filter; label: string }[] = [
@@ -146,7 +146,7 @@ export function Networks() {
             <button type="button" class="btn" onClick={create}>
               Create network…
             </button>
-            <button type="button" class="btn" disabled title={LATER}>
+            <button type="button" class="btn" onClick={() => openDialog((close) => <PagePrune host={host} hostName={name} page="networks" onClose={close} />)}>
               Prune unused…
             </button>
           </div>

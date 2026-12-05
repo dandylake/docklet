@@ -97,7 +97,7 @@ Compared with `png/05-images.png` (list, inspect panel, Pull dialog).
 
 - **Order.** Images are sorted by size, largest first. The board's sample list is roughly in that order but has no stated rule.
 - **Run…** opens the Run dialog (since M3) with `docker run -d --name <last part of the image name> <image>` filled in. An untagged image starts from `docker run -d <short ID>`.
-- **Prune unused…** is shown but disabled ("Coming in a later milestone"). Pruning from here has no designed dialog; the Dashboard's Review and prune… covers unused images meanwhile.
+- **Prune unused…** opens the Dashboard's Review and prune dialog (M4) with only Dangling images (ticked) and Unused tagged images (unticked). There's no designed dialog of its own. When disk usage hasn't been calculated yet, or something was pruned since, the dialog calculates it first with a spinner. It runs the same prune job, with the same activity entry.
 - **Used by chips** show each container's real state: a green dot when it's up, a grey dot otherwise. The board shows every chip green.
 - **Chips are links** to the container's page.
 - **Remove… on an in-use image** is disabled. Its tooltip names the containers and says to remove them first. The board shows only the disabled colour.
@@ -129,7 +129,7 @@ Compared with `png/06-volumes.png` (list, inspect panel, Create volume dialog).
 - **Order.** Named volumes are sorted by name, with anonymous volumes last. Once sizes are known, the list is sorted largest first, as on the board.
 - **Browse** (row) and **Browse files** (Inspect panel) open the volume in Files. **Download backup** in the panel starts at once, since the panel's note about databases is right there. **Download backups** in the selection bar (reading "Download backup" for one) asks first, with that note, when a running container uses any of them; otherwise it starts at once. Several volumes come as one .tar.gz with a folder each.
 - **Volumes only Docklet's helpers hold** (plan decision 2) show as unused, are offered by Review and prune…, and can be removed: Docklet takes its helper away first. Helpers never appear in Used by, or in a network's containers.
-- **Prune unused…** is shown but disabled ("Coming in a later milestone"). Pruning from here has no designed dialog; the Dashboard's Review and prune… can remove unused volumes meanwhile.
+- **Prune unused…** opens the Dashboard's Review and prune dialog (M4) with only Unused volumes, ticked. The title and button turn red, and the footer reads "Includes volume data. This can't be undone.". There's no designed dialog of its own. When disk usage hasn't been calculated yet, or something was pruned since, the dialog calculates it first with a spinner. It runs the same prune job, with the same activity entry.
 - **Used by chips** show each container's real state and link to the container. A container that mounts the volume twice gets one chip.
 - **Remove… on an in-use volume** is disabled. Its tooltip names the containers.
 - **Remove dialog** uses the Remove container layout, with "Deletes its data permanently." in red (plan decision 4). For several volumes, the dialog lists them with their sizes when known. Bulk Remove skips volumes in use; the selection note says "N in use and can't be removed", as on the board.
@@ -176,7 +176,7 @@ Compared with `png/07-networks.png` (list, inspect panel, Create network dialog)
   - "Usable from Compose projects" sets `Attachable` (plan decision 9). Every network created here gets the `docklet.created=true` label.
   - **Added:** for macvlan and ipvlan, an optional "Parent interface" field (sets `parent`). Without it, Docker uses a dummy interface and the LAN can't reach the network, which defeats the point of those drivers.
   - The driver cards are a radio group (arrow keys move between them).
-- **Prune unused…** is disabled ("Coming in a later milestone").
+- **Prune unused…** opens the Dashboard's Review and prune dialog (M4) with only Unused networks, ticked. There's no designed dialog of its own. When disk usage hasn't been calculated yet, or something was pruned since, the dialog calculates it first with a spinner. It runs the same prune job, with the same activity entry.
 
 ## 12 · Settings · Security
 

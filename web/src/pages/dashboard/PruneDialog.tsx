@@ -2,15 +2,21 @@
 // (ticked) and unused tagged images (unticked, since images built here may not be
 // pullable again). Volumes are never ticked by default; ticking them turns the title
 // and the button red. The prune runs as a background job.
-import { useState } from 'preact/hooks';
-import { ApiError, hostPath, post } from '../../lib/api';
+//
+// The Images, Volumes and Networks pages open the same dialog with only their own
+// categories (PagePrune), calculating disk usage first when there's none.
+import { useEffect, useState } from 'preact/hooks';
+import { ApiError, get, hostPath, post } from '../../lib/api';
+import { onJobDone, runningJob } from '../../lib/jobs';
 import { type DiskUsage, someNames, volumeSummary } from '../../lib/dashboard';
 import { ago, bytes, clock, plural } from '../../lib/format';
 import { Dialog } from '../../components/Dialog';
 import { Checkbox, ErrorAlert } from '../../components/form';
 import { Button } from '../../components/Button';
 
-type Key = 'dangling' | 'tagged' | 'buildCache' | 'stopped' | 'networks' | 'volumes';
+export type Key = 'dangling' | 'tagged' | 'buildCache' | 'stopped' | 'networks' | 'volumes';
+
+const TICKED: Record<Key, boolean> = { dangling: true, tagged: false, buildCache: true, stopped: true, networks: false, volumes: false };
 
 interface Row {
   key: Key;
@@ -52,13 +58,26 @@ function rows(u: DiskUsage): Row[] {
   ];
 }
 
-export function PruneDialog(props: { host: string; hostName: string; usage: DiskUsage; onClose: () => void }) {
+export function PruneDialog(props: {
+  host: string;
+  hostName: string;
+  usage: DiskUsage;
+  onClose: () => void;
+  /** Only these categories, for a page's Prune unused… */
+  only?: Key[];
+  /** Ticked at the start, over the dashboard's defaults. */
+  ticked?: Partial<Record<Key, boolean>>;
+}) {
   const u = props.usage;
-  const list = rows(u);
-  const [on, setOn] = useState<Record<Key, boolean>>({ dangling: true, tagged: false, buildCache: true, stopped: true, networks: false, volumes: false });
+  const list = rows(u).filter((r) => !props.only || props.only.includes(r.key));
+  const [on, setOn] = useState<Record<Key, boolean>>({ ...TICKED, ...props.ticked });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const picked = (k: Key) => on[k] && !list.find((r) => r.key === k)!.empty;
+  const picked = (k: Key) => {
+    const r = list.find((r) => r.key === k);
+    return !!r && on[k] && !r.empty;
+  };
+  const hasVolumes = list.some((r) => r.key === 'volumes');
   const total = list.reduce((s, r) => s + (picked(r.key) ? (r.size ?? 0) : 0), 0);
   const any = list.some((r) => picked(r.key));
   const vols = picked('volumes');
@@ -98,7 +117,7 @@ export function PruneDialog(props: { host: string; hostName: string; usage: Disk
       initialFocus="footer button[type=submit]"
       footer={
         <>
-          <span class="pnote">{vols ? 'Includes volume data. This can’t be undone.' : 'Volumes are never pruned unless you tick them.'}</span>
+          <span class="pnote">{vols ? 'Includes volume data. This can’t be undone.' : hasVolumes ? 'Volumes are never pruned unless you tick them.' : ''}</span>
           <Button variant="cancel" onClick={props.onClose} disabled={busy}>
             Cancel
           </Button>
@@ -121,6 +140,73 @@ export function PruneDialog(props: { host: string; hostName: string; usage: Disk
         ))}
       </div>
       <ErrorAlert>{err}</ErrorAlert>
+    </Dialog>
+  );
+}
+
+// ---- Prune unused… on the Images, Volumes and Networks pages ----
+
+export type PrunePage = 'images' | 'volumes' | 'networks';
+
+export const PAGE_PRUNE: Record<PrunePage, { only: Key[]; ticked: Partial<Record<Key, boolean>> }> = {
+  images: { only: ['dangling', 'tagged'], ticked: { dangling: true, tagged: false } },
+  volumes: { only: ['volumes'], ticked: { volumes: true } },
+  networks: { only: ['networks'], ticked: { networks: true } },
+};
+
+/**
+ * A page's Prune unused…: the dialog with that page's categories. With no disk usage
+ * yet, or none since the last prune, it calculates it first.
+ */
+export function PagePrune(props: { host: string; hostName: string; page: PrunePage; onClose: () => void }) {
+  const host = props.host;
+  const [u, setU] = useState<DiskUsage | undefined>(undefined);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    let alive = true;
+    const fail = (e: unknown) => alive && setErr((e as ApiError).message ?? String(e));
+    const load = () => get<DiskUsage>(hostPath(host, 'diskusage'));
+    const off = onJobDone(host, 'diskusage', (j) => {
+      if (j.state === 'failed') fail(new Error(j.error ?? 'Calculating disk usage failed.'));
+      else load().then((x) => alive && setU(x), fail);
+    });
+    load().then((x) => {
+      if (!alive) return;
+      if (x.at > 0 && !x.stale) setU(x);
+      else if (!runningJob(host, 'diskusage')) post(hostPath(host, 'diskusage')).catch(fail);
+    }, fail);
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [host]);
+
+  if (u) return <PruneDialog host={host} hostName={props.hostName} usage={u} onClose={props.onClose} {...PAGE_PRUNE[props.page]} />;
+  return (
+    <Dialog
+      title="Review and prune"
+      meta={<span class="dmeta">{props.hostName}</span>}
+      onClose={props.onClose}
+      size="md"
+      footer={
+        <>
+          <span class="pnote" />
+          <Button variant="cancel" onClick={props.onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" disabled>
+            Prune
+          </Button>
+        </>
+      }
+    >
+      {err ? (
+        <ErrorAlert>{err}</ErrorAlert>
+      ) : (
+        <p class="pcalc">
+          <span class="spinner" aria-hidden="true" /> Calculating disk usage… It can take a while on a busy machine.
+        </p>
+      )}
     </Dialog>
   );
 }

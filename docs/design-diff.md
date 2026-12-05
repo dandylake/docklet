@@ -180,11 +180,24 @@ Compared with `png/07-networks.png` (list, inspect panel, Create network dialog)
 
 ## 12 · Settings · Security
 
-Compared with `png/12-settings-security.png`. M1 builds Password, Two-factor authentication and Active sessions (plan decision 3).
+Compared with `png/12-settings-security.png`. M1 built Password, Two-factor authentication and Active sessions (plan decision 3). M4 adds the connection checks and sign-in activity.
 
-- **Not in M1:**
-  - "How you're connected" (the connection checks) and "Recent sign-in activity" come in M4. The sign-in activity is already recorded (`activity.jsonl`), so M4 can show history from today.
-  - General, Hosts and About are shown in the Settings menu but dimmed, with "Coming in a later milestone". Their URLs open a short note with a link back to Security. Activity log arrives in M3 (board 15, below), General and About in M4; Hosts stays dimmed until M5.
+- **Not in M1:** General, Hosts and About were shown in the Settings menu but dimmed. Activity log arrived in M3 (board 15, below), General and About in M4. Hosts stays dimmed with "Coming in a later milestone" until M5.
+- **How you're connected (M4):**
+  - The header reads "<the address you opened> · from <your IP>", plus "via trusted proxy <peer>" when a trusted proxy forwarded the request.
+  - The four checks come from `GET /api/connection`, worked out for the request itself:
+    - **HTTPS:** green when encrypted. Plain HTTP is red from a public IP and amber otherwise.
+    - **Trusted proxy:** green when used. Amber when forwarding headers arrive from a peer that isn't trusted, naming DOCKLET_TRUSTED_PROXIES. Grey when requests come straight in.
+    - **Two-factor:** green when on, amber when off.
+    - **Port:** read from how Docklet's own container publishes its port. Amber when it's open on all interfaces and you came through a proxy. Grey when that's how you're reaching it. Green when it's bound to one address or not published. "Can't tell" outside a container.
+- **Recent sign-in activity (M4):**
+  - Shows the last five sign-in entries from the activity log, with the board's Signed in / Failed / Locked colours.
+  - A Locked row's note shows the live lock's end in Docklet's time zone, not the time stored when it was logged. Unlock IP appears once per IP while the lock lasts and logs "Unlocked IP" in the activity log.
+  - "Full activity log →" opens the Activity log filtered to sign-ins over all time.
+- **Exposure bar (M4, from the board's banner note):**
+  - Appears on every page only when your IP is public: "plain HTTP from the internet" first, otherwise "Two-factor sign-in is off".
+  - Links to the Exposure guide and Security.
+  - × hides that warning in this browser for 30 days.
 - **Password:**
   - The subtitle reads "Account <email> · last changed N ago" (plan decision 1). It reads "set from DOCKLET_PASSWORD" when the password came from the environment.
   - Change password opens the three fields inline, as on the board, and the button turns into Cancel.

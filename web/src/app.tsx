@@ -9,6 +9,7 @@ import { loadHosts, watchHosts } from './lib/hosts';
 import { jobViewers, watchJobs } from './lib/jobs';
 import { watchNotices } from './lib/notices';
 import { Header } from './components/Header';
+import { ExposureBar } from './components/ExposureBar';
 import { NotFound } from './pages/NotFound';
 import { SignIn } from './pages/SignIn';
 import { Dashboard } from './pages/dashboard/Dashboard';
@@ -109,6 +110,7 @@ function SignedIn() {
     <div class="shell">
       <Header />
       <ConnectionBanner />
+      <ExposureBar />
       <main class="content">{ready.value ? <Route /> : null}</main>
       <DialogHost />
       <Toasts />

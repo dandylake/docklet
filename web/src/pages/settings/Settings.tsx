@@ -18,6 +18,8 @@ import { NotFound } from '../NotFound';
 import { Activity } from './Activity';
 import { General } from './General';
 import { About } from './About';
+import { ConnectionBox } from './Connection';
+import { SignInsBox } from './SignIns';
 
 const MIN = 12;
 
@@ -88,9 +90,11 @@ function Security() {
   const acct = s.account;
   return (
     <>
+      <ConnectionBox />
       <PasswordBox acct={acct} />
       <TwoFactorBox acct={acct} />
       <SessionsBox />
+      <SignInsBox />
     </>
   );
 }

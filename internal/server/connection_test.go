@@ -106,7 +106,9 @@ func (p inspectOnly) RoundTrip(r *http.Request) (*http.Response, error) {
 }
 
 func TestPortCheck(t *testing.T) {
-	cfg, _ := config.Load(func(k string) string { return map[string]string{"DOCKLET_ADDR": ":9000", "DOCKLET_STATE": t.TempDir()}[k] })
+	cfg, _ := config.Load(func(k string) string {
+		return map[string]string{"DOCKLET_ADDR": ":9000", "DOCKLET_STATE": t.TempDir()}[k]
+	})
 	srv := func(ports string, self string) *Server {
 		reg := hosts.NewRegistry()
 		reg.Add(&hosts.Host{ID: hosts.LocalID, Name: "local", Local: true, Transport: inspectOnly(ports)})

@@ -20,6 +20,8 @@ import { Fact, Facts, Section, SidePanel } from '../../components/SidePanel';
 import { LATER } from '../../components/Header';
 import { LayersIcon } from '../../components/icons';
 import { PullDialog } from './PullDialog';
+import { openRun } from '../run/RunDialog';
+import { runCommandFor } from '../../lib/run';
 
 type Filter = 'all' | 'inuse' | 'unused' | 'dangling';
 const FILTERS: { value: Filter; label: string }[] = [
@@ -114,7 +116,7 @@ export function Images() {
         const us = usedBy.get(r.id) ?? [];
         return (
           <>
-            <button type="button" class="btn row" disabled title={LATER}>
+            <button type="button" class="btn row" onClick={() => openRun({ host, command: runCommandFor(r.key) })}>
               Run…
             </button>
             <button type="button" class="btn row" onClick={() => setQuery({ inspect: r.key })}>

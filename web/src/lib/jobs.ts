@@ -29,6 +29,12 @@ export interface Job {
   result?: { failed?: PruneFailure[] } & Record<string, unknown>;
 }
 
+/**
+ * Opens a job's output, for kinds that have a view (deploys: the Run dialog). The app
+ * fills this in, so the finished notification can offer "View output".
+ */
+export const jobViewers: Record<string, (j: Job) => void> = {};
+
 /** Every known job by id. */
 export const jobs = signal<Record<string, Job>>({});
 
@@ -72,18 +78,36 @@ function notify(j: Job) {
   if (s.closed === false) return; // already announced
   s.closed = false;
   const failed = j.result?.failed ?? [];
-  if (j.state === 'cancelled') s.last = toast({ kind: 'info', title: cancelledTitle(j), body: cancelledBody(j) }).id;
-  else if (j.state === 'failed') s.last = toast({ kind: 'err', title: j.kind === 'pull' ? j.title.replace(/^Pulling/, "Couldn't pull") : `${j.title} failed`, body: j.error }).id;
-  else s.last = toast({ kind: failed.length ? 'warn' : 'ok', title: j.message || j.title, body: j.detail }).id;
+  const view = jobViewers[j.kind];
+  const action = view ? { label: 'View output', run: () => view(j) } : undefined;
+  if (j.state === 'cancelled') s.last = toast({ kind: 'info', title: cancelledTitle(j), body: cancelledBody(j), action }).id;
+  else if (j.state === 'failed') s.last = toast({ kind: 'err', title: failedTitle(j), body: j.error, action }).id;
+  else s.last = toast({ kind: failed.length ? 'warn' : 'ok', title: j.message || j.title, body: j.detail, action }).id;
 }
 
-/** "Cancelled pulling nginx:1.27". */
+// "Running web", "Deploying media", "Redeploying media", "Pulling nginx:1.27".
+const VERBS: [RegExp, string][] = [
+  [/^Running /, 'run '],
+  [/^Deploying /, 'deploy '],
+  [/^Redeploying /, 'redeploy '],
+  [/^Pulling /, 'pull '],
+];
+
+/** "Couldn't pull nginx:1.27", "Couldn't deploy media". */
+export function failedTitle(j: Job) {
+  for (const [re, verb] of VERBS) if (re.test(j.title)) return "Couldn't " + verb + j.title.replace(re, '');
+  return `${j.title} failed`;
+}
+
+/** "Cancelled pulling nginx:1.27", "Cancelled deploying media". */
 export function cancelledTitle(j: Job) {
-  return j.title.replace(/^Pulling/, 'Cancelled pulling').replace(/^(?!Cancelled)/, 'Cancelled: ');
+  if (/^(Pulling|Running|Deploying|Redeploying) /.test(j.title)) return 'Cancelled ' + j.title[0].toLowerCase() + j.title.slice(1);
+  return 'Cancelled: ' + j.title;
 }
 
-/** For a pull of several images, how many got done first. */
+/** For a pull of several images, how many got done first; for a deploy, what may be left. */
 export function cancelledBody(j: Job) {
+  if (j.kind === 'deploy') return (j.result as { mode?: string } | undefined)?.mode === 'run' ? undefined : 'Some containers may have started.';
   const r = j.result as { refs?: string[]; updated?: string[] | null; current?: string[] | null } | undefined;
   const n = r?.refs?.length ?? 0;
   if (n < 2) return undefined;

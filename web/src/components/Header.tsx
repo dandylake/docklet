@@ -1,6 +1,8 @@
 // The fixed app header: logo, page tabs, search, Run… and Settings.
-// Search and Run… belong to later milestones and show disabled.
+// Search belongs to a later milestone and shows disabled.
 import { path } from '../lib/router';
+import { currentHost } from '../lib/hosts';
+import { openRun } from '../pages/run/RunDialog';
 import { Logo } from './Logo';
 import { GearIcon, PlusIcon, SearchIcon } from './icons';
 
@@ -42,7 +44,7 @@ export function Header() {
         <input aria-label="Search everything" placeholder="Search containers, images, volumes, files" disabled />
         <span class="kbd">/</span>
       </label>
-      <button type="button" class="btn" disabled title={LATER}>
+      <button type="button" class="btn" onClick={() => openRun({ host: currentHost.value })}>
         <PlusIcon />
         Run…
       </button>

@@ -836,3 +836,71 @@ a.btn.row { height: 26px; }
 .cbwhat b { font-weight: 500; }
 .cbrow { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-2); }
 .cbrow > span:first-child { flex: 1; }
+
+/* Run dialog (board 04) */
+.dialog.xl { max-width: 880px; }
+.dialog.rundlg > header { gap: 16px; }
+.dialog.rundlg > header h2 { flex: none; }
+.dialog.rundlg > header .host-dot { margin-left: auto; }
+.dialog > .body.runcols { padding: 0; gap: 0; flex-direction: row; flex-wrap: wrap; align-items: stretch; }
+.runleft { flex: 3 1 460px; min-width: 0; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; border-right: 1px solid var(--control); }
+.runright { flex: 2 1 280px; min-width: 0; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; background: #121316; }
+.runright > h3 { font-size: 13px; font-weight: 600; }
+.runfield { display: flex; flex-direction: column; gap: 6px; }
+.runfield > span:first-child { font-size: 12px; color: var(--muted); }
+.runcmd { background: var(--base); border: 1px solid var(--control); border-radius: var(--radius); color: var(--text); font-family: var(--mono); font-size: 12px; line-height: 1.7; padding: 10px 12px; resize: vertical; white-space: pre; overflow: auto; }
+.runcmd:focus, .yamled:focus-within { outline: none; border-color: var(--blue); }
+.runcmd::placeholder, .yamled textarea::placeholder { color: #5B616B; }
+.runhint { font-size: 11px; color: var(--muted); }
+.runproject { display: flex; flex-wrap: wrap; gap: 10px; }
+.runproject > .runfield { min-width: 0; }
+.runproject .input { height: 32px; }
+.runpath { height: 32px; line-height: 32px; font-family: var(--mono); font-size: 12px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+.yamled { display: flex; align-items: flex-start; background: var(--base); border: 1px solid var(--control); border-radius: var(--radius); font-family: var(--mono); font-size: 12px; line-height: 1.7; overflow: auto; max-height: 300px; min-height: 120px; }
+.yamled > .gutter { padding: 10px 8px; color: #5B616B; text-align: right; user-select: none; white-space: pre; border-right: 1px solid var(--raised); position: sticky; left: 0; background: var(--base); flex: none; }
+.yamled > .code { position: relative; flex: 1; min-width: 0; }
+.yamled pre, .yamled textarea { margin: 0; padding: 10px 12px; font: inherit; line-height: inherit; white-space: pre; tab-size: 2; }
+.yamled pre { min-height: 100%; }
+.yamled pre .i { color: var(--muted); }
+.yamled pre .k { color: #A9C3FF; }
+.yamled pre .r { color: var(--text-2); }
+.yamled textarea { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; color: transparent; caret-color: var(--text); resize: none; overflow: hidden; outline: none; }
+.yamled textarea::selection { background: rgba(76, 130, 251, 0.35); color: transparent; }
+.pvempty { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.pvempty .spinner { width: 11px; height: 11px; }
+.pvrow { display: flex; flex-direction: column; gap: 2px; }
+.pvrow > span:first-child { font-size: 11px; color: var(--muted); }
+.pvrow > span:last-child { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; white-space: pre-line; }
+.pvchecks { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--control); }
+.pvchecks.first { padding-top: 0; border-top: 0; }
+.pvcheck { display: flex; gap: 8px; font-size: 12px; line-height: 1.45; }
+.pvcheck > i { width: 12px; flex: none; font-weight: 700; font-style: normal; text-align: center; }
+.pvcheck > span { color: var(--text-2); min-width: 0; overflow-wrap: anywhere; }
+.pvcheck.ok > i { color: var(--green); }
+.pvcheck.warn > i { color: var(--amber); }
+.pvcheck.error > i { color: var(--red); }
+.pvcheck.error > span { color: var(--text); }
+.pvcheck.info > i { color: var(--muted); }
+.dialog > .body.runbody { padding: 18px 20px; }
+.runstatus { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--radius); background: var(--raised); }
+.runstatus > svg { flex: none; width: 18px; height: 18px; }
+.runstatus.ok { background: rgba(46, 189, 133, 0.10); }
+.runstatus.ok > svg { color: var(--green); }
+.runstatus.err { background: var(--red-tint); align-items: flex-start; }
+.runstatus.err > svg { color: var(--red); }
+.runstatus.warn { background: var(--amber-tint); }
+.runstatus.run .spinner { color: var(--blue); }
+.runstatus b { font-weight: 500; }
+.runstatus .msg { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.runstatus .msg > span { font-family: var(--mono); font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; }
+.runstatus .t { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; flex: none; }
+.runlog { background: var(--base); border: 1px solid var(--control); border-radius: var(--radius); padding: 10px 12px; font-family: var(--mono); font-size: 12px; line-height: 1.7; color: var(--text-2); max-height: 280px; min-height: 120px; overflow: auto; white-space: pre; }
+.runlog .blue { color: var(--blue); }
+.runlog .green { color: var(--green); }
+.runlog .muted { color: var(--muted); }
+.dialog .btn.cancel.runanother { color: var(--muted); padding: 0 12px; }
+/* A filter set from elsewhere (Open project), with its way out. */
+.fchip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 4px 0 10px; border-radius: var(--radius); background: var(--control); font-size: 12px; color: var(--text-2); white-space: nowrap; }
+.fchip .mono { font-family: var(--mono); color: var(--text); }
+.fchip button { border: 0; background: none; color: var(--blue); font-size: 12px; padding: 0 6px; height: 24px; border-radius: var(--radius-sm); }
+.fchip button:hover { color: #7FA6FF; }

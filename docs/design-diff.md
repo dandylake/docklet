@@ -5,7 +5,7 @@ Each M1 screen was compared with its board in `docs/design/png/` using screensho
 ## All screens
 
 - **Line height.** The app uses the browser's normal line height, like the boards. Fonts are Inter and JetBrains Mono from `@fontsource`, bundled with the app instead of loaded from Google Fonts, so a LAN-only install works offline. Glyphs can differ slightly from the PNGs because the boards were rendered with Google's builds.
-- **Header items from later milestones.** The search field and Run… are shown as designed but disabled and dimmed, with the tooltip "Coming in a later milestone" (plan decision 2). Dashboard works, and the Docklet logo links to it. Files works since M2.
+- **Header items from later milestones.** The search field is shown as designed but disabled and dimmed, with the tooltip "Coming in a later milestone" (plan decision 2). Dashboard works, and the Docklet logo links to it. Files works since M2, and Run… since M3: it opens the Run dialog on the current host.
 - **Lost connection to Docklet** is not designed. When the live stream has been down for 4 seconds, a banner styled like the States board's "remote host offline" bar appears under the header: "Lost the connection to Docklet. Reconnecting; live updates are paused until then."
 
 ## 01 · Dashboard
@@ -59,7 +59,7 @@ Each M1 screen was compared with its board in `docs/design/png/` using screensho
 
 - **Order.** Projects are listed alphabetically with Standalone last. Within a group (or the whole list with Group: None), containers that need attention come first, then running, then stopped, each by name. The board's order isn't alphabetical and no rule is given.
 - **"1 needs attention"** on group rows, not the board's "1 need attention" (plan, section 8).
-- **Files** in each row opens the container in Files. Stopped containers can't be browsed (listing runs programs inside them), so their Files button is disabled with "Start it to browse its files". The empty state's Run… is disabled with "Coming in a later milestone".
+- **Files** in each row opens the container in Files. Stopped containers can't be browsed (listing runs programs inside them), so their Files button is disabled with "Start it to browse its files". The empty state's Run… opens the Run dialog (since M3).
 - **Ports of stopped containers.** The board shows 8081 for the OOM-killed imgproxy. Docker only reports published ports for running containers, so stopped ones show "—". Ports bound to 127.0.0.1 show as plain text, not links. Ports link to the same host name the browser used to reach Docklet.
 - **State words.** Beyond the board's five, these follow plan section 8: "Starting" (health check not yet passed) with a green dot, "Paused" in amber, "Exited (N)" in red for a non-zero exit, "Created" and "Dead". "Needs attention" counts unhealthy, crash loop, OOM killed, non-zero exits and dead.
 - **While an action runs**, the row's state reads "Stopping…", "Starting…" or "Restarting…" and its button shows a spinner. A toast reports the result ("Stopped grafana · Took 1 second.") or Docker's error.
@@ -96,7 +96,8 @@ Each M1 screen was compared with its board in `docs/design/png/` using screensho
 Compared with `png/05-images.png` (list, inspect panel, Pull dialog).
 
 - **Order.** Images are sorted by size, largest first. The board's sample list is roughly in that order but has no stated rule.
-- **Run… and Prune unused…** are shown but disabled ("Coming in a later milestone"). Run needs the Run dialog (board 04). Pruning from here has no designed dialog; the Dashboard's Review and prune… covers unused images meanwhile.
+- **Run…** opens the Run dialog (since M3) with `docker run -d --name <last part of the image name> <image>` filled in. An untagged image starts from `docker run -d <short ID>`.
+- **Prune unused…** is shown but disabled ("Coming in a later milestone"). Pruning from here has no designed dialog; the Dashboard's Review and prune… covers unused images meanwhile.
 - **Used by chips** show each container's real state: a green dot when it's up, a grey dot otherwise. The board shows every chip green.
 - **Chips are links** to the container's page.
 - **Remove… on an in-use image** is disabled. Its tooltip names the containers and says to remove them first. The board shows only the disabled colour.
@@ -330,3 +331,22 @@ Compared with `png/17-dialogs.png` (Delete, Permissions, Move to, New folder, Ne
   - The name starts as the item's name, or the folder's for several items, with the format's extension and " (2)" when it's taken. Changing the format changes the extension. Until you edit the name, it's suggested afresh.
   - Format is a segmented control: zip, tar.gz or tar. The archive goes into this folder, as the line under it says.
 - **All of them:** jobs (delete, move, copy, extract, compress) close their dialog once started and show progress in a notification, with Cancel where the job can be cancelled. Delete can't be. The folder reloads when the job ends.
+
+## 04 · Run dialog
+
+Compared with `png/04-run-dialog.png` and the board's source, both tabs, the running view and the finished view, against the fake engine with a stand-in Docker CLI (`make dev-fake`).
+
+- **Position.** The dialog opens 110 px from the top like every other dialog, not 48 px as on the board.
+- **What will happen comes from the host.** The preview is asked for 400 ms after typing stops. Until the first answer the column reads "Paste a command to see what it will do." (or the compose equivalent), and "Checking…" with a spinner while it waits. Text that can't be parsed shows the reason in red in place of the rows.
+- **Checks have four levels.** As on the board, ✓ is green and ! amber. There are two levels the board doesn't show: an info line in grey (for example "Runs in the background: -d added, -it removed") and an error in red, which disables Run container or Deploy project. The button is also disabled while the preview is for other text than what's typed. The run is checked again on the host when it starts. If something changed in between, the dialog stays open and shows why, as an alert.
+- **Saved to** shows the stacks folder's real path. A long path is cut from the left so its end stays visible, with the whole path in the tooltip.
+- **The compose editor** is a plain textarea over the coloured lines, with line numbers. It has no Tab indent, so Tab still moves focus.
+- **Running view** (not designed). It has the finished view's layout, with a spinner, "Running jellyfin…" or "Deploying media…", and a timer. The output streams in as it comes. The footer has Cancel run or Cancel deploy, Run in background (closes the dialog; the job carries on in a notification) and the primary button, busy.
+- **Finished view.**
+  - The time reads "finished in 41 s".
+  - The output keeps the last 1000 lines, with "… N earlier lines not kept" above them.
+  - Open container goes to the new container's page.
+  - Open project goes to Containers filtered to the project. The filter shows as a chip, "Project media", with Clear.
+  - The Open http://… button appears only when something publishes a port on the local host. It uses the address Docklet was opened with.
+- **Failed and cancelled views** (not designed). These use the finished view with a red or amber status: "Couldn't deploy media" and the last error line from Docker, or "Cancelled the deploy. Some containers may have started." The footer has Close, plus Back to edit when there's typed text to go back to. After a failed deploy, Back to edit may replace the compose.yaml that deploy left.
+- **Notifications.** A deploy finished or failed in the background gets View output in its notification. That reopens the dialog on the job, without the tabs.

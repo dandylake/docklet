@@ -5,7 +5,7 @@ import { installRouter, match, navigate, path, query } from './lib/router';
 import { loadSession, session } from './lib/session';
 import { live } from './lib/stream';
 import { loadHosts, watchHosts } from './lib/hosts';
-import { watchJobs } from './lib/jobs';
+import { jobViewers, watchJobs } from './lib/jobs';
 import { Header } from './components/Header';
 import { NotFound } from './pages/NotFound';
 import { SignIn } from './pages/SignIn';
@@ -21,6 +21,10 @@ import { Settings } from './pages/settings/Settings';
 import { Setup } from './pages/Setup';
 import { DialogHost } from './components/Dialog';
 import { Toasts } from './components/Toasts';
+import { openRun } from './pages/run/RunDialog';
+
+// A deploy's notification reopens its output in the Run dialog.
+jobViewers.deploy = (j) => openRun({ host: j.host, jobId: j.id });
 
 const PUBLIC = ['/setup', '/signin'];
 

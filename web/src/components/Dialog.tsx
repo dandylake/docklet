@@ -17,7 +17,10 @@ export interface DialogProps {
   onClose: () => void;
   footer?: ComponentChildren;
   children?: ComponentChildren;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+  /** Extra classes for the dialog and for its body. */
+  class?: string;
+  bodyClass?: string;
   busy?: boolean;
   closeButton?: boolean;
   label?: string;
@@ -89,14 +92,14 @@ export function Dialog(p: DialogProps) {
           </button>
         ) : null}
       </header>
-      {p.children != null ? <div class="body">{p.children}</div> : null}
+      {p.children != null ? <div class={p.bodyClass ? 'body ' + p.bodyClass : 'body'}>{p.children}</div> : null}
       {p.footer ? <footer>{p.footer}</footer> : null}
     </>
   );
 
   return (
     <div class="overlay" onMouseDown={(e) => e.target === e.currentTarget && !p.busy && p.onClose()}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="dlg-title" aria-label={p.label} tabIndex={-1} class={'dialog ' + (p.size ?? '')}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="dlg-title" aria-label={p.label} tabIndex={-1} class={['dialog', p.size, p.class].filter(Boolean).join(' ')}>
         {p.onSubmit ? (
           <form
             style="display: contents"

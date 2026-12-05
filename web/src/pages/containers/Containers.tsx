@@ -4,6 +4,7 @@ import { useSignal } from '@preact/signals';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { hostPath } from '../../lib/api';
 import { currentHost, hostLabel } from '../../lib/hosts';
+import { openRun } from '../run/RunDialog';
 import { query, setQuery } from '../../lib/router';
 import { live } from '../../lib/stream';
 import { useHostList } from '../../lib/useHostList';
@@ -32,7 +33,6 @@ import { MenuButton } from '../../components/Menu';
 import { openDialog } from '../../components/Dialog';
 import { notify } from '../../components/Toasts';
 import { DockerUnreachable, EmptyState, LoadError, NoMatch } from '../../components/States';
-import { LATER } from '../../components/Header';
 import { locationHref } from '../../lib/files';
 import { navigate } from '../../lib/router';
 import { RemoveDialog } from './RemoveDialog';
@@ -68,6 +68,8 @@ export function Containers() {
   const filter = (q.get('state') as StateFilter) || 'all';
   const text = q.get('q') ?? '';
   const grouped = q.get('group') !== 'none';
+  // One Compose project, from Open project in the Run dialog.
+  const project = q.get('project') ?? '';
   const list = useHostList<Container[]>(host, hostPath(host, 'containers'), ['container']);
   const stats = useSignal<Record<string, Brief>>({});
   const selection = useSignal(new Set<string>());
@@ -94,11 +96,14 @@ export function Containers() {
 
   const counts = useMemo(() => {
     const c = { all: 0, running: 0, attention: 0, stopped: 0 };
-    for (const x of all ?? []) for (const f of FILTERS) if (passes(x, f.value)) c[f.value]++;
+    for (const x of all ?? []) for (const f of FILTERS) if ((!project || x.project === project) && passes(x, f.value)) c[f.value]++;
     return c;
-  }, [all]);
+  }, [all, project]);
 
-  const visible = useMemo(() => (all ? all.filter((c) => passes(c, filter) && matchesText(c, text)).sort(byStateThenName) : undefined), [all, filter, text]);
+  const visible = useMemo(
+    () => (all ? all.filter((c) => (!project || c.project === project) && passes(c, filter) && matchesText(c, text)).sort(byStateThenName) : undefined),
+    [all, filter, text, project],
+  );
 
   const act = async (c: Container, a: Action) => {
     setBusy((b) => ({ ...b, [c.id]: a }));
@@ -322,7 +327,7 @@ export function Containers() {
   const name = hostLabel(host);
   const n = selection.value.size;
   const chosen = (all ?? []).filter((c) => selection.value.has(c.id));
-  const clear = () => setQuery({ state: null, q: null });
+  const clear = () => setQuery({ state: null, q: null, project: null });
 
   if (list.unreachable) {
     return (
@@ -349,6 +354,14 @@ export function Containers() {
           options={FILTERS.map((f) => ({ value: f.value, label: f.label, count: all ? counts[f.value] : undefined, countClass: f.value === 'attention' && counts.attention ? 'amber' : undefined }))}
         />
         <FilterBox label="Filter containers" placeholder="Filter by name, image or port" value={text} onValue={(v) => setQuery({ q: v || null })} />
+        {project ? (
+          <span class="fchip">
+            Project <span class="mono">{project}</span>
+            <button type="button" onClick={() => setQuery({ project: null })} aria-label={`Show all projects, not only ${project}`}>
+              Clear
+            </button>
+          </span>
+        ) : null}
         <div class="end">
           <span class="muted" style="font-size: 12px">
             Group
@@ -386,7 +399,7 @@ export function Containers() {
           loadingLabel="Loading containers…"
           empty={
             all && all.length === 0 ? (
-              <EmptyState title="No containers yet" action={<button type="button" class="btn" disabled title={LATER}>Run…</button>}>
+              <EmptyState title="No containers yet" action={<button type="button" class="btn" onClick={() => openRun({ host })}>Run…</button>}>
                 Paste a <span class="mono">docker run</span> command or a Compose file to start one.
               </EmptyState>
             ) : (

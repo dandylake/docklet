@@ -8,6 +8,7 @@
 import { signal } from '@preact/signals';
 import { ApiError, del, hostPath, post } from './api';
 import type { Entry } from './files';
+import { settings } from './settings';
 import { notify } from '../components/Toasts';
 
 export type UploadState = 'waiting' | 'sending' | 'asking' | 'paused' | 'done' | 'skipped' | 'cancelled' | 'failed';
@@ -26,6 +27,8 @@ export interface Upload {
   sent: number;
   chunkSize: number;
   overwrite: boolean;
+  /** Replaced a file without asking ("Confirm before overwriting" is off). */
+  replaced?: boolean;
   id?: string;
   error?: string;
 }
@@ -106,7 +109,8 @@ finished.add((u) => {
   if (panelsShown.value) return;
   doneUnseen++;
   if (uploads.value.some((x) => x.state === 'waiting' || x.state === 'sending')) return;
-  notify.ok(doneUnseen === 1 ? `Uploaded ${u.name}` : `Uploaded ${doneUnseen} files`, 'into ' + u.real);
+  const replaced = uploads.value.filter((x) => x.state === 'done' && x.replaced).length;
+  notify.ok(doneUnseen === 1 ? `Uploaded ${u.name}` : `Uploaded ${doneUnseen} files`, 'into ' + u.real + (replaced ? `, replacing ${replaced === 1 ? '1 file' : replaced + ' files'} that ${replaced === 1 ? 'was' : 'were'} there` : ''));
   doneUnseen = 0;
 });
 
@@ -223,6 +227,10 @@ async function upload(key: number, signal: AbortSignal, restarts = 0): Promise<v
     });
   } catch (e) {
     if (e instanceof ApiError && e.code === 'exists') {
+      if (!settings.value.confirmOverwrite) {
+        set(key, { overwrite: true, replaced: true, error: undefined });
+        return upload(key, signal, restarts);
+      }
       set(key, { state: 'asking', error: undefined });
       return;
     }

@@ -5,7 +5,7 @@ import { Component } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { hostPath } from '../../lib/api';
 import { live, logsTopic } from '../../lib/stream';
-import { int } from '../../lib/format';
+import { int, stamp } from '../../lib/format';
 import { Segmented } from '../../components/Segmented';
 import { MenuButton } from '../../components/Menu';
 import { SearchIcon, CloseIcon } from '../../components/icons';
@@ -21,13 +21,10 @@ const BLOCK = 200;
 const MAX_LINES = 10000;
 const TAILS = [100, 500, 1000, 5000];
 
-/** 2026-12-03 10:01:12.044 in local time. */
+/** 2026-12-03 10:01:12.044 in Docklet's time zone and format. */
 export function logTime(t: string) {
   if (!t) return '';
-  const d = new Date(t);
-  if (isNaN(d.getTime())) return t;
-  const p = (n: number, w = 2) => String(n).padStart(w, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${p(d.getMilliseconds(), 3)}`;
+  return stamp(t) || t;
 }
 
 /** Holds lines in blocks of 200 so a new batch only changes the last block. */

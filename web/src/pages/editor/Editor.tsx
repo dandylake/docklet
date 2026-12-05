@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ApiError } from '../../lib/api';
 import { isComposeFile, LANGS, langLabel, TAIL_LINES } from '../../lib/editor';
 import { baseName, crumbs, downloadUrl, editorHref, type Entry, fileKind, octal, parentPath, startDownload } from '../../lib/files';
-import { dayMonth, fileSize, int } from '../../lib/format';
+import { dayMonth, daysAgo, fileSize, int, time } from '../../lib/format';
 import { copyText } from '../../lib/hooks';
 import { type Job, jobs } from '../../lib/jobs';
 import { redeploy } from '../../lib/run';
@@ -229,9 +229,8 @@ export function Editor() {
 
 /** "at 05:24", or "on 3 Dec at 05:24" before today. */
 function changedAt(ms: number) {
-  const d = new Date(ms);
-  const hm = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  return d.toDateString() === new Date().toDateString() ? `at ${hm}` : `on ${dayMonth(d)} at ${hm}`;
+  const hm = time(ms);
+  return daysAgo(ms) === 0 ? `at ${hm}` : `on ${dayMonth(ms)} at ${hm}`;
 }
 
 const fileMeta = (e: Entry) => `${fileSize(e.size)} · ${octal(e.mode)} · ${e.owner || e.uid}:${e.group || e.gid}`;
@@ -561,7 +560,7 @@ function Refusal({ tab }: { tab: Tab }) {
         <p>
           {binary
             ? 'It contains data that isn’t text, so editing it here would likely corrupt it.'
-            : `The editor opens files up to ${fileSize(tab.limit ?? 0)} (set with DOCKLET_MAX_EDIT_MB). You can still read the end of it.`}
+            : <>The editor opens files up to {fileSize(tab.limit ?? 0)} (change in <a href="/settings/general">Settings → General</a>). You can still read the end of it.</>}
         </p>
         <span class="acts">
           {binary ? (

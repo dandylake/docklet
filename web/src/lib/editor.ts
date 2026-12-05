@@ -1,6 +1,7 @@
 // The editor's side of the /fs API (read with a version tag, save with If-Match),
 // and the pure helpers the editor page is built from: which language a file is,
 // and which lines changed since the last save (the gutter's green marks).
+import { settings } from './settings';
 import { api, get } from './api';
 import { type Entry, fsPath } from './files';
 
@@ -31,8 +32,12 @@ export interface Saved {
 /** The last lines the "Too large" state offers. */
 export const TAIL_LINES = 1000;
 
+/** Reads a file for the editor, up to Settings · General's limit. */
 export const readText = (host: string, t: string, path: string, opts: { force?: boolean; tail?: number } = {}, signal?: AbortSignal) =>
-  get<TextFile>(fsPath(host, 'read', { t, path, force: opts.force ? '1' : undefined, tail: opts.tail ? String(opts.tail) : undefined }), { signal });
+  get<TextFile>(
+    fsPath(host, 'read', { t, path, force: opts.force ? '1' : undefined, tail: opts.tail ? String(opts.tail) : undefined, max: String(settings.value.maxEditMB * 1024 * 1024) }),
+    { signal },
+  );
 
 export const writeText = (host: string, t: string, path: string, version: string, body: { text: string; encoding: string; eol: string }) =>
   api<Saved>('PUT', fsPath(host, 'write', { t, path }), body, { headers: { 'If-Match': `"${version}"` } });

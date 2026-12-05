@@ -4,6 +4,7 @@ import { act } from 'preact/test-utils';
 import type { Entry, Locations } from '../../lib/files';
 import { DeleteDialog, ExtractDialog, type Here, newFile, newFolder, PermissionsDialog } from './dialogs';
 import { MoveDialog } from './MoveDialog';
+import { DEFAULTS, settings } from '../../lib/settings';
 
 const e = (name: string, type: Entry['type'] = 'file', extra: Partial<Entry> = {}): Entry => ({
   name, type, size: 10, mtime: 0, mode: 0o644, perm: '', uid: 1000, gid: 1000, owner: 'deploy', group: 'deploy', ...extra,
@@ -113,7 +114,6 @@ describe('New folder', () => {
 describe('New file', () => {
   it('opens the new file in the editor, unless that box is unticked', async () => {
     serve({ 'POST /fs/newfile': (c) => [201, e(c.url.searchParams.get('path')!.split('/').pop()!)] });
-    localStorage.removeItem('docklet.files.editNew');
     const made = vi.fn();
     const edit = vi.fn();
     let root = mount(newFile(here, made, edit)(() => {}));
@@ -123,7 +123,6 @@ describe('New file', () => {
     await flush();
     expect(edit).toHaveBeenCalledWith(expect.objectContaining({ name: 'notes.md' }));
 
-    // Unticking it is remembered.
     document.body.innerHTML = '';
     root = mount(newFile(here, made, edit)(() => {}));
     act(() => (root.querySelector('label.check input') as HTMLInputElement).click());
@@ -132,7 +131,16 @@ describe('New file', () => {
     await flush();
     expect(made).toHaveBeenCalledTimes(2);
     expect(edit).toHaveBeenCalledTimes(1);
-    expect(localStorage.getItem('docklet.files.editNew')).toBe('0');
+  });
+
+  it('starts the tick from Settings · General', () => {
+    settings.value = { ...DEFAULTS, openInEditor: false };
+    try {
+      const root = mount(newFile(here, vi.fn(), vi.fn())(() => {}));
+      expect((root.querySelector('label.check input') as HTMLInputElement).checked).toBe(false);
+    } finally {
+      settings.value = DEFAULTS;
+    }
   });
 });
 

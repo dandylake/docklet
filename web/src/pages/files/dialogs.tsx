@@ -3,6 +3,7 @@
 // Each takes "here": the folder the explorer shows, with its entries for name checks.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ApiError } from '../../lib/api';
+import { settings } from '../../lib/settings';
 import {
   type ArchiveFormat,
   archiveStem,
@@ -151,10 +152,9 @@ export function newFile(here: Here, onDone: (e: Entry) => void, onEdit?: (e: Ent
   return (close: () => void) => <NewFileDialog here={here} onDone={onDone} onEdit={onEdit} onClose={close} />;
 }
 
-const OPEN_AFTER = 'docklet.files.editNew';
-
+// The tick starts from Settings · General's "Open text files in the editor".
 function NewFileDialog(p: { here: Here; onDone: (e: Entry) => void; onEdit?: (e: Entry) => void; onClose: () => void }) {
-  const [edit, setEdit] = useState(localStorage.getItem(OPEN_AFTER) !== '0');
+  const [edit, setEdit] = useState(settings.value.openInEditor);
   return (
     <NameDialog
       title="New file"
@@ -169,13 +169,7 @@ function NewFileDialog(p: { here: Here; onDone: (e: Entry) => void; onEdit?: (e:
       onClose={p.onClose}
     >
       {p.onEdit ? (
-        <Checkbox
-          checked={edit}
-          onChange={(v) => {
-            setEdit(v);
-            localStorage.setItem(OPEN_AFTER, v ? '1' : '0');
-          }}
-        >
+        <Checkbox checked={edit} onChange={setEdit}>
           Open in the editor after creating
         </Checkbox>
       ) : null}
@@ -532,7 +526,7 @@ export function ExtractDialog(p: { here: Here; item: Entry; onClose: () => void 
   const { here, item } = p;
   const [info, setInfo] = useState<StatResult['archive'] | null>(null);
   const [where, setWhere] = useState<Where>('new');
-  const [ask, setAsk] = useState<Ask>('Ask');
+  const [ask, setAsk] = useState<Ask>(settings.value.confirmOverwrite ? 'Ask' : 'Overwrite');
   const folder = freeName(archiveStem(item.name), new Set(here.entries.map((e) => e.name)));
   const job = useJobStart(
     (c) =>

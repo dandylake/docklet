@@ -24,6 +24,8 @@ const DefaultChunk = 50 << 20
 const (
 	HeaderUploadedT    = "Docklet-Uploaded-Location"
 	HeaderUploadedPath = "Docklet-Uploaded-Path"
+	// HeaderUploadedReplaced is "1" when the upload replaced a file that was there.
+	HeaderUploadedReplaced = "Docklet-Uploaded-Replaced"
 )
 
 func (a *Agent) uploadRoutes() {
@@ -162,12 +164,12 @@ func (a *Agent) createUpload(w http.ResponseWriter, r *http.Request, req UploadR
 	}
 	st := UploadState{ID: u.ID, Offset: offset, Size: u.Size, ChunkSize: a.fs.cfg.ChunkSize}
 	if offset == u.Size { // empty, or all there before a reload
-		e, err := a.finishUpload(ctx, u, loc)
+		e, replaced, err := a.finishUpload(ctx, u, loc)
 		if err != nil {
 			return err
 		}
 		st.Done, st.Entry = true, &e
-		uploaded(w, u)
+		uploaded(w, u, replaced)
 	}
 	w.Header().Set("Upload-Offset", strconv.FormatInt(st.Offset, 10))
 	httpx.JSON(w, http.StatusCreated, st)
@@ -196,9 +198,12 @@ func mkdirAll(ctx context.Context, loc *opened, dir string) error {
 	return nil
 }
 
-func uploaded(w http.ResponseWriter, u *files.Upload) {
+func uploaded(w http.ResponseWriter, u *files.Upload, replaced bool) {
 	w.Header().Set(HeaderUploadedT, u.T)
 	w.Header().Set(HeaderUploadedPath, u.Target())
+	if replaced {
+		w.Header().Set(HeaderUploadedReplaced, "1")
+	}
 }
 
 // uploadOffset is how much has arrived: the partial file's size.
@@ -311,35 +316,38 @@ func (a *Agent) handleUploadChunk(w http.ResponseWriter, r *http.Request, u *fil
 		httpx.JSON(w, http.StatusOK, st)
 		return nil
 	}
-	e, err := a.finishUpload(r.Context(), u, loc)
+	e, replaced, err := a.finishUpload(r.Context(), u, loc)
 	if err != nil {
 		return err
 	}
 	st.Done, st.Entry = true, &e
-	uploaded(w, u)
+	uploaded(w, u, replaced)
 	httpx.JSON(w, http.StatusCreated, st)
 	return nil
 }
 
-// finishUpload puts the file in place and ends the session.
-func (a *Agent) finishUpload(ctx context.Context, u *files.Upload, loc *opened) (files.Entry, error) {
-	var e files.Entry
-	var err error
+// finishUpload puts the file in place and ends the session. replaced says a file
+// was there and was overwritten.
+func (a *Agent) finishUpload(ctx context.Context, u *files.Upload, loc *opened) (e files.Entry, replaced bool, err error) {
+	if u.Overwrite {
+		_, serr := loc.Stat(ctx, u.Target())
+		replaced = serr == nil
+	}
 	if host, ok := loc.Location.(*files.Host); ok && !u.Staged {
 		e, err = host.FinishPartial(ctx, u.Partial(), u.Target(), u.Overwrite)
 	} else {
 		var f *os.File
 		if f, err = os.Open(a.uploads().StagedPath(u.ID)); err != nil {
-			return e, err
+			return e, false, err
 		}
 		e, err = loc.Write(ctx, u.Target(), f, files.WriteOptions{Create: !u.Overwrite, Size: u.Size})
 		f.Close()
 	}
 	if err != nil {
-		return e, err
+		return e, false, err
 	}
 	a.uploads().Forget(u.ID)
-	return e, nil
+	return e, replaced, nil
 }
 
 func (a *Agent) handleUploadCancel(w http.ResponseWriter, r *http.Request, u *files.Upload, loc *opened) error {

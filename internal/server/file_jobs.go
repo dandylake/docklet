@@ -175,6 +175,9 @@ func fileJobSummary(op string, req agent.FileJobRequest, r *agent.FileJobResult)
 		}
 	}
 	var parts []string
+	if r.Replaced > 0 {
+		parts = append(parts, fmt.Sprintf("Replaced %s that %s already there.", plural(r.Replaced, "item"), map[bool]string{true: "was", false: "were"}[r.Replaced == 1]))
+	}
 	if n := len(r.Skipped); n > 0 {
 		var ex []string
 		for _, s := range r.Skipped[:min(n, 3)] {

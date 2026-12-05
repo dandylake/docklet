@@ -62,6 +62,8 @@ type FileJobResult struct {
 	Kept []string `json:"kept,omitempty"`
 	// Output is the archive made, or the folder extracted into.
 	Output string `json:"output,omitempty"`
+	// Replaced counts the items that were there and were overwritten (folders merge).
+	Replaced int `json:"replaced,omitempty"`
 }
 
 // FileFailure is an item a job couldn't handle.
@@ -219,6 +221,7 @@ type transfer struct {
 	dir, to  string
 	names    []string
 	conflict files.Conflict
+	replaced int // items already there that "overwrite" replaces
 }
 
 func (a *Agent) prepareTransfer(ctx context.Context, req FileJobRequest, verb string) (*transfer, func(), error) {
@@ -268,19 +271,21 @@ func (a *Agent) prepareTransfer(ctx context.Context, req FileJobRequest, verb st
 	if src.ref == dst.ref && to == req.Dir {
 		return fail(httpx.Errorf(http.StatusBadRequest, "same_folder", "That's the folder they're already in. Choose another one."))
 	}
-	if conflict == files.Fail {
+	replaced := 0
+	if conflict != files.Skip {
 		have, err := dst.Existing(ctx, to, req.Names)
 		if err != nil {
 			return fail(err)
 		}
-		if len(have) > 0 {
+		if len(have) > 0 && conflict == files.Fail {
 			return fail(newExists(have))
 		}
+		replaced = len(have)
 	}
 	if conflict == files.Fail {
 		conflict = files.Overwrite // nothing is there; anything new meanwhile is replaced
 	}
-	return &transfer{src: src, dst: dst, dir: req.Dir, to: to, names: req.Names, conflict: conflict}, done, nil
+	return &transfer{src: src, dst: dst, dir: req.Dir, to: to, names: req.Names, conflict: conflict, replaced: replaced}, done, nil
 }
 
 func parseConflict(s string) (files.Conflict, error) {
@@ -332,7 +337,7 @@ func (t *transfer) copy(ctx context.Context, p *jobProgress, op string) (*FileJo
 	if err != nil {
 		return nil, err
 	}
-	return &FileJobResult{Op: op, Files: res.Files, Bytes: res.Bytes, Skipped: res.Skipped}, nil
+	return &FileJobResult{Op: op, Files: res.Files, Bytes: res.Bytes, Skipped: res.Skipped, Replaced: t.replaced}, nil
 }
 
 func (a *Agent) prepareMove(ctx context.Context, req FileJobRequest) (jobRun, func(), error) {
@@ -384,6 +389,7 @@ func (t *transfer) rename(ctx context.Context, p *jobProgress) (*FileJobResult, 
 				res.Failed = append(res.Failed, FileFailure{Name: n, Error: fsError(err).Error()})
 				continue
 			}
+			res.Replaced++
 		}
 		if err := t.src.Rename(ctx, from, to); err != nil {
 			res.Failed = append(res.Failed, FileFailure{Name: n, Error: fsError(err).Error()})
@@ -450,6 +456,7 @@ func (a *Agent) prepareExtract(ctx context.Context, req FileJobRequest) (jobRun,
 		to, _ := files.Clean(dest.Dir)
 		t, done = &transfer{src: src, dst: src, dir: req.Dir, to: to, names: req.Names}, src.done
 	}
+	t.replaced = 0 // counted below against what the archive holds
 	fail := func(err error) (jobRun, func(), error) { done(); return nil, nil, err }
 	archive := path.Join(req.Dir, name)
 	summary, err := summarize(ctx, t.src, archive, format)
@@ -465,14 +472,15 @@ func (a *Agent) prepareExtract(ctx context.Context, req FileJobRequest) (jobRun,
 		if _, err := t.dst.Stat(ctx, target); err == nil {
 			return fail(newExists([]string{req.Name}))
 		}
-	} else if conflict == files.Fail {
+	} else if conflict != files.Skip {
 		have, err := t.dst.Existing(ctx, t.to, summary.Top)
 		if err != nil {
 			return fail(err)
 		}
-		if len(have) > 0 {
+		if len(have) > 0 && conflict == files.Fail {
 			return fail(newExists(have))
 		}
+		t.replaced = len(have)
 	}
 	if free, _, ok := t.dst.Free(ctx); ok && uint64(summary.Size) > free {
 		return fail(httpx.Errorf(http.StatusInsufficientStorage, "no_space",
@@ -503,7 +511,7 @@ func (a *Agent) prepareExtract(ctx context.Context, req FileJobRequest) (jobRun,
 		if err != nil {
 			return nil, err
 		}
-		return &FileJobResult{Op: "extract", Files: res.Files, Bytes: res.Bytes, Skipped: res.Skipped, Output: target}, nil
+		return &FileJobResult{Op: "extract", Files: res.Files, Bytes: res.Bytes, Skipped: res.Skipped, Output: target, Replaced: t.replaced}, nil
 	}, done, nil
 }
 

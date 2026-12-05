@@ -85,7 +85,7 @@ func TestUploadInChunks(t *testing.T) {
 	w, m := send(t, a, st.ID, 16, content[16:])
 	entry, _ := m["entry"].(map[string]any)
 	if w.Code != 201 || m["done"] != true || entry["name"] != "notes.txt" || entry["perm"] != "-rw-r--r--" ||
-		w.Header().Get(HeaderUploadedT) != "host:files" || w.Header().Get(HeaderUploadedPath) != "/www/notes.txt" {
+		w.Header().Get(HeaderUploadedT) != "host:files" || w.Header().Get(HeaderUploadedPath) != "/www/notes.txt" || w.Header().Get(HeaderUploadedReplaced) != "" {
 		t.Fatalf("last chunk: %d %v %v", w.Code, m, w.Header())
 	}
 	if b, _ := os.ReadFile(filepath.Join(root, "www", "notes.txt")); string(b) != content {
@@ -166,7 +166,9 @@ func TestUploadOverwriteAndCancel(t *testing.T) {
 	if b, _ := os.ReadFile(target); string(b) != "<h1>hi</h1>\n" {
 		t.Fatal("the old file changed before the upload finished")
 	}
-	send(t, a, st.ID, 2, "w\n")
+	if w, _ := send(t, a, st.ID, 2, "w\n"); w.Header().Get(HeaderUploadedReplaced) != "1" {
+		t.Fatalf("the finishing chunk doesn't say it replaced a file: %v", w.Header())
+	}
 	fi, _ := os.Stat(target)
 	if b, _ := os.ReadFile(target); string(b) != "new\n" || fi.Mode().Perm() != 0o640 {
 		t.Fatalf("replaced: %q %v", b, fi.Mode())

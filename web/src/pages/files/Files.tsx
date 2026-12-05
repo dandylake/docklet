@@ -1,7 +1,8 @@
 // Files (board 08): the Locations panel, then the explorer for one folder: back,
 // forward and up, the path, Filter this folder, the action bar (or the selection's
 // actions), Hidden files, the table, and the status bar.
-import { signal, useSignal } from '@preact/signals';
+import { computed, signal, useSignal } from '@preact/signals';
+import { settings } from '../../lib/settings';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ApiError } from '../../lib/api';
 import {
@@ -28,7 +29,7 @@ import {
   sortEntries,
   startDownload,
 } from '../../lib/files';
-import { fileSize, fileTime, plural } from '../../lib/format';
+import { fileSize, fileTime, fullTime, plural } from '../../lib/format';
 import { currentHost } from '../../lib/hosts';
 import { onJobDone } from '../../lib/jobs';
 import { navigate, query } from '../../lib/router';
@@ -54,10 +55,23 @@ const LAST_LOCATION = 'docklet.files.location';
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 /** What a row drag carries, so the folder it's dropped on knows what to move. */
 const MIME = 'application/x-docklet-files';
+// Hidden files start as Settings · General says; the toolbar's switch overrides
+// that until the tab closes.
 const HIDDEN = 'docklet.files.hidden';
 
 export const locations = signal<Record<string, { data?: Locations; error?: string }>>({});
-const showHidden = signal(localStorage.getItem(HIDDEN) === '1');
+const hiddenOverride = signal<boolean | null>(readHidden());
+const showHidden = computed(() => hiddenOverride.value ?? settings.value.showHidden);
+
+function readHidden(): boolean | null {
+  try {
+    localStorage.removeItem(HIDDEN); // kept per browser before M4
+    const v = sessionStorage.getItem(HIDDEN);
+    return v === null ? null : v === '1';
+  } catch {
+    return null;
+  }
+}
 const sort = signal<Sort>({ key: 'name', desc: false });
 
 export async function refreshLocations(host: string) {
@@ -201,12 +215,13 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
     if (a.kind === 'folder') go(filesHref(t, a.path));
     else if (a.kind === 'preview') window.open(a.url, '_blank', 'noopener');
     else if (a.kind === 'none') notify.err("Can't open " + e.name, a.why);
+    else if (!settings.value.openInEditor && e.type !== 'link') download([e]); // Settings: double-click downloads
     else edit(e);
   };
   // The editor opens any file; it explains binary and large ones itself.
   const canEdit = (e: Entry) => !isDir(e) && e.type !== 'other' && !(e.type === 'link' && !e.targetType);
   const edit = (e: Entry) => canEdit(e) && navigate(editorHref(t, joinPath(path, e.name)));
-  const download = (sel: Entry[]) => startDownload(downloadUrl(host, t, path, sel));
+  const download = (sel: Entry[]) => startDownload(downloadUrl(host, t, path, sel, settings.value.downloadFormat));
   const selectOnly = (name: string) => {
     selection.value = new Set([name]);
     anchor.current = name;
@@ -396,7 +411,7 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
       },
     },
     { key: 'size', header: head('size', 'Size'), class: 'r mono nowrap text-2', cell: (e) => (isDir(e) ? '—' : fileSize(e.size)) },
-    { key: 'mtime', header: head('mtime', 'Modified'), class: 'nowrap text-2', cell: (e) => <span title={new Date(e.mtime).toLocaleString()}>{fileTime(e.mtime)}</span> },
+    { key: 'mtime', header: head('mtime', 'Modified'), class: 'nowrap text-2', cell: (e) => <span title={fullTime(e.mtime)}>{fileTime(e.mtime)}</span> },
     { key: 'perm', header: 'Permissions', class: 'mono nowrap muted', cell: (e) => e.perm },
     { key: 'owner', header: 'Owner', class: 'mono nowrap muted', cell: (e) => <span title={e.group !== e.owner ? `group ${e.group}` : undefined}>{e.owner}</span> },
     { key: 'menu', header: <span class="sr-only">Actions</span>, class: 'actions', style: 'width: 44px', cell: (e) => <MenuButton label={'Actions for ' + e.name} items={rowMenu(e)} class="btn row icon ghosty" /> },
@@ -596,8 +611,8 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
             label="Show hidden files"
             on={hidden}
             onChange={(on) => {
-              showHidden.value = on;
-              localStorage.setItem(HIDDEN, on ? '1' : '0');
+              hiddenOverride.value = on;
+              sessionStorage.setItem(HIDDEN, on ? '1' : '0');
             }}
           />
         </span>

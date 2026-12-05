@@ -62,8 +62,13 @@ func TestCopyAndMove(t *testing.T) {
 		t.Fatalf("conflict: %d %v", code, m)
 	}
 	code, _, lines = runJob(t, a, "copy", `{"t":"host:files","dir":"/","names":["www","blob.bin"],"to":{"t":"host:files","dir":"/archive"},"conflict":"skip"}`)
-	if r := end(t, lines); code != 200 || r.Files != 1 || len(r.Skipped) != 1 || r.Skipped[0].Name != "www/index.html" {
+	if r := end(t, lines); code != 200 || r.Files != 1 || len(r.Skipped) != 1 || r.Skipped[0].Name != "www/index.html" || r.Replaced != 0 {
 		t.Fatalf("skip: %+v", r)
+	}
+	// Overwriting counts what was there: www and blob.bin, not big.log.
+	code, _, lines = runJob(t, a, "copy", `{"t":"host:files","dir":"/","names":["www","blob.bin","big.log"],"to":{"t":"host:files","dir":"/archive"},"conflict":"overwrite"}`)
+	if r := end(t, lines); code != 200 || r.Replaced != 3 {
+		t.Fatalf("overwrite: %+v", r)
 	}
 	for body, want := range map[string]string{
 		`{"t":"host:files","dir":"/","names":["www"],"to":{"t":"host:files","dir":"/www"}}`:      "into_itself",
@@ -80,7 +85,7 @@ func TestCopyAndMove(t *testing.T) {
 
 	// Move inside the location is a rename; across locations it copies and removes.
 	code, _, lines = runJob(t, a, "move", `{"t":"host:files","dir":"/archive","names":["big.log"],"to":{"t":"host:files","dir":"/www"}}`)
-	if r := end(t, lines); code != 200 || r.Files != 1 {
+	if r := end(t, lines); code != 200 || r.Files != 1 || r.Replaced != 0 {
 		t.Fatalf("move: %+v", r)
 	}
 	if _, err := os.Stat(filepath.Join(root, "www", "big.log")); err != nil {
@@ -135,7 +140,7 @@ func TestDeleteCompressExtract(t *testing.T) {
 		t.Fatalf("extracted: %q", b)
 	}
 	code, _, lines = runJob(t, a, "extract", `{"t":"host:files","dir":"/","names":["site.zip"],"conflict":"overwrite"}`)
-	if r := end(t, lines); code != 200 || r.Files != 2 {
+	if r := end(t, lines); code != 200 || r.Files != 2 || r.Replaced != 2 {
 		t.Fatalf("extract, overwriting: %+v", lines)
 	}
 	if _, m, _ := runJob(t, a, "extract", `{"t":"host:files","dir":"/","names":["big.log"]}`); m["code"] != "not_archive" {

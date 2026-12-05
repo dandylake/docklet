@@ -140,8 +140,21 @@ func TestBrowseReadAndSave(t *testing.T) {
 		t.Fatalf("conflict: %d %v", w.Code, m)
 	}
 
-	if w, m := req(t, a, "GET", "/fs/read?t=host:files&path=/big.log", ""); w.Code != 413 || m["code"] != "too_large" || m["entry"] == nil {
+	if w, m := req(t, a, "GET", "/fs/read?t=host:files&path=/big.log", ""); w.Code != 413 || m["code"] != "too_large" || m["entry"] == nil || m["limit"] != 1024.0 {
 		t.Fatalf("too large: %d %v", w.Code, m)
+	}
+	// The browser's limit (Settings · General) wins, up to the 50 MB cap.
+	if w, m := req(t, a, "GET", "/fs/read?t=host:files&path=/big.log&max=4096", ""); w.Code != 200 || m["text"] == nil {
+		t.Fatalf("under a larger limit: %d %v", w.Code, m)
+	}
+	if w, m := req(t, a, "GET", "/fs/read?t=host:files&path=/big.log&max=100", ""); w.Code != 413 || m["limit"] != 100.0 || m["error"] != "big.log is larger than the editor's limit of 100 bytes." {
+		t.Fatalf("under a smaller limit: %d %v", w.Code, m)
+	}
+	if w, m := req(t, a, "GET", "/fs/read?t=host:files&path=/big.log&max=999999999999", ""); w.Code != 200 {
+		t.Fatalf("a limit past the cap: %d %v", w.Code, m)
+	}
+	if a.editCeiling() != EditCap {
+		t.Fatalf("ceiling %d", a.editCeiling())
 	}
 	if w, m := req(t, a, "GET", "/fs/read?t=host:files&path=/big.log&tail=3", ""); w.Code != 200 || m["text"] != "line\nline\nline\n" || m["tail"] != true {
 		t.Fatalf("tail: %d %v", w.Code, m)

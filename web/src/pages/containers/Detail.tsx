@@ -6,7 +6,7 @@ import { currentHost, hostById, hostLabel } from '../../lib/hosts';
 import { live } from '../../lib/stream';
 import { navigate } from '../../lib/router';
 import { copyText, useTick } from '../../lib/hooks';
-import { bytes, clock, duration, memPair, pct, shortId } from '../../lib/format';
+import { bytes, clock, duration, memPair, pct, shortId, stamp } from '../../lib/format';
 import { type Action, ING, isUp, kindLabel, portURL } from '../../lib/containers';
 import { type Inspect, asContainer, classify, healthTest, interval, nameOf, project, restartPolicy, shellJoin } from '../../lib/inspect';
 import { useStats } from '../../lib/useStats';
@@ -233,10 +233,7 @@ export function ContainerDetail(props: { name: string; tab?: string }) {
 }
 
 function ymdhm(t: string) {
-  const d = new Date(t);
-  if (isNaN(d.getTime()) || d.getFullYear() < 1971) return '—';
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  return stamp(t, 'min') || '—';
 }
 
 function DetailsTab({ ins }: { ins: Inspect }) {

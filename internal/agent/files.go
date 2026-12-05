@@ -534,6 +534,13 @@ func countTree(ctx context.Context, loc files.Location, dir string) Count {
 	return c
 }
 
+// EditCap is the largest editor limit a browser can ask for: Settings' largest choice.
+const EditCap = 50 << 20
+
+// editCeiling is the most the editor reads or saves: the cap, or the configured
+// limit when that's larger (DOCKLET_MAX_EDIT_MB).
+func (a *Agent) editCeiling() int64 { return max(EditCap, a.fs.cfg.MaxEdit) }
+
 func (a *Agent) handleRead(w http.ResponseWriter, r *http.Request, req fsRequest) error {
 	q := r.URL.Query()
 	if n, _ := strconv.Atoi(q.Get("tail")); n > 0 {
@@ -544,11 +551,15 @@ func (a *Agent) handleRead(w http.ResponseWriter, r *http.Request, req fsRequest
 		httpx.JSON(w, http.StatusOK, t)
 		return nil
 	}
-	t, err := files.ReadText(r.Context(), req.loc, req.path, a.fs.cfg.MaxEdit, q.Get("force") == "1")
+	limit := a.fs.cfg.MaxEdit
+	if n, err := strconv.ParseInt(q.Get("max"), 10, 64); err == nil && n > 0 { // Settings · General's editor limit
+		limit = min(n, a.editCeiling())
+	}
+	t, err := files.ReadText(r.Context(), req.loc, req.path, limit, q.Get("force") == "1")
 	switch {
 	case errors.Is(err, files.ErrTooLarge):
-		httpx.JSON(w, http.StatusRequestEntityTooLarge, map[string]any{"code": "too_large", "entry": t.Entry, "limit": a.fs.cfg.MaxEdit,
-			"error": fmt.Sprintf("%s is larger than the editor's limit of %s.", path.Base(req.path), humanSize(a.fs.cfg.MaxEdit))})
+		httpx.JSON(w, http.StatusRequestEntityTooLarge, map[string]any{"code": "too_large", "entry": t.Entry, "limit": limit,
+			"error": fmt.Sprintf("%s is larger than the editor's limit of %s.", path.Base(req.path), humanSize(limit))})
 		return nil
 	case errors.Is(err, files.ErrBinary):
 		httpx.JSON(w, http.StatusUnsupportedMediaType, map[string]any{"code": "binary", "entry": t.Entry,
@@ -583,13 +594,17 @@ type Saved struct {
 
 // handleWrite saves editor text. If-Match must carry the version the editor read;
 // a file changed since gets 409 with its current version.
+//
+// Saving is held to the editor's ceiling rather than the browser's limit: a file
+// opened under a larger limit must still save after the limit is lowered.
 func (a *Agent) handleWrite(w http.ResponseWriter, r *http.Request, req fsRequest) error {
 	match := r.Header.Get("If-Match")
 	if match == "" {
 		return httpx.Errorf(http.StatusPreconditionRequired, "no_version", "Saving needs the version the file was opened at (If-Match).")
 	}
 	var body WriteRequest
-	dec := io.LimitReader(r.Body, a.fs.cfg.MaxEdit*4+1<<20) // JSON escaping can grow text
+	ceiling := a.editCeiling()
+	dec := io.LimitReader(r.Body, ceiling*4+1<<20) // JSON escaping can grow text
 	if err := decodeJSON(dec, &body); err != nil {
 		return err
 	}
@@ -604,10 +619,10 @@ func (a *Agent) handleWrite(w http.ResponseWriter, r *http.Request, req fsReques
 	if err != nil {
 		return httpx.Errorf(http.StatusBadRequest, "encoding", err.Error())
 	}
-	if int64(len(b)) > a.fs.cfg.MaxEdit {
-		return httpx.Errorf(http.StatusRequestEntityTooLarge, "too_large", "The text is larger than the editor's limit of "+humanSize(a.fs.cfg.MaxEdit)+".")
+	if int64(len(b)) > ceiling {
+		return httpx.Errorf(http.StatusRequestEntityTooLarge, "too_large", "The text is larger than the editor's limit of "+humanSize(ceiling)+".")
 	}
-	cur, err := files.ReadText(r.Context(), req.loc, req.path, a.fs.cfg.MaxEdit, true)
+	cur, err := files.ReadText(r.Context(), req.loc, req.path, ceiling, true)
 	if err != nil && !errors.Is(err, files.ErrTooLarge) {
 		return err
 	}

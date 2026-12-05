@@ -7,7 +7,7 @@ import { currentHost, hostById, hostLabel } from '../../lib/hosts';
 import { live } from '../../lib/stream';
 import { useHostList } from '../../lib/useHostList';
 import { useTick } from '../../lib/hooks';
-import { ago, bytes, int, pct, plural } from '../../lib/format';
+import { ago, bytes, fullTime, int, pct, plural, time } from '../../lib/format';
 import { type Container, type Action } from '../../lib/containers';
 import { onJobDone, runningJob } from '../../lib/jobs';
 import {
@@ -224,8 +224,7 @@ function TopConsumers(props: { host: string; list: Container[] | undefined; ncpu
 // ---- events ----
 
 function hhmm(t: number) {
-  const d = new Date(t);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return time(t);
 }
 
 function Events(props: { host: string }) {
@@ -242,7 +241,7 @@ function Events(props: { host: string }) {
       <ol class="erows">
         {ev.data && !ev.data.length ? <li class="dnote">No state changes yet.</li> : null}
         {ev.data?.map((e) => (
-          <li key={e.seq} title={new Date(e.t).toLocaleString('en-GB')}>
+          <li key={e.seq} title={fullTime(e.t)}>
             <span class="et">{hhmm(e.t)}</span>
             <span class="eo">{e.object}</span>
             <span class={'ew ' + e.tone}>{e.what}</span>
@@ -305,7 +304,7 @@ function NeedsAttention(props: { host: string; containers: Container[] | undefin
                   </td>
                   <td class="adetail">{is.detail}</td>
                   <td class={'r mono' + (is.restarts > 2 ? ' red' : '')}>{int(is.restarts)}</td>
-                  <td class="mono" title={is.since ? new Date(is.since).toLocaleString('en-GB') : undefined}>
+                  <td class="mono" title={is.since ? fullTime(is.since) : undefined}>
                     {sinceShort(is.since)}
                   </td>
                   <td class="r nowrap">

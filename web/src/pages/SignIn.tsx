@@ -19,7 +19,7 @@ export function SignIn() {
   const [remember, setRemember] = useState(true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const host = session.value?.hostName;
+  const host = session.value?.displayName || session.value?.hostName;
 
   const fail = (e: unknown) => {
     const a = e as ApiError;

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answer, cancel, chunkInfo, type ChunkResult, enqueue, onPaused, onUploaded, resume, setTransport, totals, uploads } from './uploads';
+import { DEFAULTS, settings } from './settings';
 
 // A fake agent: sessions by id with the bytes it has, and names already in the folder.
 let sessions: Record<string, { name: string; size: number; have: number }>;
@@ -123,6 +124,20 @@ describe('uploads', () => {
     await settle();
     answer(uploads.value[2].key, false);
     expect(uploads.value[2].state).toBe('skipped');
+  });
+
+  it('replaces without asking when "Confirm before overwriting" is off', async () => {
+    settings.value = { ...DEFAULTS, confirmOverwrite: false };
+    try {
+      taken.add('hero.mp4');
+      enqueue('local', 'host:files', '/', '/data', [{ file: file('hero.mp4', 5), name: 'hero.mp4' }]);
+      await settle();
+      expect(states()).toEqual(['hero.mp4:done']);
+      expect(uploads.value[0].replaced).toBe(true);
+      expect(posts.map((p) => p.overwrite)).toEqual([false, true]);
+    } finally {
+      settings.value = DEFAULTS;
+    }
   });
 
   it('cancels and removes what arrived', async () => {

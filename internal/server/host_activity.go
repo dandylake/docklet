@@ -73,6 +73,9 @@ func (s *Server) hostChange(r *http.Request, h *hosts.Host) *change {
 		return &change{e: activity.Entry{Type: "files", Action: "Uploaded file"}, fill: func(hdr http.Header, e *activity.Entry) bool {
 			t, p := hdr.Get(agent.HeaderUploadedT), hdr.Get(agent.HeaderUploadedPath)
 			e.Target = FileTarget(t, p)
+			if hdr.Get(agent.HeaderUploadedReplaced) == "1" {
+				e.Detail = "Replaced the file that was there."
+			}
 			return p != ""
 		}}
 	}

@@ -20,7 +20,7 @@ import {
   when,
   whoText,
 } from '../../lib/activity';
-import { int } from '../../lib/format';
+import { fullTime, int } from '../../lib/format';
 import { useDebounced, useDelayed } from '../../lib/hooks';
 import { query, setQuery } from '../../lib/router';
 import { startDownload } from '../../lib/files';
@@ -195,7 +195,7 @@ function Row({ e }: { e: ActivityEntry }) {
   const target = targetText(e);
   return (
     <tr>
-      <td class="t" title={new Date(e.time).toLocaleString()}>
+      <td class="t" title={fullTime(e.time)}>
         {when(e.time)}
       </td>
       <td class="w">{whoText(e.who)}</td>

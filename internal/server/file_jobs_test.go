@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"docklet/internal/activity"
+	"docklet/internal/agent"
 	"docklet/internal/jobs"
 )
 
@@ -192,5 +193,17 @@ func TestDownloadsThroughThePanel(t *testing.T) {
 	res.Body.Close()
 	if csp := res.Header.Values("Content-Security-Policy"); len(csp) != 1 || !strings.Contains(csp[0], "script-src 'self'") {
 		t.Fatalf("API CSP: %q", csp)
+	}
+}
+
+func TestFileJobSummarySaysWhatWasReplaced(t *testing.T) {
+	req := agent.FileJobRequest{Names: []string{"www", "notes.txt"}}
+	_, detail := fileJobSummary("copy", req, &agent.FileJobResult{Files: 3, Bytes: 10, Replaced: 2})
+	if detail != "Replaced 2 items that were already there." {
+		t.Fatalf("%q", detail)
+	}
+	_, detail = fileJobSummary("extract", req, &agent.FileJobResult{Files: 3, Replaced: 1})
+	if detail != "Replaced 1 item that was already there." {
+		t.Fatalf("%q", detail)
 	}
 }

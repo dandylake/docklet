@@ -1,4 +1,5 @@
 // Number, size and time formatting used across pages.
+import { browserZone, settings, zone } from './settings';
 
 const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
 
@@ -67,45 +68,120 @@ export function ago(t: string | number | Date | undefined, now = Date.now()): st
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+// Every time is shown in Docklet's time zone and time format (Settings · General),
+// so "Today" and "Yesterday" fall on the same day boundaries in every browser.
+
+interface Parts {
+  y: number;
+  mo: number; // 0-11
+  d: number;
+  h: number; // 0-23
+  mi: number;
+  s: number;
+  ms: number;
+}
+
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function partsIn(d: Date, tz: string): Parts {
+  let f = formatters.get(tz);
+  if (!f) {
+    try {
+      f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+    } catch {
+      return partsIn(d, browserZone()); // a zone this browser doesn't know
+    }
+    formatters.set(tz, f);
+  }
+  const o: Record<string, string> = {};
+  for (const p of f.formatToParts(d)) o[p.type] = p.value;
+  return { y: +o.year, mo: +o.month - 1, d: +o.day, h: +o.hour % 24, mi: +o.minute, s: +o.second, ms: d.getMilliseconds() };
+}
+
+/** A time's calendar parts in Docklet's zone. */
+export function parts(t: string | number | Date): Parts {
+  return partsIn(new Date(t), zone());
+}
+
+/** Days since 1970 of a calendar date, for comparing days. */
+const dayNo = (p: Parts) => Math.round(Date.UTC(p.y, p.mo, p.d) / 86400000);
+
+const p2 = (n: number) => String(n).padStart(2, '0');
+
+/** "14:05" or "2:05 PM"; with seconds "14:05:09" or "2:05:09 PM". */
+function hm(p: Parts, seconds = false) {
+  const sec = seconds ? ':' + p2(p.s) : '';
+  if (settings.value.timeFormat === '12h') return `${p.h % 12 || 12}:${p2(p.mi)}${sec} ${p.h < 12 ? 'AM' : 'PM'}`;
+  return `${p2(p.h)}:${p2(p.mi)}${sec}`;
+}
+
 function validDate(t: string | number | Date | undefined): Date | null {
   if (!t) return null;
   const d = new Date(t);
-  return isNaN(d.getTime()) || d.getFullYear() < 1971 ? null : d;
+  return isNaN(d.getTime()) || d.getUTCFullYear() < 1971 ? null : d;
+}
+
+/** 14:05, or 2:05 PM. */
+export function time(t: string | number | Date | undefined, seconds = false): string {
+  const d = validDate(t);
+  return d ? hm(parts(d), seconds) : '—';
 }
 
 /** 3 Dec 2026 */
 export function date(t: string | number | Date | undefined): string {
   const d = validDate(t);
-  return d ? `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}` : '—';
+  if (!d) return '—';
+  const p = parts(d);
+  return `${p.d} ${MONTHS[p.mo]} ${p.y}`;
 }
 
 /** 3 Dec 2026, 14:05 */
 export function dateTime(t: string | number | Date | undefined): string {
   const d = validDate(t);
-  if (!d) return '—';
-  const p2 = (n: number) => String(n).padStart(2, '0');
-  return `${date(d)}, ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  return d ? `${date(d)}, ${hm(parts(d))}` : '—';
+}
+
+/** "3 Dec 2026, 14:05:09 (Europe/Warsaw)", for tooltips. */
+export function fullTime(t: string | number | Date | undefined): string {
+  const d = validDate(t);
+  return d ? `${date(d)}, ${hm(parts(d), true)} (${zone()})` : '';
 }
 
 /** "2 Jan", for dates close enough that the year is obvious. */
 export function dayMonth(t: string | number | Date | undefined): string {
   const d = validDate(t);
-  return d ? `${d.getDate()} ${MONTHS[d.getMonth()]}` : '—';
+  if (!d) return '—';
+  const p = parts(d);
+  return `${p.d} ${MONTHS[p.mo]}`;
 }
 
 /** 21 Nov this year, 21 Nov 2025 otherwise. */
 export function shortDate(t: string | number | Date | undefined, now = new Date()): string {
   const d = validDate(t);
   if (!d) return '—';
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}` + (d.getFullYear() !== now.getFullYear() ? ` ${d.getFullYear()}` : '');
+  const p = parts(d);
+  return `${p.d} ${MONTHS[p.mo]}` + (p.y !== parts(now).y ? ` ${p.y}` : '');
 }
 
 /** 14:05:09 */
 export function clock(t: string | number | Date): string {
-  const d = new Date(t);
-  return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  return time(t, true);
 }
 
+/** 2026-12-03 10:01 ('min'), 10:01:12 ('sec') or 10:01:12.044 ('ms'), as log lines and Details show it. */
+export function stamp(t: string | number | Date, to: 'min' | 'sec' | 'ms' = 'ms'): string {
+  const d = validDate(t);
+  if (!d) return '';
+  const p = parts(d);
+  const [clockPart, ampm] = hm(p, to !== 'min').split(' ');
+  const ms = to === 'ms' ? '.' + String(p.ms).padStart(3, '0') : '';
+  return `${p.y}-${p2(p.mo + 1)}-${p2(p.d)} ${clockPart}${ms}${ampm ? ' ' + ampm : ''}`;
+}
+
+/** 0 today, 1 yesterday, and so on, in Docklet's zone. */
+export function daysAgo(t: string | number | Date, now: string | number | Date = new Date()): number {
+  return dayNo(parts(now)) - dayNo(parts(t));
+}
 /** sha256:3f1c9a7e… → 3f1c9a7e2b4d */
 export function shortId(id: string | undefined, n = 12) {
   if (!id) return '—';
@@ -137,17 +213,13 @@ export function memPair(mem: number, limit: number) {
   return `${a} / ${b}`;
 }
 
-const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-
 /** "Today 05:02", "Yesterday 21:15", else "1 Dec". */
 export function dayOrDate(t: string | number | Date | undefined, now = new Date()): string {
   const d = validDate(t);
   if (!d) return '—';
-  const p2 = (n: number) => String(n).padStart(2, '0');
-  if (sameDay(d, now)) return `Today ${p2(d.getHours())}:${p2(d.getMinutes())}`;
-  const y = new Date(now);
-  y.setDate(y.getDate() - 1);
-  if (sameDay(d, y)) return `Yesterday ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  const days = daysAgo(d, now);
+  if (days === 0) return `Today ${time(d)}`;
+  if (days === 1) return `Yesterday ${time(d)}`;
   return shortDate(d, now);
 }
 
@@ -157,9 +229,7 @@ export function lastActive(t: string | number | Date | undefined, now = new Date
   if (!d) return '—';
   const s = (now.getTime() - d.getTime()) / 1000;
   if (s < 120) return 'Now';
-  const y = new Date(now);
-  y.setDate(y.getDate() - 1);
-  if (s >= 86400 && sameDay(d, y)) return 'Yesterday';
+  if (s >= 86400 && daysAgo(d, now) === 1) return 'Yesterday';
   return ago(d, now.getTime());
 }
 
@@ -167,10 +237,8 @@ export function lastActive(t: string | number | Date | undefined, now = new Date
 export function fileTime(t: string | number | Date | undefined, now = new Date()): string {
   const d = validDate(t);
   if (!d) return '—';
-  const day = dayOrDate(d, now);
-  if (day.startsWith('Today') || day.startsWith('Yesterday')) return day;
-  const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-  const days = Math.round((start(now) - start(d)) / 86400000);
+  const days = daysAgo(d, now);
+  if (days === 0 || days === 1) return dayOrDate(d, now);
   if (days >= 2 && days < 7) return `${days} days ago`;
   return shortDate(d, now);
 }

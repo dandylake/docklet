@@ -363,6 +363,13 @@ Compared with `png/13-settings-general.png`. Built in M4.
 - **Updates.** The pill reads Up to date, "0.5.0 available" (blue, with a Release notes link), Couldn't check (amber, the reason in the line below), Not checked yet, or Development build for a build that isn't a release. The line reads "Docklet 0.4.0 · checked today 04:00. Updating means…". The daily switch is part of the form and saved with it; Check now asks GitHub right away, even with the switch off.
 - **Unsaved changes.** The bar appears once anything differs from what's saved and goes away when it matches again. Save errors show under their field. Leaving for another page asks "Leave without saving?"; closing the tab gets the browser's own question.
 - **Switches** are 36×20 as on the board; the Files toolbar keeps its smaller one.
+- **Applied everywhere.**
+  - Every time on every page (logs, events, the activity log, sessions, file times, the editor's status bar, tooltips) is shown in the chosen zone and format, and "Today" and "Yesterday" fall on that zone's day boundaries. Tooltips name the zone: "3 Dec 2026, 14:05:09 (Europe/Warsaw)".
+  - Show hidden files is where Files starts. The toolbar's Hidden files switch overrides it until the tab closes.
+  - Open text files in the editor off: double-click downloads instead, and the New file dialog's "Open in the editor after creating" starts unticked. Edit in the row menu still opens the editor.
+  - Confirm before overwriting off: uploads, paste, drag-to-move and Extract replace without asking (Extract starts on Overwrite). The finished notice and the activity entry say how many items were replaced. The Move to dialog and deletes still ask.
+  - Folder and multi-file downloads use the chosen format.
+  - The editor's "Too large to edit" reads "change in Settings → General", as on the States board, with a link.
 
 ## 15 · Settings · Activity log
 

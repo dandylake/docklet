@@ -7,6 +7,7 @@ import { useState } from 'preact/hooks';
 import type { ApiError } from '../../lib/api';
 import { type Conflict, existing, startFileJob } from '../../lib/files';
 import { int, plural } from '../../lib/format';
+import { settings } from '../../lib/settings';
 import { Dialog, openDialog } from '../../components/Dialog';
 import { Button } from '../../components/Button';
 import { ErrorAlert } from '../../components/form';
@@ -46,7 +47,8 @@ export interface Dest {
 export async function transfer(host: string, op: 'copy' | 'move', from: { t: string; dir: string }, names: string[], to: Dest): Promise<boolean> {
   const start = (conflict: Conflict) => startFileJob(host, op, { t: from.t, dir: from.dir, names, to: { t: to.t, dir: to.dir }, conflict });
   try {
-    await start('fail');
+    // "Confirm before overwriting" off: replace without asking; the finished notice says how many.
+    await start(settings.value.confirmOverwrite ? 'fail' : 'overwrite');
     return true;
   } catch (e) {
     const ex = existing(e);

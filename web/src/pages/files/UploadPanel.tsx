@@ -53,6 +53,8 @@ function detail(u: Upload) {
     case 'paused':
     case 'failed':
       return u.error ?? '';
+    case 'done':
+      return u.replaced ? `${size} · replaced the one that was there` : size;
     default:
       return size;
   }

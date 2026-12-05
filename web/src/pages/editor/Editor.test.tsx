@@ -207,7 +207,8 @@ describe('Editor', () => {
     go('/access.log');
     await flush();
     expect(root.querySelector('.edrefuse .card')?.textContent).toContain('access.log · 212 MB');
-    expect(root.textContent).toContain('The editor opens files up to 5.0 MB');
+    expect(root.textContent).toContain('The editor opens files up to 5.0 MB (change in Settings → General)');
+    expect(calls.find((c) => c.url.searchParams.get('path') === '/access.log')!.url.searchParams.get('max')).toBe(String(5 * 1024 * 1024));
     act(() => button('View last 1,000 lines').click());
     await flush();
     expect(calls.at(-1)!.url.searchParams.get('tail')).toBe('1000');

@@ -1,7 +1,7 @@
 // The activity log viewer's side of GET /api/activity: filters, pages, and how an
 // entry reads in the table (board 15).
 import { get } from './api';
-import { bytes, date, fileSize, shortDate } from './format';
+import { bytes, date, daysAgo, fileSize, shortDate, time } from './format';
 
 export type ActivityType = 'signin' | 'containers' | 'files' | 'hosts' | 'settings';
 
@@ -70,19 +70,14 @@ export const loadActivity = (f: Filters, before?: string, signal?: AbortSignal, 
 
 export const csvUrl = (f: Filters, now = Date.now()) => '/api/activity.csv?' + activityParams(f, now);
 
-const p2 = (n: number) => String(n).padStart(2, '0');
-const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-
 /** "05:31:12" today, "Yesterday 22:14", "30 Nov 16:20", "30 Nov 2025 16:20". */
 export function when(t: string, now = new Date()): string {
   const d = new Date(t);
   if (isNaN(d.getTime())) return '—';
-  if (sameDay(d, now)) return `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
-  const hm = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
-  const y = new Date(now);
-  y.setDate(y.getDate() - 1);
-  if (sameDay(d, y)) return `Yesterday ${hm}`;
-  return `${shortDate(d, now)} ${hm}`;
+  const days = daysAgo(d, now);
+  if (days === 0) return time(d, true);
+  if (days === 1) return `Yesterday ${time(d)}`;
+  return `${shortDate(d, now)} ${time(d)}`;
 }
 
 /** A detail as an aside: "Exit code 0." → "exit code 0". */

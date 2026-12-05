@@ -140,7 +140,7 @@ func runPanel() error {
 	go checker.Run(ctx)
 	srv := server.New(server.Options{Config: cfg, Log: log, UI: web.Dist(), Auth: authSvc, Hub: hub, Hosts: registry, Jobs: jobMgr, Activity: act,
 		HostNames: hostNames, HostLabel: hostLabel(local), Settings: settingsStore, Updates: checker,
-		CLI: rc.CLI, Started: started, Logs: logs, Self: rc.Self})
+		CLI: rc.CLI, Started: started, Logs: logs, Self: rc.Self, HostStore: hosts.NewStore(store)})
 	hs := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           srv.Handler(),
@@ -149,6 +149,7 @@ func runPanel() error {
 		// No WriteTimeout: SSE, log follows and exec responses are long-lived.
 	}
 	go srv.WatchNotices(ctx)
+	go srv.WatchHosts(ctx)
 	errc := make(chan error, 1)
 	go func() { errc <- hs.ListenAndServe() }()
 	log.Info("docklet listening", "addr", cfg.Addr, "version", version.Version)
@@ -160,6 +161,8 @@ func runPanel() error {
 	}
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
+	// Agent links are hijacked connections, which Shutdown leaves alone.
+	srv.CloseLinks()
 	if err := hs.Shutdown(shutdownCtx); err != nil && !errors.Is(err, context.DeadlineExceeded) {
 		return err
 	}

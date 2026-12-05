@@ -32,7 +32,7 @@ var jobIDRe = regexp.MustCompile(`^[0-9a-f]{16}$`)
 // nothing to run for it: job changes, a job's output, and notices.
 func PublishedTopic(topic string) bool {
 	id, ok := strings.CutPrefix(topic, JobTopicPrefix)
-	return topic == JobsTopic || topic == NoticesTopic || (ok && jobIDRe.MatchString(id))
+	return topic == JobsTopic || topic == NoticesTopic || topic == HostsTopic || (ok && jobIDRe.MatchString(id))
 }
 
 // Deploy modes.

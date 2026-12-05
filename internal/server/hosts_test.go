@@ -75,12 +75,17 @@ func fullHarness(t *testing.T) (*harness, *fakedocker.Engine) {
 	mgr := jobs.New(ctx, jobs.Options{Publish: func(j jobs.Job) { hub.Publish(JobsTopic, "job", j) }, Finished: JobFinished(activity.Open(dir), names),
 		Line: func(id string, l jobs.Line) { hub.Publish(JobTopicPrefix+id, "line", l) }})
 	t.Cleanup(func() { cancel(); mgr.Wait() })
-	srv := New(Options{Config: cfg, Log: log, UI: fstest.MapFS{"index.html": {Data: []byte("x")}}, Auth: svc, Hub: hub, Hosts: reg, Jobs: mgr, Activity: activity.Open(dir), HostNames: names,
-		Settings: settings.NewStore(store), CLI: cli, Logs: testLogs, Environ: func() []string { return testEnv }})
+	hs := hosts.NewStore(store)
+	hs.SetClock(clk.Now)
+	act := activity.Open(dir)
+	srv := New(Options{Config: cfg, Log: log, UI: fstest.MapFS{"index.html": {Data: []byte("x")}}, Auth: svc, Hub: hub, Hosts: reg, Jobs: mgr, Activity: act, HostNames: names,
+		Settings: settings.NewStore(store), CLI: cli, Logs: testLogs, Environ: func() []string { return testEnv },
+		HostStore: hs, Now: clk.Now})
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
+	t.Cleanup(srv.CloseLinks) // before the state folder goes
 	go srv.WatchNotices(ctx)
-	return &harness{t: t, ts: ts, svc: svc, store: store, clock: clk, dir: dir, cli: cli, hub: hub}, eng
+	return &harness{t: t, ts: ts, svc: svc, store: store, clock: clk, dir: dir, cli: cli, hub: hub, srv: srv, reg: reg, hs: hs, ctx: ctx, log: log, act: act}, eng
 }
 
 func (b *browser) raw(method, path, body string) *http.Response {

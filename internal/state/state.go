@@ -44,6 +44,7 @@ type Host struct {
 	Mounts         []string  `json:"mounts,omitempty"`
 	JoinedAt       time.Time `json:"joinedAt"`
 	LastSeen       time.Time `json:"lastSeen,omitzero"` // when its link last closed or opened
+	Offline        bool      `json:"offline,omitempty"` // reported offline, not yet back
 }
 
 // Join is a single-use join token waiting for an agent.

@@ -206,6 +206,9 @@ type Info struct {
 	MemTotal      int64  `json:"MemTotal"`
 	DockerRootDir string `json:"DockerRootDir"`
 	ServerVersion string `json:"ServerVersion"`
+	// Containers counts every container; ContainersRunning the running ones.
+	Containers        int `json:"Containers"`
+	ContainersRunning int `json:"ContainersRunning"`
 }
 
 // Info returns engine information.

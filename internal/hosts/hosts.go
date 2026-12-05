@@ -22,6 +22,8 @@ type Host struct {
 	Name      string
 	Local     bool
 	Transport http.RoundTripper
+	// Remote is a remote host's link and status; nil for the local host.
+	Remote *Remote
 }
 
 // Client returns an http.Client whose requests go to the host's agent. Request URLs are

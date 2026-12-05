@@ -36,6 +36,8 @@ type Config struct {
 	StateDir       string
 	HostProc       string // DOCKLET_HOST_PROC: the host's /proc, mounted read-only (network figures)
 	DockerRoot     string // DOCKLET_DOCKER_ROOT: Docker's data folder, mounted read-only (disk free)
+	AgentImage     string // DOCKLET_AGENT_IMAGE: the image the join command runs; empty means the panel's own
+	LocalAgent     bool   // DOCKLET_LOCAL_AGENT=off leaves out the built-in agent
 	Dev            bool
 }
 
@@ -60,9 +62,18 @@ func Load(getenv func(string) string) (*Config, error) {
 		StateDir:   get("DOCKLET_STATE", "/state"),
 		HostProc:   get("DOCKLET_HOST_PROC", "/host/proc"),
 		DockerRoot: get("DOCKLET_DOCKER_ROOT", "/host/docker-root"),
+		AgentImage: get("DOCKLET_AGENT_IMAGE", ""),
+		LocalAgent: true,
 		Dev:        get("DOCKLET_DEV", "") == "1",
 	}
 	var errs []error
+	switch strings.ToLower(get("DOCKLET_LOCAL_AGENT", "on")) {
+	case "on", "true", "1", "yes":
+	case "off", "false", "0", "no":
+		c.LocalAgent = false
+	default:
+		errs = append(errs, errors.New("DOCKLET_LOCAL_AGENT must be on or off"))
+	}
 
 	n, err := strconv.Atoi(get("DOCKLET_MAX_EDIT_MB", "5"))
 	if err != nil || n < 1 {

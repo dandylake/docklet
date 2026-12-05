@@ -216,6 +216,13 @@ type Status struct {
 	AgentVersion  string `json:"agentVersion"`
 	NCPU          int    `json:"ncpu,omitempty"`
 	MemTotal      int64  `json:"memTotal,omitempty"`
+	// Containers and Running count the machine's containers (from engine info, up
+	// to a minute old); CPU (percent of the machine) and MemUsed are the latest
+	// sample, when the agent samples the machine. For the Hosts table.
+	Containers int     `json:"containers"`
+	Running    int     `json:"running"`
+	CPU        float64 `json:"cpu"`
+	MemUsed    uint64  `json:"memUsed,omitempty"`
 }
 
 // Status pings Docker and returns cached engine info.
@@ -239,6 +246,12 @@ func (a *Agent) Status(ctx context.Context) Status {
 		}
 	}
 	st.Name, st.EngineID, st.DockerVersion, st.NCPU, st.MemTotal = a.info.Name, a.info.ID, a.dockerV, a.info.NCPU, a.info.MemTotal
+	st.Containers, st.Running = a.info.Containers, a.info.ContainersRunning
+	if a.metrics != nil {
+		if now := a.metrics.Latest(); now != nil {
+			st.CPU, st.MemUsed = now.CPU, now.Mem
+		}
+	}
 	return st
 }
 

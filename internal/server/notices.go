@@ -38,42 +38,88 @@ type noticeList struct {
 }
 
 // WatchNotices follows every host's notices until ctx ends: each goes to the
-// activity log as `system`, and warnings and errors to the tabs. Run it once.
+// activity log as `system`, and warnings and errors to the tabs. Hosts that join
+// later are followed from then; revoked ones are dropped. Run it once.
 func (s *Server) WatchNotices(ctx context.Context) {
-	from := time.Now().UnixMilli()
-	var wg sync.WaitGroup
-	for _, h := range s.hosts.List() {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			s.followNotices(ctx, h, from)
-		}()
+	type follower struct {
+		cancel func()
+		wake   chan struct{}
 	}
-	wg.Wait()
+	var mu sync.Mutex
+	followers := map[string]*follower{}
+	start := func(id string, from int64) {
+		mu.Lock()
+		defer mu.Unlock()
+		if _, ok := followers[id]; ok || ctx.Err() != nil {
+			return
+		}
+		fctx, cancel := context.WithCancel(ctx)
+		f := &follower{cancel: cancel, wake: make(chan struct{}, 1)}
+		followers[id] = f
+		go s.followNotices(fctx, id, from, f.wake)
+	}
+	stop := s.hosts.Watch(func(c hosts.Change) {
+		switch c.Kind {
+		case hosts.Added:
+			start(c.Host.ID, s.now().UnixMilli())
+		case hosts.Removed:
+			mu.Lock()
+			if f := followers[c.Host.ID]; f != nil {
+				f.cancel()
+				delete(followers, c.Host.ID)
+			}
+			mu.Unlock()
+		case hosts.Status:
+			// A link came back: resume now rather than at the end of the backoff.
+			mu.Lock()
+			if f := followers[c.Host.ID]; f != nil {
+				select {
+				case f.wake <- struct{}{}:
+				default:
+				}
+			}
+			mu.Unlock()
+		}
+	})
+	defer stop()
+	from := s.now().UnixMilli()
+	for _, h := range s.hosts.List() {
+		start(h.ID, from)
+	}
+	<-ctx.Done()
 }
 
 // followNotices keeps a host's notice stream open, resuming after a break from the
 // last one it had. Until it has one, it asks for those from `from` (unix ms) on:
-// what the agent kept from before the panel started was logged then.
-func (s *Server) followNotices(ctx context.Context, h *hosts.Host, from int64) {
+// what the agent kept from before was logged then, or isn't news.
+func (s *Server) followNotices(ctx context.Context, id string, from int64, wake <-chan struct{}) {
 	boot, after := "", int64(-1)
 	backoff := time.Second
 	for ctx.Err() == nil {
+		h, ok := s.hosts.Get(id)
+		if !ok {
+			return
+		}
 		err := s.readNotices(ctx, h, boot, after, from, func(n agent.Notice) {
 			boot, after = n.Boot, n.Seq
 			backoff = time.Second
+			if h2, ok := s.hosts.Get(id); ok {
+				h = h2 // renamed since
+			}
 			s.notice(h, n)
 		})
 		if ctx.Err() != nil {
 			return
 		}
-		s.log.Debug("notices stream ended", "host", h.ID, "err", err)
+		s.log.Debug("notices stream ended", "host", id, "err", err)
 		select {
 		case <-ctx.Done():
 			return
+		case <-wake:
+			backoff = time.Second
 		case <-time.After(backoff):
+			backoff = min(backoff*2, 30*time.Second)
 		}
-		backoff = min(backoff*2, 30*time.Second)
 	}
 }
 
@@ -106,6 +152,15 @@ func (s *Server) notice(h *hosts.Host, an agent.Notice) {
 		Target: an.Name, Detail: an.Body})
 	if an.Level == "info" {
 		return
+	}
+	s.publishNotice(h, an)
+}
+
+// publishNotice shows a notice in every tab and keeps it for tabs catching up.
+func (s *Server) publishNotice(h *hosts.Host, an agent.Notice) {
+	name := s.names.Name(h.ID)
+	if an.At == 0 {
+		an.At = s.now().UnixMilli()
 	}
 	s.noticeList.mu.Lock()
 	s.noticeList.n++

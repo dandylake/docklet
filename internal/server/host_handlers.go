@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -12,6 +13,7 @@ import (
 	"docklet/internal/agent"
 	"docklet/internal/hosts"
 	"docklet/internal/httpx"
+	"docklet/internal/version"
 )
 
 func (s *Server) hostRoutes() {
@@ -25,30 +27,85 @@ type HostView struct {
 	Name   string       `json:"name"`
 	Local  bool         `json:"local"`
 	Status agent.Status `json:"status"`
+	// State is local for the built-in agent; online, reconnecting or offline for a
+	// remote one.
+	State           string     `json:"state"`
+	ConnectedAt     *time.Time `json:"connectedAt,omitempty"`
+	LastSeen        *time.Time `json:"lastSeen,omitempty"`
+	LatencyMs       *float64   `json:"latencyMs,omitempty"`
+	JoinedAt        *time.Time `json:"joinedAt,omitempty"`
+	UpdateAvailable bool       `json:"updateAvailable,omitempty"`
 }
 
 func (s *Server) handleHosts(w http.ResponseWriter, r *http.Request) {
 	list := s.hosts.List()
 	out := make([]HostView, len(list))
+	now := s.now()
 	var wg sync.WaitGroup
 	for i, h := range list {
-		out[i] = HostView{ID: h.ID, Name: h.Name, Local: h.Local}
+		out[i] = HostView{ID: h.ID, Name: h.Name, Local: h.Local, State: hosts.StateLocal}
+		if h.Remote != nil {
+			s.remoteView(&out[i], h, now)
+			if out[i].State != hosts.StateOnline {
+				continue
+			}
+		}
 		wg.Add(1)
 		go func(v *HostView, h *hosts.Host) {
 			defer wg.Done()
 			ctx, cancel := context.WithTimeout(r.Context(), 6*time.Second)
 			defer cancel()
-			if err := h.GetJSON(ctx, "/status", &v.Status); err != nil {
-				v.Status.Error = err.Error()
+			var st agent.Status
+			if err := h.GetJSON(ctx, "/status", &st); err != nil {
+				if v.Status.AgentVersion == "" { // nothing kept from earlier either
+					v.Status.Error = err.Error()
+				}
+				return
 			}
-			if v.Status.Name != "" {
-				v.Name = v.Status.Name
-				s.names.Saw(h.ID, v.Status.Name)
+			v.Status = st
+			if h.Local && st.Name != "" {
+				s.names.Saw(h.ID, st.Name)
+				v.Name = s.names.Name(h.ID)
 			}
 		}(&out[i], h)
 	}
 	wg.Wait()
+	for i := range out {
+		if !out[i].Local {
+			out[i].UpdateAvailable = hosts.VersionLess(out[i].Status.AgentVersion, version.Version)
+		}
+	}
 	httpx.JSON(w, http.StatusOK, out)
+}
+
+// remoteView fills in a remote host's connection, and its last known status.
+func (s *Server) remoteView(v *HostView, h *hosts.Host, now time.Time) {
+	info := h.Remote.Info(now)
+	v.State = info.State
+	if !info.ConnectedAt.IsZero() {
+		v.ConnectedAt = &info.ConnectedAt
+	}
+	if !info.LastSeen.IsZero() {
+		v.LastSeen = &info.LastSeen
+	}
+	if info.Latency > 0 {
+		ms := float64(info.Latency.Microseconds()) / 1000
+		v.LatencyMs = &ms
+	}
+	if info.Status != nil {
+		json.Unmarshal(info.Status, &v.Status)
+	}
+	if s.hostStore != nil {
+		if rec, ok := s.hostStore.Host(h.ID); ok {
+			v.JoinedAt = &rec.JoinedAt
+		}
+	}
+	if info.AgentVersion != "" {
+		v.Status.AgentVersion = info.AgentVersion
+	}
+	if v.State != hosts.StateOnline {
+		v.Status.Reachable = false
+	}
 }
 
 // handleHostProxy forwards /api/hosts/{host}/<path> to that host's agent as /<path>.

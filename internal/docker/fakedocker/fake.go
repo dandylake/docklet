@@ -116,7 +116,7 @@ func (e *Engine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"Version": "27.3.1", "ApiVersion": "1.47", "MinAPIVersion": "1.24", "Os": "linux", "Arch": "amd64", "GoVersion": "go1.22.7"})
 	case p == "/info":
 		writeJSON(w, 200, map[string]any{"ID": e.engineID(), "Name": e.hostName(), "NCPU": 8, "MemTotal": 16 << 30, "DockerRootDir": "/var/lib/docker",
-			"ServerVersion": "27.3.1", "Containers": len(e.containers), "Images": len(e.images)})
+			"ServerVersion": "27.3.1", "Containers": e.count(), "ContainersRunning": e.running(), "Images": len(e.images)})
 	case p == "/events":
 		e.serveEvents(w, r)
 	case p == "/system/df":
@@ -979,4 +979,23 @@ func (e *Engine) serveEvents(w http.ResponseWriter, r *http.Request) {
 			http.NewResponseController(w).Flush()
 		}
 	}
+}
+
+// running counts the containers that are up.
+func (e *Engine) running() int {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	n := 0
+	for _, c := range e.containers {
+		if c.Kind != "exited" && c.Kind != "oom" {
+			n++
+		}
+	}
+	return n
+}
+
+func (e *Engine) count() int {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return len(e.containers)
 }

@@ -24,6 +24,7 @@ import (
 	"docklet/internal/activity"
 	"docklet/internal/auth"
 	"docklet/internal/config"
+	"docklet/internal/hosts"
 	"docklet/internal/settings"
 	"docklet/internal/state"
 	"docklet/internal/stream"
@@ -48,6 +49,12 @@ type harness struct {
 	dir   string
 	cli   *stubCLI // fullHarness: the local agent's docker
 	hub   *stream.Hub
+	srv   *Server         // fullHarness
+	reg   *hosts.Registry // fullHarness
+	hs    *hosts.Store    // fullHarness
+	ctx   context.Context // fullHarness: ends with the test
+	log   *slog.Logger    // fullHarness
+	act   *activity.Log   // fullHarness
 }
 
 func newHarness(t *testing.T, proxies string) *harness {

@@ -318,3 +318,16 @@ func randomBytes(n int) []byte {
 	}
 	return b
 }
+
+// SetOffline records whether a host stands reported offline, so a panel restart
+// doesn't report it again.
+func (s *Store) SetOffline(id string, offline bool) {
+	s.st.Update(func(st *state.State) error {
+		for _, h := range st.Hosts {
+			if h.ID == id {
+				h.Offline = offline
+			}
+		}
+		return nil
+	})
+}

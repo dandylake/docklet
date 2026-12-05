@@ -2,7 +2,7 @@
 
 Scope: milestone 4 ("Dashboard and settings") from the spec's Handoff section: the metrics ring buffer, filtered events, needs attention, reclaimable space and prune, all settings pages, and the problem and empty states. Boards: Dashboard (01), Settings · Security (12), General (13) and About (16), Dialogs (17) and States (18).
 
-Status: draft, 5 Dec 2026. Section 7 has the open questions, each with the default I'll use unless you say otherwise.
+Status: built, 5 Dec 2026, with the defaults in section 7. All 10 steps are committed; see "Run of the done criteria" at the end of section 6.
 
 **Done when** (from the spec): the dashboard's figures match `docker stats` and `docker system df`, and the Docker-unreachable state appears when the socket is missing.
 
@@ -243,10 +243,33 @@ On your Docker, with the `docklet:m4` image and throwaway `docklet-test-*` names
    - Download diagnostics and search it for the admin password, a session cookie and an environment value: none appear.
 6. **Security:**
    - Over plain HTTP from the LAN, How you're connected shows HTTPS amber and no exposure bar.
-   - Behind `deploy/compose.https.yml`, HTTPS and Trusted proxy are green and Port published is amber.
+   - Behind `deploy/compose.https.yml`, HTTPS and Trusted proxy are green. The port check is green too, since that file removes Docklet's `ports:`. It's amber when the port is still published alongside the proxy.
    - Lock an IP with 10 wrong passwords, check the Locked row, press Unlock IP, and check its activity entry.
 7. **Prune:** create a dangling image, an unused volume and an unused network. Prune each from its own page.
 8. Clean up the `docklet-test-*` containers, volumes, networks and images.
+
+**Run of the done criteria, 5 Dec 2026**, on Docker Desktop (Engine 29.4, containerd image store) with the `docklet:m4` image and throwaway `docklet-test-*` containers:
+- **Dashboard:** Running 3, Needs attention 2 and Stopped 3 added up to `docker ps -a`'s 8. A busy loop showed 6.7% CPU against `docker stats`' 106.9% ÷ 16 cores. Memory read 13 MB / 64 MB against 13.4 MiB / 64 MiB.
+- **Reclaimable space** matched `docker system df` for build cache (21.6 GB) and volumes (41.86 GB, 11 unused). Images first read 20.8 GB against Docker's 2.8 GB: with the containerd store, LayersSize counts more than layers. Fixed by using the engine's `ImageUsage.Reclaimable` (ede4380). Stopped containers leave out crashes on purpose; those stay in Needs attention.
+- **Docker unreachable:** every Docker page showed the checklist and countdown. Files lost its host folders, fixed in 86d163b. After the container was recreated with the socket, the open page recovered when the live connection came back.
+- **Settings:** with Asia/Tokyo, 12-hour time, hidden files, a 1 MB editor limit and tar.gz:
+  - times on the dashboard, in container logs and in the activity log followed the setting;
+  - `.hidden-file` showed at the start;
+  - a 2 MB file was refused with the link to Settings;
+  - a folder downloaded as `docs.tar.gz`;
+  - all of it survived recreating the container.
+  - Event times and log timestamps wrapped with 12-hour times, fixed in 402785e.
+- **About:** the Engine and API matched `docker version`. CLI 29.4.3 and Compose 5.1.3 are the bundled ones, matching `docker exec … docker version` (the host has 29.4.0 and 5.1.1). Diagnostics held no password, session token or email.
+- **Security:**
+  - Over LAN HTTP: HTTPS amber and no exposure bar.
+  - Behind Caddy: HTTPS and Trusted proxy green. Port green, or amber with 9200 still published.
+  - Ten wrong passwords locked the IP. The Locked row showed the end in Tokyo time, and Unlock IP cleared it and logged "Unlocked IP". The lock message had used the container's UTC, fixed in 143de08.
+- **Prune:** run against a throwaway Docker-in-Docker engine, since Prune unused… on Volumes would have removed every unused volume on this machine. Each page's dialog had only its own rows:
+  - Images removed the dangling image and kept the unticked tagged one;
+  - Volumes removed `docklet-test-vol` and kept a volume in use;
+  - Networks removed `docklet-test-net`.
+  - Each wrote "Pruned unused data". A networks-only prune now reads "1 network." rather than "Freed 0 B" (accdbb5).
+- Cleanup: every `docklet-test-*` container, volume and network was removed, and so was the `docker:29-dind` image.
 
 ## 7. Open questions
 

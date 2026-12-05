@@ -191,9 +191,11 @@ Compared with `png/12-settings-security.png`. M1 built Password, Two-factor auth
     - **Two-factor:** green when on, amber when off.
     - **Port:** read from how Docklet's own container publishes its port. Amber when it's open on all interfaces and you came through a proxy. Grey when that's how you're reaching it. Green when it's bound to one address or not published. "Can't tell" outside a container.
 - **Recent sign-in activity (M4):**
+  - Lock times are never shown in the server's clock, which is UTC in a container. The log stores "locked for 15 minutes", and this list shows a live lock's end. The sign-in page shows "paused until 16:18" in the browser's time, worked out from Retry-After.
   - Shows the last five sign-in entries from the activity log, with the board's Signed in / Failed / Locked colours.
   - A Locked row's note shows the live lock's end in Docklet's time zone, not the time stored when it was logged. Unlock IP appears once per IP while the lock lasts and logs "Unlocked IP" in the activity log.
   - "Full activity log →" opens the Activity log filtered to sign-ins over all time.
+- **Port check behind `deploy/compose.https.yml`:** green ("Port 9000 isn't published"), because that file removes Docklet's `ports:`. It turns amber when a port is still published next to the proxy.
 - **Exposure bar (M4, from the board's banner note):**
   - Appears on every page only when your IP is public: "plain HTTP from the internet" first, otherwise "Two-factor sign-in is off".
   - Links to the Exposure guide and Security.
@@ -223,6 +225,7 @@ Compared with `png/12-settings-security.png`. M1 built Password, Two-factor auth
 Compared with `png/08-files.png`. Step 7 of M2 builds the explorer: locations, path bar, table, selection, keyboard, filter, hidden files and status bar. The board's other parts come in later steps.
 
 - **The States board's "can't be browsed" card** shows in place of the table for a container whose image has no shell, `find` or `stat`: Download (the whole filesystem as .tar) and an Open volume row per volume, as on the board. A container that stopped since its Files link was followed gets the same card, titled "imgproxy isn't running", with Download and a link to its page to start it.
+- **Without Docker**, Locations still lists the host folders and they work. A note under them says volumes and containers aren't listed because Docker can't be reached.
 - **The action bar** with no folder showing (an error, a container that can't be browsed) has New file, New folder and Upload disabled.
 - **Edit** in the row menu opens any file in the editor (the editor explains binary and large files itself); it's disabled for folders, special files and broken links. Its key hint E works on the cursor row. Open does the same for files that don't preview in a new tab.
 - **Uploads** (the panel on board 08):
@@ -390,7 +393,7 @@ Compared with `png/16-settings-about.png`. Built in M4.
 
 - **Version line.** "build a1c9e04 · released 1 Dec 2026" comes from the build; a build without them (a plain `go build`) reads "development build". The pill is the same as on General: Up to date, "0.5.0 available", Couldn't check, Not checked yet or Development build.
 - **Release notes** opens this version's GitHub release, or the newer release's when one is available (the button then reads "0.5.0 release notes"). A development build opens the releases page. **Documentation** opens the README.
-- **System** is read when the page opens: Docker Engine and API from the local Docker, the CLI and Compose versions from the bundled binaries, the state folder's size on disk, and hosts that answer. A fact that can't be read says why ("unreachable", "not found"). A Public URL, once set, is added at the end.
+- **System** is read when the page opens: Docker Engine and API from the local Docker, the CLI and Compose versions from the binaries bundled in the image (these can differ from the host's own `docker` and `docker compose`), the state folder's size on disk, and hosts that answer. A fact that can't be read says why ("unreachable", "not found"). A Public URL, once set, is added at the end.
 - **Copy system info** copies the version line and the rows as plain text and turns into "Copied" for two seconds.
 - **Download diagnostics** saves `docklet-diagnostics-YYYY-MM-DD.txt`, plain text to read before sharing: version, system, update status, settings, the names (not values) of the `DOCKLET_` variables and `DOCKER_HOST` that are set, and the last 1,000 lines of Docklet's log. Values of secret variables are blanked if they ever reach the log.
 - **Help** links open GitHub in a new tab: Exposure guide (README › HTTPS), Upgrading Docklet (README › Upgrade), Report a problem (a new issue) and Source code. "agents first" is left out of Upgrading's line until M5 has agents.

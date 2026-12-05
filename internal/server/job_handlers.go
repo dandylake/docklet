@@ -223,13 +223,14 @@ func humanBytes(n int64) string {
 	return fmt.Sprintf("%.0f %s", v, units[i])
 }
 
-// JobFinished writes finished jobs people asked for to the activity log.
-func JobFinished(act *activity.Log) func(jobs.Job) {
+// JobFinished writes finished jobs people asked for to the activity log, with
+// their hosts' names.
+func JobFinished(act *activity.Log, names *HostNames) func(jobs.Job) {
 	return func(j jobs.Job) {
 		if j.Quiet {
 			return
 		}
-		e := activity.Entry{Who: "admin", Type: "containers", Host: j.Host, IP: j.IP, Action: j.Title, Result: "ok", Detail: strings.TrimSpace(j.Message + ". " + j.Detail)}
+		e := activity.Entry{Who: "admin", Type: "containers", Host: names.Name(j.Host), IP: j.IP, Action: j.Title, Result: "ok", Detail: strings.TrimSpace(j.Message + ". " + j.Detail)}
 		switch j.Kind {
 		case "prune":
 			e.Action = "Pruned unused data"

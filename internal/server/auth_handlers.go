@@ -291,7 +291,7 @@ func (s *Server) handleSessions(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleEndOthers(w http.ResponseWriter, r *http.Request) {
-	if err := s.auth.EndOtherSessions(sessionFrom(r.Context()).ID); err != nil {
+	if err := s.auth.EndOtherSessions(s.client(r), sessionFrom(r.Context()).ID); err != nil {
 		httpx.Fail(w, err)
 		return
 	}
@@ -299,7 +299,7 @@ func (s *Server) handleEndOthers(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleEndSession(w http.ResponseWriter, r *http.Request) {
-	if err := s.auth.EndSession(sessionFrom(r.Context()).ID, r.PathValue("id")); err != nil {
+	if err := s.auth.EndSession(s.client(r), sessionFrom(r.Context()).ID, r.PathValue("id")); err != nil {
 		httpx.Fail(w, err)
 		return
 	}

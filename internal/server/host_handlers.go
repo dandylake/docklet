@@ -2,8 +2,6 @@ package server
 
 import (
 	"context"
-	"docklet/internal/activity"
-	"docklet/internal/clientip"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -45,6 +43,7 @@ func (s *Server) handleHosts(w http.ResponseWriter, r *http.Request) {
 			}
 			if v.Status.Name != "" {
 				v.Name = v.Status.Name
+				s.names.Saw(h.ID, v.Status.Name)
 			}
 		}(&out[i], h)
 	}
@@ -78,39 +77,13 @@ func (s *Server) handleHostProxy(w http.ResponseWriter, r *http.Request) {
 			httpx.Fail(w, &httpx.Error{Status: http.StatusBadGateway, Code: "agent_unreachable", Message: "Can't reach this host's agent: " + err.Error()})
 		},
 	}
-	action, logged := fileChanges[r.Method+" "+r.PathValue("rest")]
-	upload := strings.HasPrefix(r.PathValue("rest"), "fs/upload") && (r.Method == http.MethodPost || r.Method == http.MethodPatch)
-	if upload {
-		action, logged = "Uploaded file", true
-	}
-	if !logged || s.act == nil {
-		rp.ServeHTTP(w, r)
-		return
-	}
-	sw := &statusWriter{ResponseWriter: w}
-	rp.ServeHTTP(sw, r)
-	q := r.URL.Query()
-	t, p := q.Get("t"), q.Get("path")
-	if upload { // only the request that finishes an upload names it
-		t, p = sw.Header().Get(agent.HeaderUploadedT), sw.Header().Get(agent.HeaderUploadedPath)
-		if p == "" {
+	if s.act != nil {
+		if ch := s.hostChange(r, h); ch != nil {
+			s.proxyChange(w, r, h, ch, rp)
 			return
 		}
 	}
-	if sw.status >= 200 && sw.status < 300 {
-		s.act.Add(activity.Entry{Who: "admin", Type: "files", Host: h.ID, Action: action, Result: "ok",
-			Target: FileTarget(t, p), IP: clientip.String(clientip.From(r.Context()).IP), Detail: fileDetail(r)})
-	}
-}
-
-// fileChanges are the single Files operations the agent serves directly, and what
-// the activity log calls them. Longer ones run as jobs (file_jobs.go).
-var fileChanges = map[string]string{
-	"PUT fs/write":    "Saved file",
-	"POST fs/mkdir":   "Created folder",
-	"POST fs/newfile": "Created file",
-	"POST fs/rename":  "Renamed",
-	"POST fs/chmod":   "Changed permissions",
+	rp.ServeHTTP(w, r)
 }
 
 // FileTarget names a path for the activity log: "files:/www/index.html",

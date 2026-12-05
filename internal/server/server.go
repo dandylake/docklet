@@ -30,6 +30,7 @@ type Server struct {
 	hosts     *hosts.Registry
 	jobs      *jobs.Manager
 	act       *activity.Log
+	names     *HostNames
 	hostLabel func() string
 	deploying deploying // projects being deployed
 }
@@ -45,6 +46,8 @@ type Options struct {
 	Jobs   *jobs.Manager
 	// Activity records changes made through the panel (file changes; auth has its own).
 	Activity *activity.Log
+	// HostNames names hosts in the activity log; made from Hosts if nil.
+	HostNames *HostNames
 	// HostLabel names the local machine on the sign-in screen (Docker's host name).
 	HostLabel func() string
 }
@@ -63,7 +66,11 @@ func New(o Options) *Server {
 		hosts:     o.Hosts,
 		jobs:      o.Jobs,
 		act:       o.Activity,
+		names:     o.HostNames,
 		hostLabel: o.HostLabel,
+	}
+	if s.names == nil {
+		s.names = NewHostNames(o.Hosts)
 	}
 	s.routes()
 	return s

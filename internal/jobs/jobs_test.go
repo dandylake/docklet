@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -208,5 +209,28 @@ func TestOutputGoesWithItsJob(t *testing.T) {
 	m.List()
 	if _, _, ok := m.Get(j.ID); ok || len(m.out) != 0 {
 		t.Fatalf("an hour later the job and its output stay: %d outputs", len(m.out))
+	}
+}
+
+// Finished runs before anyone can see the job end, so whoever sees it end can
+// find its activity entry.
+func TestFinishedRunsBeforeTheJobShowsAsEnded(t *testing.T) {
+	var m *Manager
+	var mu sync.Mutex
+	var order []string
+	note := func(s string) { mu.Lock(); order = append(order, s); mu.Unlock() }
+	m = New(context.Background(), Options{
+		Publish: func(j Job) { note("published " + j.State) },
+		Finished: func(j Job) {
+			got, _, _ := m.Get(j.ID)
+			note("finished while " + got.State)
+		},
+	})
+	m.Start(Job{Kind: "x"}, func(context.Context, Progress) (Outcome, error) { return Outcome{}, nil })
+	m.Wait()
+	mu.Lock()
+	defer mu.Unlock()
+	if got := strings.Join(order, ", "); got != "published running, finished while running, published done" {
+		t.Fatal(got)
 	}
 }

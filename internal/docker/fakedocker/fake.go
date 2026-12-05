@@ -413,6 +413,19 @@ func (e *Engine) container(w http.ResponseWriter, r *http.Request, ref, action s
 		e.mu.Unlock()
 		e.emit("container", "destroy", c.ID, map[string]string{"name": c.Name, "image": c.Image})
 		w.WriteHeader(204)
+	case r.Method == "POST" && action == "rename":
+		name := r.URL.Query().Get("name")
+		e.mu.Lock()
+		if other := e.find(name); other != nil && other != c {
+			e.mu.Unlock()
+			fail(w, 409, fmt.Sprintf("Conflict. The container name \"/%s\" is already in use by container %q.", name, other.ID))
+			return
+		}
+		old := c.Name
+		c.Name = name
+		e.mu.Unlock()
+		e.emit("container", "rename", c.ID, map[string]string{"name": name, "oldName": "/" + old, "image": c.Image})
+		w.WriteHeader(204)
 	case r.Method == "POST" && (action == "start" || action == "stop" || action == "restart" || action == "kill" || action == "pause" || action == "unpause"):
 		e.transition(w, c, action)
 	default:

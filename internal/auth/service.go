@@ -221,12 +221,18 @@ func plural(n int) string {
 	return "s"
 }
 
+// add writes an entry about Docklet itself: its Host is the panel.
+func (s *Service) add(e activity.Entry) {
+	e.Host = activity.PanelHost
+	s.act.Add(e)
+}
+
 func (s *Service) record(c Client, action, result, detail string) {
 	who := "admin"
 	if result != "ok" {
 		who = "unknown"
 	}
-	s.act.Add(activity.Entry{Who: who, Type: "signin", Action: action, Result: result, IP: c.ip(), Detail: detail})
+	s.add(activity.Entry{Who: who, Type: "signin", Action: action, Result: result, IP: c.ip(), Detail: detail})
 }
 
 // ---- setup ----
@@ -660,25 +666,55 @@ func (s *Service) Sessions(currentID string) []SessionView {
 
 // EndSession signs out one session by its public id. It refuses the current session;
 // use Logout for that.
-func (s *Service) EndSession(currentID, public string) error {
-	return s.store.Update(func(st *state.State) error {
-		n := len(st.Sessions)
+func (s *Service) EndSession(c Client, currentID, public string) error {
+	var ended []state.Session
+	err := s.store.Update(func(st *state.State) error {
+		ended = nil
 		st.Sessions = slices.DeleteFunc(st.Sessions, func(se *state.Session) bool {
-			return se.ID != currentID && publicID(se.ID) == public
+			gone := se.ID != currentID && publicID(se.ID) == public
+			if gone {
+				ended = append(ended, *se)
+			}
+			return gone
 		})
-		if len(st.Sessions) == n {
+		if len(ended) == 0 {
 			return httpx.Errorf(http.StatusNotFound, "not_found", "That session has already ended.")
 		}
 		return nil
 	})
+	if err == nil {
+		s.revoked(c, ended)
+	}
+	return err
 }
 
 // EndOtherSessions signs out every session except the current one.
-func (s *Service) EndOtherSessions(currentID string) error {
-	return s.store.Update(func(st *state.State) error {
+func (s *Service) EndOtherSessions(c Client, currentID string) error {
+	var ended []state.Session
+	err := s.store.Update(func(st *state.State) error {
+		ended = nil
+		for _, se := range st.Sessions {
+			if se.ID != currentID {
+				ended = append(ended, *se)
+			}
+		}
 		keepOnly(st, currentID)
 		return nil
 	})
+	if err == nil {
+		s.revoked(c, ended)
+	}
+	return err
+}
+
+// revoked logs each session signed out from Settings, by its browser and system
+// ("Chrome 131 · Linux"), with the address it was last used from.
+func (s *Service) revoked(c Client, ended []state.Session) {
+	for _, se := range ended {
+		d := parseUserAgent(se.UserAgent)
+		s.add(activity.Entry{Who: "admin", Type: "settings", Action: "Revoked session", Result: "ok", IP: c.ip(),
+			Target: d.Browser + " · " + d.OS, Detail: "Last used from " + se.IP + "."})
+	}
 }
 
 func keepOnly(st *state.State, currentID string) {
@@ -752,7 +788,7 @@ func (s *Service) ChangePassword(c Client, sessionID, current, next string) erro
 		return nil
 	})
 	if err == nil {
-		s.act.Add(activity.Entry{Who: "admin", Type: "settings", Action: "Changed password", Result: "ok", IP: c.ip(),
+		s.add(activity.Entry{Who: "admin", Type: "settings", Action: "Changed password", Result: "ok", IP: c.ip(),
 			Detail: "Other sessions signed out"})
 	}
 	return err
@@ -830,7 +866,7 @@ func (s *Service) ConfirmTOTP(c Client, sessionID, code string) ([]string, error
 		return nil, err
 	}
 	s.Throttle.Succeed(c.IP)
-	s.act.Add(activity.Entry{Who: "admin", Type: "settings", Action: "Turned on 2FA", Result: "ok", IP: c.ip()})
+	s.add(activity.Entry{Who: "admin", Type: "settings", Action: "Turned on 2FA", Result: "ok", IP: c.ip()})
 	return codes, nil
 }
 
@@ -858,7 +894,7 @@ func (s *Service) RegenerateRecovery(c Client, password string) ([]string, error
 		return nil
 	})
 	if err == nil {
-		s.act.Add(activity.Entry{Who: "admin", Type: "settings", Action: "Generated new recovery codes", Result: "ok", IP: c.ip()})
+		s.add(activity.Entry{Who: "admin", Type: "settings", Action: "Generated new recovery codes", Result: "ok", IP: c.ip()})
 	}
 	return codes, err
 }
@@ -874,7 +910,7 @@ func (s *Service) DisableTOTP(c Client, sessionID, password string) error {
 		return nil
 	})
 	if err == nil {
-		s.act.Add(activity.Entry{Who: "admin", Type: "settings", Action: "Turned off 2FA", Result: "ok", IP: c.ip()})
+		s.add(activity.Entry{Who: "admin", Type: "settings", Action: "Turned off 2FA", Result: "ok", IP: c.ip()})
 	}
 	return err
 }
@@ -897,7 +933,7 @@ func Reset2FA(store *state.Store, act *activity.Log) (bool, error) {
 		return nil
 	})
 	if err == nil && changed {
-		act.Add(activity.Entry{Who: "system", Type: "signin", Action: "Turned off 2FA", Result: "ok",
+		act.Add(activity.Entry{Who: "system", Type: "signin", Action: "Turned off 2FA", Result: "ok", Host: activity.PanelHost,
 			Detail: "docklet reset-2fa on the server"})
 	}
 	return changed, err

@@ -565,3 +565,46 @@ func TestStreamNeedsSession(t *testing.T) {
 		t.Fatalf("subscribe to unknown stream: %d %v", r.status, r.body)
 	}
 }
+
+func TestRevokedSessionsAreLogged(t *testing.T) {
+	h := newHarness(t, "")
+	a := h.claim()
+	mac := h.browser("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5; rv:132.0) Gecko/20100101 Firefox/132.0")
+	mac.do("POST", "/api/login", map[string]string{"email": email, "password": password})
+	h.browser().do("POST", "/api/login", map[string]string{"email": email, "password": password})
+
+	res := a.raw("GET", "/api/sessions", "")
+	var list []struct {
+		ID      string
+		Browser string
+		Current bool
+	}
+	json.NewDecoder(res.Body).Decode(&list)
+	res.Body.Close()
+	for _, se := range list {
+		if strings.HasPrefix(se.Browser, "Firefox") {
+			if r := a.do("DELETE", "/api/sessions/"+se.ID, nil); r.status != 204 {
+				t.Fatalf("end one: %d", r.status)
+			}
+		}
+	}
+	if r := a.do("DELETE", "/api/sessions", nil); r.status != 204 {
+		t.Fatalf("end others: %d", r.status)
+	}
+	es := activity.Open(h.dir).Recent(10, func(e activity.Entry) bool { return e.Action == "Revoked session" })
+	if len(es) != 2 {
+		t.Fatalf("entries %+v", es)
+	}
+	if e := es[1]; !strings.HasPrefix(e.Target, "Firefox 132 · mac") || e.Type != "settings" || e.Host != "panel" || e.IP == "" || e.Detail != "Last used from 127.0.0.1." {
+		t.Errorf("first: %+v", e)
+	}
+	if e := es[0]; e.Target != "Chrome 131 · Linux" {
+		t.Errorf("second: %+v", e)
+	}
+	// Sign-in entries are on the panel too.
+	for _, e := range activity.Open(h.dir).Recent(10, func(e activity.Entry) bool { return e.Type == "signin" }) {
+		if e.Host != "panel" {
+			t.Errorf("sign-in entry without the panel host: %+v", e)
+		}
+	}
+}

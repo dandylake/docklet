@@ -16,6 +16,9 @@ import (
 // FileName is the log file inside the state directory.
 const FileName = "activity.jsonl"
 
+// PanelHost is the Host of entries about Docklet itself: sign-in and settings.
+const PanelHost = "panel"
+
 // DefaultCap is the size at which the oldest half of the log is dropped.
 const DefaultCap = 50 << 20
 

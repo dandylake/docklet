@@ -119,14 +119,15 @@ func runPanel() error {
 		return producers.Route(topic)
 	}, Log: log})
 	defer hub.Close()
+	hostNames := server.NewHostNames(registry)
 	jobMgr := jobs.New(ctx, jobs.Options{
 		Publish:  func(j jobs.Job) { hub.Publish(server.JobsTopic, "job", j) },
 		Line:     func(id string, l jobs.Line) { hub.Publish(server.JobTopicPrefix+id, "line", l) },
-		Finished: server.JobFinished(act),
+		Finished: server.JobFinished(act, hostNames),
 	})
 
 	srv := server.New(server.Options{Config: cfg, Log: log, UI: web.Dist(), Auth: authSvc, Hub: hub, Hosts: registry, Jobs: jobMgr, Activity: act,
-		HostLabel: hostLabel(local)})
+		HostNames: hostNames, HostLabel: hostLabel(local)})
 	hs := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           srv.Handler(),

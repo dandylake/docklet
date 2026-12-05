@@ -207,21 +207,25 @@ func (m *Manager) StartWithOutput(j Job, run OutputFunc) Job {
 		out, err := run(ctx, progress, write)
 		cancel()
 		m.mu.Lock()
-		delete(m.stops, job.ID)
-		job.Finished = m.now().UnixMilli()
+		end := *job
+		end.Finished = m.now().UnixMilli()
 		switch {
 		case err != nil && st.asked:
 			// Whatever the run says about it, it ended because it was cancelled.
-			job.State, job.Step = Cancelled, ""
+			end.State, end.Step = Cancelled, ""
 		case err != nil:
-			job.State, job.Error = Failed, err.Error()
+			end.State, end.Error = Failed, err.Error()
 		default:
-			job.State, job.Progress, job.Message, job.Detail, job.Result = Done, 1, out.Message, out.Detail, out.Result
+			end.State, end.Progress, end.Message, end.Detail, end.Result = Done, 1, out.Message, out.Detail, out.Result
 		}
-		snap := *job
 		m.mu.Unlock()
-		m.publish(snap)
-		m.finished(snap)
+		// The log first: whoever sees the job end can find its entry.
+		m.finished(end)
+		m.mu.Lock()
+		delete(m.stops, job.ID)
+		*job = end
+		m.mu.Unlock()
+		m.publish(end)
 	}()
 	return snap
 }

@@ -39,7 +39,7 @@ func TestFileChangesAreLogged(t *testing.T) {
 		t.Fatalf("entries: %+v", es)
 	}
 	// Newest first.
-	if e := es[0]; e.Action != "Changed permissions" || e.Target != "files:/www/old" || e.Detail != "Mode 0750, including everything inside." || e.Host != "local" {
+	if e := es[0]; e.Action != "Changed permissions" || e.Target != "files:/www/old" || e.Detail != "Mode 0750, including everything inside." || e.Host != "homelab-01" {
 		t.Fatalf("chmod entry: %+v", e)
 	}
 	if e := es[1]; e.Action != "Renamed" || e.Detail != "To old." {

@@ -68,10 +68,11 @@ func fullHarness(t *testing.T) (*harness, *fakedocker.Engine) {
 	}, Log: log})
 	t.Cleanup(hub.Close)
 	ctx, cancel := context.WithCancel(context.Background())
-	mgr := jobs.New(ctx, jobs.Options{Publish: func(j jobs.Job) { hub.Publish(JobsTopic, "job", j) }, Finished: JobFinished(activity.Open(dir)),
+	names := NewHostNames(reg)
+	mgr := jobs.New(ctx, jobs.Options{Publish: func(j jobs.Job) { hub.Publish(JobsTopic, "job", j) }, Finished: JobFinished(activity.Open(dir), names),
 		Line: func(id string, l jobs.Line) { hub.Publish(JobTopicPrefix+id, "line", l) }})
 	t.Cleanup(func() { cancel(); mgr.Wait() })
-	srv := New(Options{Config: cfg, Log: log, UI: fstest.MapFS{"index.html": {Data: []byte("x")}}, Auth: svc, Hub: hub, Hosts: reg, Jobs: mgr, Activity: activity.Open(dir)})
+	srv := New(Options{Config: cfg, Log: log, UI: fstest.MapFS{"index.html": {Data: []byte("x")}}, Auth: svc, Hub: hub, Hosts: reg, Jobs: mgr, Activity: activity.Open(dir), HostNames: names})
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
 	return &harness{t: t, ts: ts, svc: svc, store: store, clock: clk, dir: dir, cli: cli}, eng

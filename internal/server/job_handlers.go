@@ -23,6 +23,7 @@ const JobsTopic = "jobs"
 
 func (s *Server) jobRoutes() {
 	s.mux.Handle("GET /api/jobs", s.authed(s.handleJobs))
+	s.mux.Handle("GET /api/notices", s.authed(s.handleNotices))
 	s.mux.Handle("POST /api/jobs/{id}/cancel", s.authed(s.handleCancelJob))
 	s.mux.Handle("POST /api/hosts/{host}/prune", s.authed(s.handlePruneJob))
 	s.mux.Handle("POST /api/hosts/{host}/diskusage", s.authed(s.handleDiskUsageJob))

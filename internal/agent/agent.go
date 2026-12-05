@@ -42,13 +42,14 @@ type Agent struct {
 	dockerV string
 	infoErr error
 
-	fs  *fileState // see files.go
-	run *RunConfig // see run.go; nil until EnableRun
+	fs      *fileState // see files.go
+	run     *RunConfig // see run.go; nil until EnableRun
+	notices *notices   // see notices.go
 }
 
 // New returns an agent for the given Docker client.
 func New(dc *docker.Client, log *slog.Logger) *Agent {
-	a := &Agent{dc: dc, log: log, mux: http.NewServeMux(), events: NewEventLog()}
+	a := &Agent{dc: dc, log: log, mux: http.NewServeMux(), events: NewEventLog(), notices: newNotices()}
 	a.mux.Handle("/docker/", a.passthrough())
 	a.mux.HandleFunc("GET /status", a.handleStatus)
 	a.mux.HandleFunc("GET /containers", a.handleContainers)
@@ -57,6 +58,7 @@ func New(dc *docker.Client, log *slog.Logger) *Agent {
 	a.mux.HandleFunc("GET /containers/{id}/stats", a.handleStats)
 	a.mux.HandleFunc("GET /events", a.handleEvents)
 	a.mux.HandleFunc("GET /events/recent", a.handleRecentEvents)
+	a.mux.HandleFunc("GET /notices", a.handleNotices)
 	a.mux.HandleFunc("GET /metrics", a.handleMetrics)
 	a.mux.HandleFunc("GET /attention", a.handleAttention)
 	a.mux.HandleFunc("GET /diskusage", a.handleDiskUsage)
@@ -75,6 +77,9 @@ func New(dc *docker.Client, log *slog.Logger) *Agent {
 func (a *Agent) Start(ctx context.Context, src hostmetrics.Sources) {
 	a.metrics = hostmetrics.New(src)
 	go a.metrics.Run(ctx)
+	// Only what happens from now on raises notices, not the day's replay.
+	a.events.Live(time.Now(), a.notices.raise)
+	go a.runNotices(ctx)
 	go a.runEvents(ctx)
 	go a.fs.helpers.run(ctx)
 	go a.reapUploads(ctx)

@@ -350,3 +350,14 @@ Compared with `png/04-run-dialog.png` and the board's source, both tabs, the run
   - The Open http://… button appears only when something publishes a port on the local host. It uses the address Docklet was opened with.
 - **Failed and cancelled views** (not designed). These use the finished view with a red or amber status: "Couldn't deploy media" and the last error line from Docker, or "Cancelled the deploy. Some containers may have started." The footer has Close, plus Back to edit when there's typed text to go back to. After a failed deploy, Back to edit may replace the compose.yaml that deploy left.
 - **Notifications.** A deploy finished or failed in the background gets View output in its notification. That reopens the dialog on the job, without the tabs.
+
+## 18 · States · Notifications
+
+Compared with the notifications part of `png/18-states.png`. Since M3, problems Docklet notices on its own show there, like the board's "nextcloud became unhealthy".
+
+- **Which problems.** A container that becomes unhealthy (warning, "Health check failed 3 times in a row."), runs out of memory (error, "Killed at its 512 MB limit."), keeps crashing (error, "worker keeps crashing", restarted 3 times after failed exits within 10 minutes), exits with an error code (warning, "worker exited with code 1", "After running 5 minutes.") or is killed (warning, "grafana was killed", "Exit code 137 after running 1 hour."). Each change raises one notice.
+- **Exits wait 10 seconds.** An exit becomes a notice only if no restart follows within 10 seconds, so a crash loop is one "keeps crashing" notice, not one per exit. Exits that keep coming after it, more than 10 seconds apart, stay quiet for 10 minutes.
+- **Not raised:** stops and restarts people ask for, the 24 hours of events replayed when Docklet starts, and clean exits and recoveries ("backup-job exited", "nextcloud is healthy again"). Those go only to the activity log.
+- **View logs** on every notice opens the container's page, on its host. With more than one host the body ends with "On pi-garage.".
+- **In every open tab.** They stay until dismissed in each tab. A tab that loses its connection shows the ones it missed when it's back; a tab opened later doesn't show earlier ones.
+- **The activity log** gets each one as `system`, Containers, with the container as the target: "Became unhealthy", "Out of memory", "Crash loop", "Container exited", "Container killed", "Healthy again".

@@ -135,6 +135,7 @@ func runPanel() error {
 		IdleTimeout:       120 * time.Second,
 		// No WriteTimeout: SSE, log follows and exec responses are long-lived.
 	}
+	go srv.WatchNotices(ctx)
 	errc := make(chan error, 1)
 	go func() { errc <- hs.ListenAndServe() }()
 	log.Info("docklet listening", "addr", cfg.Addr, "version", version.Version)

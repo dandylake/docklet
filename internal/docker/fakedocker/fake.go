@@ -455,10 +455,11 @@ func (e *Engine) transition(w http.ResponseWriter, c *ctr, action string) {
 			return
 		}
 		c.Kind, c.ExitCode = "exited", 0
-		if action == "kill" {
-			c.ExitCode = 137
-		}
 		events = []string{"kill", "die", "stop"}
+		if action == "kill" { // docker kill: no stop event, as with the real engine
+			c.ExitCode = 137
+			events = []string{"kill", "die"}
+		}
 	case "restart":
 		c.Kind, c.Up = "running", 0
 		events = []string{"kill", "die", "stop", "start", "restart"}
@@ -853,6 +854,11 @@ func (e *Engine) execInspect(w http.ResponseWriter, id string) {
 }
 
 // ---- events ----
+
+// Emit sends an event as if Docker had, for tests of what follows events.
+func (e *Engine) Emit(typ, action, id string, attrs map[string]string) {
+	e.emit(typ, action, id, attrs)
+}
 
 func (e *Engine) emit(typ, action, id string, attrs map[string]string) {
 	e.record(e.now(), typ, action, id, attrs)

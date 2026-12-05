@@ -29,10 +29,10 @@ const JobTopicPrefix = "job/"
 var jobIDRe = regexp.MustCompile(`^[0-9a-f]{16}$`)
 
 // PublishedTopic says whether topic is one the panel publishes to itself, with
-// nothing to run for it: job changes and a job's output.
+// nothing to run for it: job changes, a job's output, and notices.
 func PublishedTopic(topic string) bool {
 	id, ok := strings.CutPrefix(topic, JobTopicPrefix)
-	return topic == JobsTopic || (ok && jobIDRe.MatchString(id))
+	return topic == JobsTopic || topic == NoticesTopic || (ok && jobIDRe.MatchString(id))
 }
 
 // Deploy modes.

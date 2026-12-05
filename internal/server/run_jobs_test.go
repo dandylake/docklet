@@ -373,7 +373,7 @@ func TestDeployOutputIsPublished(t *testing.T) {
 
 func TestPublishedTopic(t *testing.T) {
 	for topic, want := range map[string]bool{
-		"jobs": true, "job/0123456789abcdef": true,
+		"jobs": true, "job/0123456789abcdef": true, "notices": true,
 		"job/": false, "job/nope": false, "job/0123456789ABCDEF": false, "job/0123456789abcdef0": false, "stats/x": false,
 	} {
 		if PublishedTopic(topic) != want {

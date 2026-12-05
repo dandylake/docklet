@@ -24,8 +24,10 @@ type EventRow struct {
 	Tone   string `json:"tone"`            // good, warn, bad, info, muted
 	Count  int    `json:"count,omitempty"` // restarts collapsed into the row
 
-	kind string // started, exited, killed, stopped, oom, restarted, removed, health, ...
-	code int    // exit code of an exited row
+	kind    string // started, exited, killed, stopped, oom, restarted, removed, health, ...
+	code    int    // exit code of an exited row
+	bad     int    // restarts after a failed exit, for crash loops
+	noticed bool   // a crash loop row that has raised its notice
 }
 
 // Collapse windows.
@@ -45,11 +47,18 @@ type EventLog struct {
 	seq    int64
 	last   int64           // newest event seen, unix ns (to skip replays after a reconnect)
 	atLast map[string]bool // the events seen at exactly that time
+
+	// Notices (notices.go): problems seen in events from liveFrom (unix ms) on.
+	// Earlier ones are the start-up replay and raise nothing.
+	liveFrom int64
+	notify   func(Notice) // called with the lock held; mustn't block
+	pending  []*EventRow  // exits waiting to see whether a restart follows
+	loopAt   map[string]int64
 }
 
 // NewEventLog returns an empty log.
 func NewEventLog() *EventLog {
-	return &EventLog{health: map[string]string{}, atLast: map[string]bool{}}
+	return &EventLog{health: map[string]string{}, atLast: map[string]bool{}, loopAt: map[string]int64{}}
 }
 
 // latestFor returns the newest row about a container.
@@ -129,6 +138,13 @@ func (l *EventLog) container(action, id, name string, attrs map[string]string, t
 	row := func(kind, what, tone string) *EventRow {
 		return &EventRow{T: t, Type: "container", ID: id, Object: name, What: what, Tone: tone, kind: kind}
 	}
+	live := l.notify != nil && l.liveFrom > 0 && t >= l.liveFrom
+	note := func(n Notice) {
+		if live {
+			n.ID, n.Name, n.At = id, name, t
+			l.notify(n)
+		}
+	}
 	last := l.latestFor(id)
 	switch {
 	case action == "start":
@@ -142,14 +158,17 @@ func (l *EventLog) container(action, id, name string, attrs map[string]string, t
 				prev.What = "restarted ×" + strconv.Itoa(prev.Count)
 				if bad {
 					prev.Tone = "bad"
+					prev.bad++
 				}
 				l.touch(prev)
+				l.crashLoop(prev, last.code, t, note)
 				return
 			}
 			r := row("restarted", "restarted", "muted")
 			r.Count, r.First = 1, t
 			if bad {
 				r.Tone = "bad"
+				r.bad = 1
 			}
 			l.add(r)
 			return
@@ -159,6 +178,9 @@ func (l *EventLog) container(action, id, name string, attrs map[string]string, t
 		code, _ := strconv.Atoi(attrs["exitCode"])
 		if within(last, t, stopWindow) && last.kind == "killed" {
 			last.code, last.T = code, t
+			if live {
+				l.pending = append(l.pending, last)
+			}
 			return
 		}
 		if within(last, t, stopWindow) && last.kind == "oom" {
@@ -172,6 +194,9 @@ func (l *EventLog) container(action, id, name string, attrs map[string]string, t
 		r := row("exited", "exited "+strconv.Itoa(code), tone)
 		r.code = code
 		l.add(r)
+		if live {
+			l.pending = append(l.pending, r)
+		}
 	case action == "kill":
 		if within(last, t, stopWindow) && (last.kind == "killed" || last.kind == "stopped") {
 			last.T = t // docker stop escalating to SIGKILL
@@ -186,20 +211,26 @@ func (l *EventLog) container(action, id, name string, attrs map[string]string, t
 		l.add(row("stopped", "stopped", "muted"))
 	case action == "oom":
 		l.add(row("oom", "OOM killed", "bad"))
+		note(Notice{Kind: "oom"})
 	case action == "destroy":
 		delete(l.health, id)
 		l.add(row("removed", "removed", "muted"))
 	case strings.HasPrefix(action, "health_status"):
 		st := strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(action, "health_status"), ":"))
-		if st == "" || st == "starting" || l.health[id] == st {
+		prev := l.health[id]
+		if st == "" || st == "starting" || prev == st {
 			return
 		}
 		l.health[id] = st
 		switch st {
 		case "healthy":
 			l.add(row("health", "healthy", "good"))
+			if prev == "unhealthy" {
+				note(Notice{Kind: "healthy"})
+			}
 		case "unhealthy":
 			l.add(row("health", "unhealthy", "warn"))
+			note(Notice{Kind: "unhealthy"})
 		}
 	}
 }

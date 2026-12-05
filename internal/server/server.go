@@ -25,14 +25,15 @@ type Server struct {
 	ui  fs.FS
 	mux *http.ServeMux
 
-	auth      *auth.Service
-	hub       *stream.Hub
-	hosts     *hosts.Registry
-	jobs      *jobs.Manager
-	act       *activity.Log
-	names     *HostNames
-	hostLabel func() string
-	deploying deploying // projects being deployed
+	auth       *auth.Service
+	hub        *stream.Hub
+	hosts      *hosts.Registry
+	jobs       *jobs.Manager
+	act        *activity.Log
+	names      *HostNames
+	hostLabel  func() string
+	deploying  deploying  // projects being deployed
+	noticeList noticeList // warnings and errors agents noticed
 }
 
 // Options are the dependencies New needs.

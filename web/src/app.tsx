@@ -6,6 +6,7 @@ import { loadSession, session } from './lib/session';
 import { live } from './lib/stream';
 import { loadHosts, watchHosts } from './lib/hosts';
 import { jobViewers, watchJobs } from './lib/jobs';
+import { watchNotices } from './lib/notices';
 import { Header } from './components/Header';
 import { NotFound } from './pages/NotFound';
 import { SignIn } from './pages/SignIn';
@@ -79,6 +80,7 @@ function SignedIn() {
   useEffect(() => {
     live.start();
     const stopJobs = watchJobs();
+    const stopNotices = watchNotices();
     let stopHosts = () => {};
     let cancelled = false;
     loadHosts()
@@ -91,6 +93,7 @@ function SignedIn() {
     return () => {
       cancelled = true;
       stopJobs();
+      stopNotices();
       stopHosts();
       live.stop();
     };

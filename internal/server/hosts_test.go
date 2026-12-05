@@ -21,6 +21,7 @@ import (
 	"docklet/internal/config"
 	"docklet/internal/docker"
 	"docklet/internal/docker/fakedocker"
+	"docklet/internal/hostmetrics"
 	"docklet/internal/hosts"
 	"docklet/internal/jobs"
 	"docklet/internal/live"
@@ -68,6 +69,7 @@ func fullHarness(t *testing.T) (*harness, *fakedocker.Engine) {
 	}, Log: log})
 	t.Cleanup(hub.Close)
 	ctx, cancel := context.WithCancel(context.Background())
+	local.Start(ctx, hostmetrics.Sources{}) // events, notices and the rest of the agent's background work
 	names := NewHostNames(reg)
 	mgr := jobs.New(ctx, jobs.Options{Publish: func(j jobs.Job) { hub.Publish(JobsTopic, "job", j) }, Finished: JobFinished(activity.Open(dir), names),
 		Line: func(id string, l jobs.Line) { hub.Publish(JobTopicPrefix+id, "line", l) }})
@@ -75,7 +77,8 @@ func fullHarness(t *testing.T) (*harness, *fakedocker.Engine) {
 	srv := New(Options{Config: cfg, Log: log, UI: fstest.MapFS{"index.html": {Data: []byte("x")}}, Auth: svc, Hub: hub, Hosts: reg, Jobs: mgr, Activity: activity.Open(dir), HostNames: names})
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
-	return &harness{t: t, ts: ts, svc: svc, store: store, clock: clk, dir: dir, cli: cli}, eng
+	go srv.WatchNotices(ctx)
+	return &harness{t: t, ts: ts, svc: svc, store: store, clock: clk, dir: dir, cli: cli, hub: hub}, eng
 }
 
 func (b *browser) raw(method, path, body string) *http.Response {

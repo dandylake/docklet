@@ -17,6 +17,20 @@ import (
 // older one, saying which image to pull.
 const Protocol = 1
 
+// Headers an agent sends when it connects, and the panel's answers in its 101.
+const (
+	HeaderAgentVersion = "Docklet-Agent-Version"
+	HeaderProtocol     = "Docklet-Protocol"
+	HeaderEngineID     = "Docklet-Engine-Id"
+	HeaderAgentName    = "Docklet-Agent-Name" // the --name it was started with, for the logs
+	HeaderHostID       = "Docklet-Host-Id"
+	HeaderHostName     = "Docklet-Host-Name"
+	HeaderCredential   = "Docklet-Credential" // only when it joined
+)
+
+// CloseRevoked is the close code a revoked agent's link ends with.
+const CloseRevoked = 4001
+
 // OfflineAfter is how long a remote host may be without its link before it counts as
 // offline rather than reconnecting: the activity log's "no heartbeat for 5 min".
 const OfflineAfter = 5 * time.Minute

@@ -2,7 +2,7 @@
 //
 //	docklet              run the panel (with the built-in local agent)
 //	docklet reset-2fa    turn off two-factor sign-in for the admin
-//	docklet agent ...    agent mode (milestone 5)
+//	docklet agent ...    agent mode: serve this machine to a panel elsewhere
 package main
 
 import (
@@ -50,13 +50,16 @@ func main() {
 			}
 			return
 		case "agent":
-			fmt.Fprintln(os.Stderr, "docklet agent: agent mode arrives in a later release")
-			os.Exit(2)
+			if err := runAgent(os.Args[2:]); err != nil {
+				fmt.Fprintln(os.Stderr, "docklet agent:", err)
+				os.Exit(1)
+			}
+			return
 		case "version", "--version", "-v":
 			fmt.Println(version.Version)
 			return
 		case "-h", "--help", "help":
-			fmt.Println("usage: docklet [reset-2fa | version]")
+			fmt.Println("usage: docklet [agent --panel <url> | reset-2fa | version]")
 			return
 		default:
 			fmt.Fprintf(os.Stderr, "docklet: unknown command %q\n", os.Args[1])

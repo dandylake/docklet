@@ -26,19 +26,6 @@ import (
 // open tabs refetch the hosts list.
 const HostsTopic = "hosts"
 
-// Headers an agent sends when it connects, and the panel's answers.
-const (
-	HeaderAgentVersion = "Docklet-Agent-Version"
-	HeaderProtocol     = "Docklet-Protocol"
-	HeaderEngineID     = "Docklet-Engine-Id"
-	HeaderHostID       = "Docklet-Host-Id"
-	HeaderHostName     = "Docklet-Host-Name"
-	HeaderCredential   = "Docklet-Credential"
-)
-
-// CloseRevoked is the close code a revoked agent's link ends with.
-const CloseRevoked = 4001
-
 // measureEvery is how often the panel reads each remote agent's status, timing it
 // for the latency column.
 const measureEvery = 20 * time.Second
@@ -94,9 +81,9 @@ func (s *Server) handleAgentConnect(w http.ResponseWriter, r *http.Request) {
 		agentFail(w, http.StatusBadRequest, "not_websocket", "This is where agents connect, over a WebSocket.")
 		return
 	}
-	proto, _ := strconv.Atoi(r.Header.Get(HeaderProtocol))
-	hello := hosts.Hello{AgentVersion: r.Header.Get(HeaderAgentVersion), Protocol: proto,
-		EngineID: r.Header.Get(HeaderEngineID), Addr: clientip.String(c.IP)}
+	proto, _ := strconv.Atoi(r.Header.Get(hosts.HeaderProtocol))
+	hello := hosts.Hello{AgentVersion: r.Header.Get(hosts.HeaderAgentVersion), Protocol: proto,
+		EngineID: r.Header.Get(hosts.HeaderEngineID), Addr: clientip.String(c.IP)}
 	if proto < hosts.Protocol {
 		agentFail(w, http.StatusUpgradeRequired, "agent_too_old",
 			fmt.Sprintf("This agent is older than the panel. Pull %s and recreate the agent with the same command.", s.agentImage()))
@@ -149,9 +136,9 @@ func (s *Server) handleAgentConnect(w http.ResponseWriter, r *http.Request) {
 		refuse(http.StatusUnauthorized, "no_credential", errors.New("Agents connect with a join token or their credential."))
 		return
 	}
-	hdr := http.Header{HeaderHostID: {rec.ID}, HeaderHostName: {rec.Name}}
+	hdr := http.Header{hosts.HeaderHostID: {rec.ID}, hosts.HeaderHostName: {rec.Name}}
 	if newCred != "" {
-		hdr.Set(HeaderCredential, newCred)
+		hdr.Set(hosts.HeaderCredential, newCred)
 	}
 	ws, err := tunnel.Accept(w, r, hdr)
 	if err == nil {
@@ -342,7 +329,7 @@ func (s *Server) revokeHost(id string) (state.Host, error) {
 		return rec, err
 	}
 	if h, ok := s.hosts.Get(id); ok && h.Remote != nil {
-		h.Remote.Disconnect(CloseRevoked, "This agent was revoked from the panel.")
+		h.Remote.Disconnect(hosts.CloseRevoked, "This agent was revoked from the panel.")
 		s.hosts.Remove(id)
 	}
 	s.remotes.mu.Lock()

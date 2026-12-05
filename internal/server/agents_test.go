@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/netip"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -13,6 +15,7 @@ import (
 
 	"docklet/internal/activity"
 	"docklet/internal/agent"
+	"docklet/internal/agentmode"
 	"docklet/internal/docker"
 	"docklet/internal/docker/fakedocker"
 	"docklet/internal/hostmetrics"
@@ -21,7 +24,7 @@ import (
 )
 
 // remoteAgent is an agent for a second fake engine, as on another machine.
-func remoteAgent(t *testing.T, h *harness, name string) (*agent.Agent, *fakedocker.Engine) {
+func remoteAgent(t *testing.T, h *harness, name string, fc ...agent.FilesConfig) (*agent.Agent, *fakedocker.Engine) {
 	t.Helper()
 	eng := fakedocker.New()
 	eng.Name, eng.ID = name, "ENGINE-"+name
@@ -35,13 +38,16 @@ func remoteAgent(t *testing.T, h *harness, name string) (*agent.Agent, *fakedock
 		time.Sleep(10 * time.Millisecond)
 	}
 	a := agent.New(dc, h.log)
+	for _, c := range fc {
+		a.EnableFiles(c)
+	}
 	a.Start(h.ctx, hostmetrics.Sources{})
 	return a, eng
 }
 
 // dial connects an agent to the harness's panel with a join token or credential.
 func (h *harness) dial(cred, engineID string, a http.Handler) (*tunnel.Conn, *http.Response, error) {
-	hdr := http.Header{"Authorization": {"Bearer " + cred}, HeaderProtocol: {"1"}, HeaderAgentVersion: {"1.0.0"}, HeaderEngineID: {engineID}}
+	hdr := http.Header{"Authorization": {"Bearer " + cred}, hosts.HeaderProtocol: {"1"}, hosts.HeaderAgentVersion: {"1.0.0"}, hosts.HeaderEngineID: {engineID}}
 	ws, res, err := tunnel.Dial(h.ctx, "ws"+strings.TrimPrefix(h.ts.URL, "http")+"/api/agent/connect", tunnel.DialOptions{Header: hdr})
 	if err == nil {
 		go tunnel.Serve(h.ctx, ws, a)
@@ -61,7 +67,7 @@ func (h *harness) join(name string, a http.Handler, engineID string) (string, st
 	if err != nil {
 		h.t.Fatalf("join: %v", err)
 	}
-	id, cred := res.Header.Get(HeaderHostID), res.Header.Get(HeaderCredential)
+	id, cred := res.Header.Get(hosts.HeaderHostID), res.Header.Get(hosts.HeaderCredential)
 	if id == "" || !strings.HasPrefix(cred, "dac_"+id+".") {
 		h.t.Fatalf("join answer: id %q credential %q", id, cred)
 	}
@@ -195,7 +201,7 @@ func TestAgentReconnectsWithItsCredential(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Header.Get(HeaderCredential) != "" || res.Header.Get(HeaderHostID) != id {
+	if res.Header.Get(hosts.HeaderCredential) != "" || res.Header.Get(hosts.HeaderHostID) != id {
 		t.Fatalf("reconnect answer: %v", res.Header)
 	}
 	h.waitState(id, hosts.StateOnline)
@@ -220,7 +226,7 @@ func TestRevokeClosesTheLink(t *testing.T) {
 		t.Fatal("the link stayed open")
 	}
 	var ce *tunnel.CloseError
-	if !errors.As(ws.Err(), &ce) || ce.Code != CloseRevoked {
+	if !errors.As(ws.Err(), &ce) || ce.Code != hosts.CloseRevoked {
 		t.Fatalf("closed with %v", ws.Err())
 	}
 	if _, ok := h.reg.Get(id); ok {
@@ -310,4 +316,80 @@ func TestNoticesFollowHostsThatJoinLater(t *testing.T) {
 	if len(es) != 1 || es[0].Host != "nas-02" {
 		t.Fatalf("entries: %+v", es)
 	}
+}
+
+func TestAgentModeJoinsAndServesThroughTheLink(t *testing.T) {
+	h, _ := fullHarness(t)
+	b := h.claim()
+	root := t.TempDir()
+	os.WriteFile(filepath.Join(root, "notes.txt"), []byte("on the nas\n"), 0o644)
+	a, _ := remoteAgent(t, h, "nas-box", agent.FilesConfig{Roots: []agent.NamedDir{{Name: "srv", Path: root}}, StateDir: t.TempDir()})
+	token, _, _ := h.hs.CreateJoin("nas-02", []string{"docker.sock", "srv"})
+	stateDir := t.TempDir()
+	run := func(token string) (stop func()) {
+		ctx, cancel := context.WithCancel(h.ctx)
+		done := make(chan error, 1)
+		go func() {
+			done <- agentmode.Run(ctx, agentmode.Options{Panel: h.ts.URL, Token: token, Name: "nas-02", StateDir: stateDir, Version: "dev",
+				Handler: a, Log: h.log, EngineID: func(ctx context.Context) string { return a.Status(ctx).EngineID },
+				Backoff: &tunnel.Backoff{Min: 10 * time.Millisecond, Max: 50 * time.Millisecond}, RefusedWait: time.Hour})
+		}()
+		return func() {
+			cancel()
+			if err := <-done; err != nil {
+				t.Errorf("agent mode: %v", err)
+			}
+		}
+	}
+	stop := run(token)
+	var id string
+	for i := 0; id == "" && i < 300; i++ {
+		if list := h.hs.Hosts(); len(list) == 1 {
+			id = list[0].ID
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	h.waitState(id, hosts.StateOnline)
+	saved, err := agentmode.Load(stateDir)
+	if err != nil || saved.HostID != id || saved.Name != "nas-02" || saved.Panel != h.ts.URL {
+		t.Fatalf("saved credential: %+v %v", saved, err)
+	}
+	if fi, _ := os.Stat(filepath.Join(stateDir, agentmode.CredentialFile)); fi.Mode().Perm() != 0o600 {
+		t.Fatalf("credential file mode %v", fi.Mode().Perm())
+	}
+
+	if r := b.do("GET", "/api/hosts/"+id+"/status", nil); r.status != 200 || r.body["name"] != "nas-box" {
+		t.Fatalf("status: %d %v", r.status, r.body)
+	}
+	res := b.raw("GET", "/api/hosts/"+id+"/fs/read?t=host:srv&path=/notes.txt", "")
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if res.StatusCode != 200 || !strings.Contains(string(body), `"text":"on the nas\n"`) {
+		t.Fatalf("file: %d %q", res.StatusCode, body)
+	}
+	res = b.raw("GET", "/api/hosts/"+id+"/containers/nextcloud/logs?format=ndjson&tail=2", "")
+	body, _ = io.ReadAll(res.Body)
+	res.Body.Close()
+	if res.StatusCode != 200 || strings.Count(string(body), "\n") != 2 {
+		t.Fatalf("logs: %d %q", res.StatusCode, body)
+	}
+
+	// A restarted agent connects with its credential; no token needed.
+	stop()
+	h.waitState(id, hosts.StateReconnecting)
+	stop = run("")
+	h.waitState(id, hosts.StateOnline)
+
+	// Revoked, it forgets the credential and waits.
+	h.srv.revokeHost(id)
+	for i := 0; ; i++ {
+		if _, err := agentmode.Load(stateDir); err != nil {
+			break
+		}
+		if i > 300 {
+			t.Fatal("the revoked agent kept its credential")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	stop()
 }

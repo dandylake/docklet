@@ -11,6 +11,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"slices"
 	"sync"
 	"time"
 )
@@ -48,6 +49,31 @@ type Job struct {
 	Started     int64   `json:"started"` // unix ms
 	Finished    int64   `json:"finished,omitempty"`
 	Result      any     `json:"result,omitempty"` // kind-specific; a pull updates it while running
+	// IP is the address of the person who started the job, for the activity log.
+	IP string `json:"-"`
+}
+
+// Line is one line of a job's output (deploys): N counts from 0 for the job's first
+// line, so a reader that missed some knows how many.
+type Line struct {
+	N      int    `json:"n"`
+	Stream string `json:"s"` // "out", "err", or "cmd" for the command line itself
+	Text   string `json:"t"`
+}
+
+// KeepLines is how many of a job's latest output lines are kept.
+const KeepLines = 1000
+
+// Output adds a line to a running job's output; the line is published.
+type Output func(stream, text string)
+
+// OutputFunc does a job's work, writing its output as it goes.
+type OutputFunc func(ctx context.Context, progress Progress, out Output) (Outcome, error)
+
+// output is a job's kept lines.
+type output struct {
+	lines []Line
+	next  int
 }
 
 // Outcome is what a finished run reports.
@@ -72,11 +98,13 @@ type Manager struct {
 	ctx      context.Context
 	publish  func(Job)
 	finished func(Job)
+	line     func(id string, l Line)
 	now      func() time.Time
 
 	mu    sync.Mutex
 	jobs  []*Job
-	stops map[string]*stop // running jobs
+	stops map[string]*stop   // running jobs
+	out   map[string]*output // jobs that wrote output
 	wg    sync.WaitGroup
 }
 
@@ -92,16 +120,22 @@ type Options struct {
 	Publish func(Job)
 	// Finished is called once when a job ends, e.g. to write the activity log.
 	Finished func(Job)
+	// Line sends a line of a job's output to the browsers watching (the "job/{id}" topic).
+	Line func(id string, l Line)
 }
 
 // New returns a manager whose jobs stop when ctx ends.
 func New(ctx context.Context, o Options) *Manager {
-	m := &Manager{ctx: ctx, publish: o.Publish, finished: o.Finished, now: time.Now, stops: map[string]*stop{}}
+	m := &Manager{ctx: ctx, publish: o.Publish, finished: o.Finished, line: o.Line, now: time.Now,
+		stops: map[string]*stop{}, out: map[string]*output{}}
 	if m.publish == nil {
 		m.publish = func(Job) {}
 	}
 	if m.finished == nil {
 		m.finished = func(Job) {}
+	}
+	if m.line == nil {
+		m.line = func(string, Line) {}
 	}
 	return m
 }
@@ -114,6 +148,12 @@ func newID() string {
 
 // Start runs a job in the background and returns it as it starts.
 func (m *Manager) Start(j Job, run RunFunc) Job {
+	return m.StartWithOutput(j, func(ctx context.Context, p Progress, _ Output) (Outcome, error) { return run(ctx, p) })
+}
+
+// StartWithOutput is Start for a job that writes output, kept with the job (see
+// Get) and published line by line.
+func (m *Manager) StartWithOutput(j Job, run OutputFunc) Job {
 	j.ID, j.State, j.Started, j.Progress = newID(), Running, m.now().UnixMilli(), -1
 	ctx, cancel := context.WithCancel(m.ctx)
 	st := &stop{cancel: cancel}
@@ -141,10 +181,30 @@ func (m *Manager) Start(j Job, run RunFunc) Job {
 		m.mu.Unlock()
 		m.publish(snap)
 	}
+	write := func(stream, text string) {
+		m.mu.Lock()
+		if job.State != Running {
+			m.mu.Unlock()
+			return
+		}
+		o := m.out[job.ID]
+		if o == nil {
+			o = &output{}
+			m.out[job.ID] = o
+		}
+		l := Line{N: o.next, Stream: stream, Text: text}
+		o.next++
+		o.lines = append(o.lines, l)
+		if len(o.lines) >= 2*KeepLines { // trimmed now and then, not on every line
+			o.lines = append([]Line(nil), o.lines[len(o.lines)-KeepLines:]...)
+		}
+		m.mu.Unlock()
+		m.line(job.ID, l)
+	}
 	m.wg.Add(1)
 	go func() {
 		defer m.wg.Done()
-		out, err := run(ctx, progress)
+		out, err := run(ctx, progress, write)
 		cancel()
 		m.mu.Lock()
 		delete(m.stops, job.ID)
@@ -215,6 +275,7 @@ func (m *Manager) trim() {
 		}
 	}
 	m.jobs = kept
+	m.dropOutput()
 	// Over the cap: drop the oldest finished jobs; running ones always stay.
 	extra := len(m.jobs) - keepMost
 	if extra <= 0 {
@@ -229,6 +290,33 @@ func (m *Manager) trim() {
 		kept = append(kept, j)
 	}
 	m.jobs = kept
+	m.dropOutput()
+}
+
+// dropOutput forgets the output of jobs no longer kept. Call with mu held.
+func (m *Manager) dropOutput() {
+	for id := range m.out {
+		if !slices.ContainsFunc(m.jobs, func(j *Job) bool { return j.ID == id }) {
+			delete(m.out, id)
+		}
+	}
+}
+
+// Get returns a job and its latest output lines (at most KeepLines).
+func (m *Manager) Get(id string) (Job, []Line, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, j := range m.jobs {
+		if j.ID != id {
+			continue
+		}
+		lines := []Line{}
+		if o := m.out[id]; o != nil {
+			lines = append(lines, o.lines[max(0, len(o.lines)-KeepLines):]...)
+		}
+		return *j, lines, true
+	}
+	return Job{}, nil, false
 }
 
 // List returns the jobs, newest first.

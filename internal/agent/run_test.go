@@ -3,10 +3,13 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 
 	"docklet/internal/cli"
@@ -482,5 +485,144 @@ func TestRealDockerComposePreview(t *testing.T) {
 	p = e.preview(t, PreviewRequest{Mode: "compose", Project: "docklet-test-preview", YAML: "services:\n  a:\n    image: x\n   bad: indent\n"})
 	if p.Ready || !hasCheck(p, "error: compose.yaml isn't valid: failed to parse compose.yaml: yaml:") {
 		t.Errorf("checks %q", checks(p))
+	}
+}
+
+// ---- exec ----
+
+func execLines(t *testing.T, e *runEnv, path string, req any) []ExecLine {
+	t.Helper()
+	b, _ := json.Marshal(req)
+	w := call(t, e.a, "POST", path, string(b))
+	if w.Code != 200 {
+		t.Fatalf("%s: %d %s", path, w.Code, w.Body)
+	}
+	var out []ExecLine
+	for _, l := range strings.Split(strings.TrimSpace(w.Body.String()), "\n") {
+		var x ExecLine
+		json.Unmarshal([]byte(l), &x)
+		out = append(out, x)
+	}
+	return out
+}
+
+func TestRunExecStreams(t *testing.T) {
+	e := runAgent(t)
+	id := strings.Repeat("ab", 32)
+	e.cli.stdout = "Status: Downloaded newer image for nginx:alpine\n" + id
+	got := execLines(t, e, "/run/exec", PreviewRequest{Mode: "run", Command: "docker run --name web -p 9999:80 nginx:alpine"})
+	want := []ExecLine{
+		{T: "start", Name: "web", Image: "nginx:alpine", OpenPort: 9999},
+		{T: "line", S: "cmd", X: "$ docker run -d --name web … nginx:alpine"},
+		{T: "line", S: "out", X: "Status: Downloaded newer image for nginx:alpine"},
+		{T: "line", S: "out", X: id},
+		{T: "end", ID: id},
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("got\n%+v\nwant\n%+v", got, want)
+	}
+	e.cli.code = 125
+	got = execLines(t, e, "/run/exec", PreviewRequest{Mode: "run", Command: "docker run nginx:alpine"})
+	if end := got[len(got)-1]; end != (ExecLine{T: "end", Code: 125}) {
+		t.Errorf("failed run ends with %+v", end)
+	}
+	w := call(t, e.a, "POST", "/run/exec", `{"mode":"run","command":"docker run --name postgres x"}`)
+	if w.Code != 409 || !strings.Contains(w.Body.String(), "Name postgres is used by another container.") {
+		t.Errorf("not ready: %d %s", w.Code, w.Body)
+	}
+}
+
+func TestComposeExecSavesTheFileLikeTheStacksFolder(t *testing.T) {
+	e := runAgent(t)
+	e.cli.stdout = `{"name":"tv","services":{"web":{"image":"nginx:alpine","mem_limit":"1"}}}`
+	yaml := "services:\n  web:\n    image: nginx:alpine\n"
+	got := execLines(t, e, "/run/exec", PreviewRequest{Mode: "compose", Project: "tv", YAML: yaml})
+	file := filepath.Join(e.stacks, "tv", "compose.yaml")
+	if got[0] != (ExecLine{T: "start", Name: "tv", File: file}) || got[len(got)-1].T != "end" {
+		t.Errorf("stream %+v", got)
+	}
+	b, err := os.ReadFile(file)
+	if err != nil || string(b) != yaml {
+		t.Fatalf("saved %q %v", b, err)
+	}
+	// New folders and files take the stacks folder's owner (best effort without root).
+	want := ownerOf(t, e.stacks)
+	if o := ownerOf(t, filepath.Dir(file)); o != want {
+		t.Errorf("folder owned by %v, stacks folder by %v", o, want)
+	}
+	if o := ownerOf(t, file); o != want {
+		t.Errorf("file owned by %v, stacks folder by %v", o, want)
+	}
+	if w := call(t, e.a, "POST", "/stacks/nope/up", ""); w.Code != 404 {
+		t.Errorf("unknown stack: %d", w.Code)
+	}
+	got = execLines(t, e, "/stacks/tv/up", nil)
+	if got[1].X != "$ docker compose -p tv -f "+file+" up -d --remove-orphans" {
+		t.Errorf("redeploy ran %q", got[1].X)
+	}
+}
+
+func ownerOf(t *testing.T, p string) [2]uint32 {
+	t.Helper()
+	fi, err := os.Stat(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := fi.Sys().(*syscall.Stat_t)
+	return [2]uint32{st.Uid, st.Gid}
+}
+
+// The done criteria's path on the local Docker: deploy a project, change its file
+// and redeploy, with throwaway docklet-test-* names.
+func TestRealDockerDeployAndRedeploy(t *testing.T) {
+	if os.Getenv("DOCKLET_TEST_DOCKER") == "" {
+		t.Skip("set DOCKLET_TEST_DOCKER=1 to run against the local Docker")
+	}
+	host := os.Getenv("DOCKER_HOST")
+	if host == "" {
+		host = "unix:///var/run/docker.sock"
+	}
+	dc, err := docker.New(host)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := &runEnv{a: New(dc, slog.New(slog.NewTextHandler(io.Discard, nil))), stacks: filepath.Join(t.TempDir(), "stacks")}
+	os.MkdirAll(e.stacks, 0o755)
+	runner := &cli.Runner{DockerHost: host, ConfigDir: filepath.Join(t.TempDir(), "docker")}
+	e.a.EnableFiles(FilesConfig{Stacks: e.stacks})
+	e.a.EnableRun(RunConfig{CLI: runner})
+	const project = "docklet-test-deploy"
+	t.Cleanup(func() {
+		runner.Run(context.Background(), "", []string{"compose", "-p", project, "down", "-v"}, nil)
+	})
+	yaml := "services:\n  app:\n    image: alpine:3.22\n    command: [sleep, \"300\"]\n    mem_limit: 32m\n    ports: [\"18093:80\"]\n"
+	lines := execLines(t, e, "/run/exec", PreviewRequest{Mode: "compose", Project: project, YAML: yaml})
+	if end := lines[len(lines)-1]; end.T != "end" || end.Code != 0 || end.Containers != 1 {
+		t.Fatalf("deploy: %+v", lines)
+	}
+	port := func() int {
+		ctrs, _ := dc.Containers(context.Background(), true)
+		for _, c := range ctrs {
+			if c.Labels["com.docker.compose.project"] == project {
+				for _, p := range c.Ports {
+					if p.PublicPort != 0 {
+						return p.PublicPort
+					}
+				}
+			}
+		}
+		return 0
+	}
+	if p := port(); p != 18093 {
+		t.Fatalf("published %d", p)
+	}
+	file := filepath.Join(e.stacks, project, "compose.yaml")
+	os.WriteFile(file, []byte(strings.Replace(yaml, "18093", "18094", 1)), 0o644)
+	lines = execLines(t, e, "/stacks/"+project+"/up", nil)
+	if end := lines[len(lines)-1]; end.T != "end" || end.Code != 0 || end.Containers != 1 {
+		t.Fatalf("redeploy: %+v", lines)
+	}
+	if p := port(); p != 18094 {
+		t.Fatalf("after redeploy published %d", p)
 	}
 }

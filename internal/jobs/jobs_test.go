@@ -3,6 +3,7 @@ package jobs
 import (
 	"context"
 	"errors"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -156,5 +157,56 @@ func TestJobThatFinishesAsItIsCancelledIsDone(t *testing.T) {
 	m.Wait()
 	if end := m.List()[0]; end.State != Done || end.Message != "Pulled x" {
 		t.Fatalf("got %+v", end)
+	}
+}
+
+func TestOutputIsKeptNumberedAndPublished(t *testing.T) {
+	var mu sync.Mutex
+	var published []Line
+	m := New(context.Background(), Options{Line: func(id string, l Line) { mu.Lock(); published = append(published, l); mu.Unlock() }})
+	var late Output
+	j := m.StartWithOutput(Job{Kind: "deploy"}, func(ctx context.Context, _ Progress, out Output) (Outcome, error) {
+		out("cmd", "$ docker run x")
+		for i := range 2*KeepLines + 10 {
+			out("out", "line "+strconv.Itoa(i))
+		}
+		late = out
+		return Outcome{}, nil
+	})
+	m.Wait()
+	late("err", "after the end") // dropped: the job has finished
+
+	got, lines, ok := m.Get(j.ID)
+	if !ok || got.State != Done {
+		t.Fatalf("Get: %+v %v", got, ok)
+	}
+	total := 2*KeepLines + 11
+	if len(lines) != KeepLines || lines[0].N != total-KeepLines || lines[KeepLines-1] != (Line{N: total - 1, Stream: "out", Text: "line 2009"}) {
+		t.Fatalf("kept %d lines, first %+v last %+v", len(lines), lines[0], lines[len(lines)-1])
+	}
+	if len(published) != total || published[0] != (Line{N: 0, Stream: "cmd", Text: "$ docker run x"}) {
+		t.Fatalf("published %d lines, first %+v", len(published), published[0])
+	}
+	if _, lines, _ := m.Get(m.Start(Job{}, func(context.Context, Progress) (Outcome, error) { return Outcome{}, nil }).ID); lines == nil || len(lines) != 0 {
+		t.Errorf("a job without output: %v", lines)
+	}
+	if _, _, ok := m.Get("nope"); ok {
+		t.Error("Get found an unknown job")
+	}
+}
+
+func TestOutputGoesWithItsJob(t *testing.T) {
+	m := New(context.Background(), Options{})
+	now := time.Now()
+	m.now = func() time.Time { return now }
+	j := m.StartWithOutput(Job{Kind: "deploy"}, func(_ context.Context, _ Progress, out Output) (Outcome, error) {
+		out("out", "x")
+		return Outcome{}, nil
+	})
+	m.Wait()
+	now = now.Add(2 * time.Hour)
+	m.List()
+	if _, _, ok := m.Get(j.ID); ok || len(m.out) != 0 {
+		t.Fatalf("an hour later the job and its output stay: %d outputs", len(m.out))
 	}
 }

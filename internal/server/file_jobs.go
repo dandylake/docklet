@@ -75,7 +75,7 @@ func (s *Server) handleFileJob(op string) http.HandlerFunc {
 			return
 		}
 		info := FileJob{Op: op, Request: req}
-		j := s.jobs.Start(jobs.Job{Host: h.ID, Kind: "files", Title: fileJobTitle(op, req), Cancellable: op != "delete", Result: info},
+		j := s.jobs.Start(jobs.Job{Host: h.ID, Kind: "files", Title: fileJobTitle(op, req), Cancellable: op != "delete", Result: info, IP: requestIP(r)},
 			func(jctx context.Context, progress jobs.Progress) (jobs.Outcome, error) {
 				stop := context.AfterFunc(jctx, cancel)
 				defer stop()

@@ -54,23 +54,27 @@ func fullHarness(t *testing.T) (*harness, *fakedocker.Engine) {
 	local := agent.New(dc, log)
 	os.MkdirAll(filepath.Join(dir, "files", "www"), 0o755)
 	os.WriteFile(filepath.Join(dir, "files", "www", "index.html"), []byte("<h1>hi</h1>\n"), 0o644)
-	local.EnableFiles(agent.FilesConfig{Roots: []agent.NamedDir{{Name: "files", Path: filepath.Join(dir, "files")}}})
+	os.MkdirAll(filepath.Join(dir, "stacks"), 0o755)
+	local.EnableFiles(agent.FilesConfig{Roots: []agent.NamedDir{{Name: "files", Path: filepath.Join(dir, "files")}}, Stacks: filepath.Join(dir, "stacks")})
+	cli := &stubCLI{}
+	local.EnableRun(agent.RunConfig{CLI: cli, TempDir: dir})
 	reg.Add(&hosts.Host{ID: "local", Name: "local", Local: true, Transport: hosts.InProcess(local)})
 	prod := &live.Producers{Hosts: reg, Log: log, StatsEvery: 200 * time.Millisecond}
 	hub := stream.New(stream.Options{Router: func(topic string) (stream.RunFunc, error) {
-		if topic == JobsTopic {
+		if PublishedTopic(topic) {
 			return func(ctx context.Context, _ stream.Emit) { <-ctx.Done() }, nil
 		}
 		return prod.Route(topic)
 	}, Log: log})
 	t.Cleanup(hub.Close)
 	ctx, cancel := context.WithCancel(context.Background())
-	mgr := jobs.New(ctx, jobs.Options{Publish: func(j jobs.Job) { hub.Publish(JobsTopic, "job", j) }, Finished: JobFinished(activity.Open(dir))})
+	mgr := jobs.New(ctx, jobs.Options{Publish: func(j jobs.Job) { hub.Publish(JobsTopic, "job", j) }, Finished: JobFinished(activity.Open(dir)),
+		Line: func(id string, l jobs.Line) { hub.Publish(JobTopicPrefix+id, "line", l) }})
 	t.Cleanup(func() { cancel(); mgr.Wait() })
 	srv := New(Options{Config: cfg, Log: log, UI: fstest.MapFS{"index.html": {Data: []byte("x")}}, Auth: svc, Hub: hub, Hosts: reg, Jobs: mgr, Activity: activity.Open(dir)})
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
-	return &harness{t: t, ts: ts, svc: svc, store: store, clock: clk, dir: dir}, eng
+	return &harness{t: t, ts: ts, svc: svc, store: store, clock: clk, dir: dir, cli: cli}, eng
 }
 
 func (b *browser) raw(method, path, body string) *http.Response {

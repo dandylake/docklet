@@ -12,6 +12,7 @@ import (
 
 	"docklet/internal/activity"
 	"docklet/internal/agent"
+	"docklet/internal/clientip"
 	"docklet/internal/hosts"
 	"docklet/internal/httpx"
 	"docklet/internal/jobs"
@@ -27,6 +28,7 @@ func (s *Server) jobRoutes() {
 	s.mux.Handle("POST /api/hosts/{host}/diskusage", s.authed(s.handleDiskUsageJob))
 	s.mux.Handle("POST /api/hosts/{host}/pull", s.authed(s.handlePullJob))
 	s.fileJobRoutes()
+	s.runJobRoutes()
 }
 
 func (s *Server) handleJobs(w http.ResponseWriter, r *http.Request) {
@@ -101,7 +103,7 @@ func (s *Server) handlePruneJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	body, _ := json.Marshal(req)
-	j := s.jobs.Start(jobs.Job{Host: h.ID, Kind: "prune", Title: "Pruning unused data"},
+	j := s.jobs.Start(jobs.Job{Host: h.ID, Kind: "prune", Title: "Pruning unused data", IP: requestIP(r)},
 		func(ctx context.Context, progress jobs.Progress) (jobs.Outcome, error) {
 			out, err := runPrune(ctx, h, body, progress)
 			s.startDiskUsage(h)
@@ -227,7 +229,7 @@ func JobFinished(act *activity.Log) func(jobs.Job) {
 		if j.Quiet {
 			return
 		}
-		e := activity.Entry{Who: "admin", Type: "containers", Host: j.Host, Action: j.Title, Result: "ok", Detail: strings.TrimSpace(j.Message + ". " + j.Detail)}
+		e := activity.Entry{Who: "admin", Type: "containers", Host: j.Host, IP: j.IP, Action: j.Title, Result: "ok", Detail: strings.TrimSpace(j.Message + ". " + j.Detail)}
 		switch j.Kind {
 		case "prune":
 			e.Action = "Pruned unused data"
@@ -241,6 +243,21 @@ func JobFinished(act *activity.Log) func(jobs.Job) {
 				}
 				if fj.Op == "compress" || (fj.Op == "extract" && fj.Request.Name != "") {
 					e.Target += " → " + fj.Request.Name
+				}
+			}
+		case "deploy":
+			if d, ok := j.Result.(Deploy); ok {
+				switch d.Mode {
+				case ModeRun:
+					// The container and its image, never the command: it can hold secrets.
+					e.Action, e.Target, e.Detail = "Ran container", d.Name, d.Image
+					if d.Name == "" {
+						e.Target, e.Detail = d.Image, ""
+					}
+				case ModeCompose:
+					e.Action, e.Target, e.Detail = "Deployed project", d.Name, plural(d.Containers, "container")
+				default:
+					e.Action, e.Target, e.Detail = "Redeployed project", d.Name, plural(d.Containers, "container")
 				}
 			}
 		case "pull":
@@ -257,7 +274,13 @@ func JobFinished(act *activity.Log) func(jobs.Job) {
 			e.Result, e.Detail = "failed", j.Error
 		case jobs.Cancelled:
 			e.Result, e.Detail = "cancelled", "Cancelled before it finished."
+			if j.Kind == "deploy" {
+				e.Detail += " Some containers may have started."
+			}
 		}
 		act.Add(e)
 	}
 }
+
+// requestIP is the client's address as the activity log records it.
+func requestIP(r *http.Request) string { return clientip.String(clientip.From(r.Context()).IP) }

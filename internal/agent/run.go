@@ -49,6 +49,7 @@ func (a *Agent) EnableRun(cfg RunConfig) { a.run = &cfg }
 
 func (a *Agent) runRoutes() {
 	a.mux.HandleFunc("POST /run/preview", a.handleRunPreview)
+	a.runExecRoutes()
 }
 
 // PreviewRequest is what the Run dialog sends as it's typed in.
@@ -58,6 +59,9 @@ type PreviewRequest struct {
 	Project string `json:"project,omitempty"`
 	YAML    string `json:"yaml,omitempty"`
 	Pull    bool   `json:"pull,omitempty"` // compose: pull newer images first
+	// Replace lets a deploy overwrite the project a failed deploy from the same
+	// dialog left behind. The panel sets it only after checking that job.
+	Replace bool `json:"replace,omitempty"`
 }
 
 // Check levels, worst last.
@@ -607,14 +611,14 @@ func (a *Agent) previewCompose(ctx context.Context, req PreviewRequest) (*Previe
 	p := &Preview{Name: req.Project, File: file, Args: composeUp(req.Project, file, req.Pull)}
 	p.Display = "docker " + strings.Join(composeUp(req.Project, file, false), " ")
 
-	if existing, ok := stackFile(stacks, req.Project); ok {
+	if existing, ok := stackFile(stacks, req.Project); ok && !req.Replace {
 		p.Checks = append(p.Checks, Check{Level: CheckError, Text: req.Project + " already exists in the stacks folder", Open: a.stacksLink(existing)})
 	}
 	ctrs, err := a.dc.Containers(ctx, true)
 	if err != nil {
 		return nil, err
 	}
-	if len(p.Checks) == 0 && slices.ContainsFunc(ctrs, func(c docker.ContainerSummary) bool {
+	if len(p.Checks) == 0 && !req.Replace && slices.ContainsFunc(ctrs, func(c docker.ContainerSummary) bool {
 		return c.Labels["com.docker.compose.project"] == req.Project
 	}) {
 		p.Checks = append(p.Checks, Check{Level: CheckError, Text: "A Compose project named " + req.Project + " already has containers on this host. Pick another name."})

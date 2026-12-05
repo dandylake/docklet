@@ -113,7 +113,7 @@ func runPanel() error {
 	local.Start(ctx, metricSources(cfg, local))
 	producers := &live.Producers{Hosts: registry, Log: log}
 	hub := stream.New(stream.Options{Router: func(topic string) (stream.RunFunc, error) {
-		if topic == server.JobsTopic { // published by the jobs manager; nothing to run
+		if server.PublishedTopic(topic) { // published by the jobs manager; nothing to run
 			return func(ctx context.Context, _ stream.Emit) { <-ctx.Done() }, nil
 		}
 		return producers.Route(topic)
@@ -121,6 +121,7 @@ func runPanel() error {
 	defer hub.Close()
 	jobMgr := jobs.New(ctx, jobs.Options{
 		Publish:  func(j jobs.Job) { hub.Publish(server.JobsTopic, "job", j) },
+		Line:     func(id string, l jobs.Line) { hub.Publish(server.JobTopicPrefix+id, "line", l) },
 		Finished: server.JobFinished(act),
 	})
 

@@ -45,6 +45,7 @@ type harness struct {
 	store *state.Store
 	clock *clock
 	dir   string
+	cli   *stubCLI // fullHarness: the local agent's docker
 }
 
 func newHarness(t *testing.T, proxies string) *harness {

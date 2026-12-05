@@ -31,6 +31,7 @@ type Server struct {
 	jobs      *jobs.Manager
 	act       *activity.Log
 	hostLabel func() string
+	deploying deploying // projects being deployed
 }
 
 // Options are the dependencies New needs.

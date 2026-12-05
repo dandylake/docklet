@@ -8,7 +8,7 @@ Requires Go 1.26 and Node 22.
 make dev        # Go on :9000 and Vite on :5173 against your Docker; open http://localhost:5173
 make dev-fake   # the same against a fake engine seeded with the design boards' data
 make test       # go vet, go test -race, tsc, vitest
-make test-docker  # container file tests against your Docker (needs alpine:3.22 pulled)
+make test-docker  # container file and docker CLI tests against your Docker (needs alpine:3.22 pulled)
 make build      # bin/docklet with the UI embedded
 make image      # docker build -t docklet .
 ```

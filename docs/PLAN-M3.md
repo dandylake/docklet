@@ -2,7 +2,7 @@
 
 Scope: milestone 3 ("Run and jobs") from the spec's Handoff section: the bundled Docker CLI and Compose, the Run dialog, the stacks folder and redeploy, background jobs, notifications and the activity log. Boards: Run dialog (04), Settings · Activity log (15), and the notification part of States (18).
 
-Status: draft, 4 Dec 2026. Waiting on the open questions in section 7.
+Status: approved 5 Dec 2026. Section 7 records the answers to the open questions.
 
 **Done when** (from the spec): a Compose file pasted into the Run dialog deploys; it can then be edited in Files and redeployed with Save & redeploy.
 
@@ -195,9 +195,9 @@ On your Docker, with the `docklet:m3` image and throwaway `docklet-test-*` names
 
 On your Docker Desktop, step 1 has a catch: see question 3.
 
-## 7. Open questions
+## 7. Decisions on open questions
 
-Each has a default I'll use unless you say otherwise.
+Answered 5 Dec 2026: all eleven use the defaults. For question 1, an image over the spec's 80 to 90 MB is fine.
 
 1. **Image size.** The CLI is 42 MB and the Compose plugin 31.5 MB (Docker 29.4, Compose 5.1.1). With them the image grows from 36 MB to about 110 MB, over the spec's "around 80 to 90 MB". Alpine's `docker-cli` packages are a bit smaller but older, and they aren't Docker's own builds.
    - **Default:** copy both from the official `docker:29.4-cli` image, pinned, and accept about 110 MB. Buildx stays out.

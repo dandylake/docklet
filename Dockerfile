@@ -1,7 +1,12 @@
 # syntax=docker/dockerfile:1
-# Docklet: one static Go binary with the web UI embedded.
+# Docklet: one static Go binary with the web UI embedded, plus Docker's own CLI and
+# Compose plugin for the Run dialog and redeploys.
 # Multi-arch: the web and Go stages run on the build machine's own platform and
 # cross-compile; only the small final stage runs per target platform.
+
+# Pinned; the CLI talks to older engines by negotiating the API version.
+# Buildx stays out (64 MB more): Docklet doesn't build images.
+FROM docker:29.4-cli AS dockercli
 
 FROM --platform=$BUILDPLATFORM node:22-alpine AS web
 WORKDIR /src/web
@@ -23,6 +28,8 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags 
 
 FROM alpine:3.22
 RUN apk add --no-cache ca-certificates tzdata
+COPY --from=dockercli /usr/local/bin/docker /usr/local/bin/docker
+COPY --from=dockercli /usr/local/libexec/docker/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/docker-compose
 COPY --from=server /out/docklet /usr/local/bin/docklet
 ENV DOCKLET_ADDR=:9000 \
     DOCKLET_STATE=/state

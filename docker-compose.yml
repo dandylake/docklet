@@ -23,6 +23,9 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - /srv:/data
+      # The stacks folder, where the Run dialog saves Compose projects. Same path on
+      # both sides, so ./data in a compose file means the same folder to Docker.
+      - /srv/stacks:/srv/stacks
       - /var/lib/docker/volumes:/var/lib/docker/volumes
       - docklet_state:/state
       # Read-only, for the dashboard's host CPU, memory, network and disk figures.

@@ -44,7 +44,12 @@ type DiskUsage struct {
 
 type systemDF struct {
 	LayersSize int64 `json:"LayersSize"`
-	Images     []struct {
+	// ImageUsage is Docker's own summary (API 1.52, Docker 29): its Reclaimable is
+	// what `docker system df` shows. Older engines leave it out.
+	ImageUsage *struct {
+		Reclaimable int64 `json:"Reclaimable"`
+	} `json:"ImageUsage"`
+	Images []struct {
 		ID         string   `json:"Id"`
 		RepoTags   []string `json:"RepoTags"`
 		Size       int64    `json:"Size"`
@@ -127,8 +132,8 @@ func (a *Agent) calcDiskUsage(ctx context.Context) (*DiskUsage, error) {
 		g.Items = append(g.Items, it)
 	}
 
-	// Images. The total follows `docker system df`: all layers minus what images in use
-	// need. The split into dangling and tagged uses each image's own (unshared) size.
+	// Images. The total follows `docker system df` (imagesReclaimable). The split into
+	// dangling and tagged uses each image's own (unshared) size.
 	var used int64
 	for _, im := range df.Images {
 		own := im.Size
@@ -151,11 +156,7 @@ func (a *Agent) calcDiskUsage(ctx context.Context) (*DiskUsage, error) {
 		}
 	}
 	u.Images.Count = u.Dangling.Count + u.Tagged.Count
-	if df.LayersSize > 0 {
-		u.Images.Size = max(0, df.LayersSize-used)
-	} else {
-		u.Images.Size = u.Dangling.Size + u.Tagged.Size
-	}
+	u.Images.Size = imagesReclaimable(df, used, u.Dangling.Size+u.Tagged.Size)
 	u.Tagged.Size = max(0, u.Images.Size-u.Dangling.Size) // the two rows add up to the total
 
 	for _, bc := range df.BuildCache {
@@ -298,4 +299,20 @@ func (a *Agent) sizeOf(pick func(*DiskUsage) []DUItem, id string) int64 {
 		}
 	}
 	return 0
+}
+
+// imagesReclaimable is the space unused images take, as `docker system df` reports it:
+// Docker's own figure when the engine gives one; otherwise all layers minus what images
+// in use need (the CLI's formula before Docker 29), or failing that the sum of the
+// unused images' own sizes. With the containerd image store LayersSize counts more
+// than layers, so the old formula overstates it there.
+func imagesReclaimable(df systemDF, used, own int64) int64 {
+	switch {
+	case df.ImageUsage != nil:
+		return max(0, df.ImageUsage.Reclaimable)
+	case df.LayersSize > 0:
+		return max(0, df.LayersSize-used)
+	default:
+		return own
+	}
 }

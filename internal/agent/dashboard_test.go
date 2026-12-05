@@ -87,6 +87,24 @@ func TestDiskUsageIsOnlyCalculatedWhenAsked(t *testing.T) {
 	}
 }
 
+func TestImagesReclaimableFollowsDocker(t *testing.T) {
+	var df systemDF
+	if got := imagesReclaimable(df, 0, 300); got != 300 {
+		t.Errorf("no engine figures: %d, want the images' own sizes", got)
+	}
+	df.LayersSize = 1000
+	if got := imagesReclaimable(df, 400, 300); got != 600 {
+		t.Errorf("before Docker 29: %d, want layers minus what's in use", got)
+	}
+	// Docker 29 with the containerd store: LayersSize is far above what pruning frees.
+	if err := json.Unmarshal([]byte(`{"LayersSize":21165966178,"ImageUsage":{"ActiveCount":5,"Reclaimable":2798492279,"TotalCount":17}}`), &df); err != nil {
+		t.Fatal(err)
+	}
+	if got := imagesReclaimable(df, 390_000_000, 2_798_400_000); got != 2798492279 {
+		t.Errorf("Docker 29: %d, want ImageUsage.Reclaimable", got)
+	}
+}
+
 func readSteps(t *testing.T, body io.Reader) []PruneStep {
 	t.Helper()
 	var out []PruneStep

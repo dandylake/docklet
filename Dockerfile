@@ -1,14 +1,16 @@
 # syntax=docker/dockerfile:1
 # Docklet: one static Go binary with the web UI embedded.
+# Multi-arch: the web and Go stages run on the build machine's own platform and
+# cross-compile; only the small final stage runs per target platform.
 
-FROM node:22-alpine AS web
+FROM --platform=$BUILDPLATFORM node:22-alpine AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY web/ ./
 RUN npm run build
 
-FROM golang:1.26-alpine AS server
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS server
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
@@ -16,8 +18,8 @@ COPY cmd ./cmd
 COPY internal ./internal
 COPY web/embed.go ./web/
 COPY --from=web /src/web/dist ./web/dist
-ARG VERSION=dev
-RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X docklet/internal/version.Version=${VERSION}" -o /out/docklet ./cmd/docklet
+ARG TARGETOS TARGETARCH VERSION=dev
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w -X docklet/internal/version.Version=${VERSION}" -o /out/docklet ./cmd/docklet
 
 FROM alpine:3.22
 RUN apk add --no-cache ca-certificates tzdata

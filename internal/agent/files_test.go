@@ -3,6 +3,8 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -10,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"docklet/internal/docker"
 )
 
 // filesAgent is the fake engine's agent with a host folder "files":
@@ -41,6 +45,19 @@ func req(t *testing.T, a *Agent, method, target, body string, hdr ...string) (*h
 	var m map[string]any
 	json.Unmarshal(w.Body.Bytes(), &m)
 	return w, m
+}
+
+func TestLocationsWithoutDocker(t *testing.T) {
+	dc, _ := docker.New("unix://" + filepath.Join(t.TempDir(), "gone.sock"))
+	a := New(dc, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	root := t.TempDir()
+	a.EnableFiles(FilesConfig{Roots: []NamedDir{{"files", root}}, StateDir: t.TempDir(), VolumesDir: t.TempDir()})
+	w := call(t, a, "GET", "/fs/locations", "")
+	var l Locations
+	json.Unmarshal(w.Body.Bytes(), &l)
+	if w.Code != 200 || len(l.Folders) != 1 || l.Folders[0].Path != root || l.Docker == "" || len(l.Volumes)+len(l.Containers) != 0 {
+		t.Fatalf("host folders should still list when Docker is unreachable: %d %s", w.Code, w.Body)
+	}
 }
 
 func TestLocations(t *testing.T) {

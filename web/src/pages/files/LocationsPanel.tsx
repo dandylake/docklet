@@ -33,13 +33,14 @@ export function LocationsPanel(props: { host: string; locs: Locations | undefine
       {props.error ? <span class="lnote">{props.error}</span> : null}
       {locs?.folders.length ? <span class="lgroup">FOLDERS</span> : null}
       {locs?.folders.map((f) => item(f.t, f.name, <FolderIcon />, f.path, f.error))}
+      {locs?.docker ? <span class="lnote">Can't reach Docker, so volumes and containers aren't listed. Host folders still work.</span> : null}
       {locs?.volumes.length ? <span class="lgroup">VOLUMES</span> : null}
       {locs?.volumes.map((v) => item(v.t, v.name, <DiskIcon size={15} />, v.inUse ? shortSize(v.size) : 'unused', v.project ? `Compose project · ${v.project}` : undefined))}
       {locs?.containers.length ? <span class="lgroup">CONTAINERS</span> : null}
       {locs?.containers.map((c) =>
         item(c.t, c.name, <BoxIcon size={15} />, '', c.browsable === false ? "This container has no find or stat program, so its files can't be browsed." : c.image, c.browsable === false),
       )}
-      {locs && !locs.folders.length && !locs.volumes.length && !locs.containers.length ? <span class="lnote">No folders, volumes or running containers.</span> : null}
+      {locs && !locs.docker && !locs.folders.length && !locs.volumes.length && !locs.containers.length ? <span class="lnote">No folders, volumes or running containers.</span> : null}
     </nav>
   );
 }

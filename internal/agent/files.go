@@ -252,6 +252,9 @@ type Locations struct {
 	Folders    []FolderLocation    `json:"folders"`
 	Volumes    []VolumeLocation    `json:"volumes"`
 	Containers []ContainerLocation `json:"containers"`
+	// Docker is why volumes and containers are missing: Docker can't be reached. Host
+	// folders don't need it, so they're still listed.
+	Docker string `json:"docker,omitempty"`
 }
 
 type FolderLocation struct {
@@ -298,13 +301,19 @@ func (a *Agent) handleLocations(w http.ResponseWriter, r *http.Request) {
 		out.Folders = append(out.Folders, f)
 	}
 	var vols struct{ Volumes []volumeJSON }
-	if err := a.dc.JSON(ctx, http.MethodGet, "/volumes", nil, nil, &vols); err != nil {
-		httpx.Fail(w, dockerError(err))
-		return
+	err := a.dc.JSON(ctx, http.MethodGet, "/volumes", nil, nil, &vols)
+	var all []docker.ContainerSummary
+	if err == nil {
+		all, err = a.dc.Containers(ctx, true)
 	}
-	all, err := a.dc.Containers(ctx, true)
 	if err != nil {
-		httpx.Fail(w, dockerError(err))
+		var un *docker.Unreachable
+		if !errors.As(err, &un) {
+			httpx.Fail(w, dockerError(err))
+			return
+		}
+		out.Docker = un.Error()
+		httpx.JSON(w, http.StatusOK, out)
 		return
 	}
 	used := map[string]bool{}

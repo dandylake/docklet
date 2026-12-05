@@ -46,6 +46,8 @@ export interface Locations {
   folders: FolderLocation[];
   volumes: VolumeLocation[];
   containers: ContainerLocation[];
+  /** Docker can't be reached: only host folders are listed. */
+  docker?: string;
 }
 export interface Listing {
   path: string;

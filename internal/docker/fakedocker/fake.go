@@ -668,7 +668,12 @@ func (e *Engine) createContainer(w http.ResponseWriter, r *http.Request) {
 		Entrypoint []string
 		Labels     map[string]string
 		HostConfig struct {
-			Mounts []struct{ Type, Source, Target string }
+			Mounts        []struct{ Type, Source, Target string }
+			Binds         []string
+			PortBindings  map[string][]struct{ HostIp, HostPort string }
+			RestartPolicy struct{ Name string }
+			NetworkMode   string
+			Memory        int64
 		}
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
@@ -691,6 +696,35 @@ func (e *Engine) createContainer(w http.ResponseWriter, r *http.Request) {
 	for _, m := range body.HostConfig.Mounts {
 		c.Mounts = append(c.Mounts, mnt{Type: m.Type, Name: m.Source, Source: m.Source, Dest: m.Target})
 	}
+	for _, b := range body.HostConfig.Binds { // source:target[:options]
+		parts := strings.Split(b, ":")
+		if len(parts) < 2 {
+			continue
+		}
+		if strings.HasPrefix(parts[0], "/") {
+			c.Mounts = append(c.Mounts, mnt{Type: "bind", Source: parts[0], Dest: parts[1]})
+		} else {
+			c.Mounts = append(c.Mounts, mnt{Type: "volume", Name: parts[0], Dest: parts[1]})
+		}
+	}
+	for port, binds := range body.HostConfig.PortBindings { // "80/tcp": [{HostPort: "8080"}]
+		inner, _ := strconv.Atoi(strings.TrimSuffix(port, "/tcp"))
+		for _, b := range binds {
+			if outer, err := strconv.Atoi(b.HostPort); err == nil && inner > 0 {
+				c.Ports = append(c.Ports, [2]int{outer, inner})
+			}
+		}
+	}
+	if p := body.HostConfig.RestartPolicy.Name; p != "" {
+		c.Policy = p
+	}
+	if n := body.HostConfig.NetworkMode; n != "" && n != "default" {
+		c.Nets[n] = ""
+	} else {
+		c.Nets["bridge"] = ""
+	}
+	c.LimitMB = body.HostConfig.Memory / mb
+	c.Project, c.Service = body.Labels["com.docker.compose.project"], body.Labels["com.docker.compose.service"]
 	e.containers = append(e.containers, c)
 	go e.emit("container", "create", c.ID, map[string]string{"name": c.Name, "image": c.Image})
 	writeJSON(w, 201, map[string]any{"Id": c.ID, "Warnings": []string{}})

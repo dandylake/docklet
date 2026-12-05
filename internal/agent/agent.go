@@ -42,7 +42,8 @@ type Agent struct {
 	dockerV string
 	infoErr error
 
-	fs *fileState // see files.go
+	fs  *fileState // see files.go
+	run *RunConfig // see run.go; nil until EnableRun
 }
 
 // New returns an agent for the given Docker client.
@@ -62,6 +63,7 @@ func New(dc *docker.Client, log *slog.Logger) *Agent {
 	a.mux.HandleFunc("POST /diskusage", a.handleDiskUsageRefresh)
 	a.mux.HandleFunc("POST /prune", a.handlePrune)
 	a.fileRoutes()
+	a.runRoutes()
 	a.mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, httpx.Errorf(http.StatusNotFound, "not_found", "No such agent endpoint."))
 	})

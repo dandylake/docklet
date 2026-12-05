@@ -28,13 +28,16 @@ dev: web/node_modules
 	(cd web && npm run dev) & \
 	wait
 
-# Same as dev, but against a fake Docker engine seeded with the design boards' sample data.
+# Same as dev, but against a fake Docker engine seeded with the design boards' sample data,
+# with a stand-in docker CLI (cmd/fakedocker-cli) for the Run dialog. Compose files still
+# need the real docker CLI on PATH: the stand-in hands it `compose config`.
 dev-fake: web/node_modules
-	@mkdir -p .state web/dist && touch web/dist/.keep
+	@mkdir -p .state/bin .state/stacks web/dist && touch web/dist/.keep
+	$(GO) build -o .state/bin/docker ./cmd/fakedocker-cli
 	@trap 'kill 0' EXIT; \
 	$(GO) run ./cmd/fakedocker -socket ./.state/fake-docker.sock -files ./.state/files & \
 	sleep 2; \
-	DOCKER_HOST=unix://$(CURDIR)/.state/fake-docker.sock DOCKLET_STATE=./.state DOCKLET_ROOTS=files=$(CURDIR)/.state/files DOCKLET_ADDR=127.0.0.1:9000 DOCKLET_DEV=1 \
+	PATH=$(CURDIR)/.state/bin:$$PATH DOCKER_HOST=unix://$(CURDIR)/.state/fake-docker.sock DOCKLET_STATE=./.state DOCKLET_ROOTS=files=$(CURDIR)/.state/files DOCKLET_STACKS=$(CURDIR)/.state/stacks DOCKLET_ADDR=127.0.0.1:9000 DOCKLET_DEV=1 \
 	  $(GO) run ./cmd/docklet & \
 	(cd web && npm run dev) & \
 	wait

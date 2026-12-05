@@ -1,0 +1,48 @@
+{
+  "name": "tools",
+  "services": {
+    "agent": {
+      "cap_add": [
+        "SYS_ADMIN",
+        "NET_ADMIN"
+      ],
+      "command": null,
+      "devices": [
+        {
+          "source": "/dev/dri",
+          "target": "/dev/dri",
+          "permissions": "rwm"
+        }
+      ],
+      "entrypoint": null,
+      "image": "portainer/agent",
+      "network_mode": "host",
+      "pid": "host",
+      "privileged": true,
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "/",
+          "target": "/host",
+          "read_only": true,
+          "bind": {}
+        },
+        {
+          "type": "bind",
+          "source": "/var/run/docker.sock",
+          "target": "/var/run/docker.sock",
+          "bind": {}
+        },
+        {
+          "type": "tmpfs",
+          "target": "/tmp"
+        },
+        {
+          "type": "volume",
+          "target": "/data",
+          "volume": {}
+        }
+      ]
+    }
+  }
+}

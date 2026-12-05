@@ -22,6 +22,7 @@ import (
 	"docklet/internal/activity"
 	"docklet/internal/agent"
 	"docklet/internal/auth"
+	"docklet/internal/cli"
 	"docklet/internal/config"
 	"docklet/internal/docker"
 	"docklet/internal/hostmetrics"
@@ -101,6 +102,7 @@ func runPanel() error {
 	}
 	local := agent.New(dc, log)
 	local.EnableFiles(filesConfig(cfg))
+	local.EnableRun(runConfig(cfg))
 	registry := hosts.NewRegistry()
 	registry.Add(&hosts.Host{ID: hosts.LocalID, Name: "local", Local: true, Transport: hosts.InProcess(local)})
 	if st := local.Status(ctx); st.Reachable {
@@ -178,6 +180,24 @@ func metricSources(cfg *config.Config, a *agent.Agent) hostmetrics.Sources {
 		return ""
 	}
 	return src
+}
+
+// runConfig sets up the Run dialog's CLI. Its settings and plugins live in the
+// state folder; the host's listening ports are read where the dashboard reads the
+// network; inside a container, Docklet's own mounts map host paths.
+func runConfig(cfg *config.Config) agent.RunConfig {
+	_, err := os.Stat("/.dockerenv")
+	inContainer := err == nil
+	rc := agent.RunConfig{CLI: &cli.Runner{DockerHost: cfg.DockerHost, ConfigDir: filepathJoin(cfg.StateDir, "docker")}}
+	if _, err := os.Stat(filepathJoin(cfg.HostProc, "1/net/tcp")); err == nil {
+		rc.HostProc = cfg.HostProc
+	} else if !inContainer {
+		rc.HostProc = "/proc"
+	}
+	if inContainer {
+		rc.Self, _ = os.Hostname()
+	}
+	return rc
 }
 
 func filepathJoin(dir, rel string) string { return strings.TrimSuffix(dir, "/") + "/" + rel }

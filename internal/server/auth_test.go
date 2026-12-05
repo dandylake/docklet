@@ -24,6 +24,7 @@ import (
 	"docklet/internal/activity"
 	"docklet/internal/auth"
 	"docklet/internal/config"
+	"docklet/internal/settings"
 	"docklet/internal/state"
 	"docklet/internal/stream"
 )
@@ -51,9 +52,18 @@ type harness struct {
 
 func newHarness(t *testing.T, proxies string) *harness {
 	t.Helper()
+	return newHarnessEnv(t, map[string]string{"DOCKLET_TRUSTED_PROXIES": proxies})
+}
+
+// newHarnessEnv is newHarness with more environment variables.
+func newHarnessEnv(t *testing.T, env map[string]string) *harness {
+	t.Helper()
 	dir := t.TempDir()
 	cfg, err := config.Load(func(k string) string {
-		return map[string]string{"DOCKLET_TRUSTED_PROXIES": proxies, "DOCKLET_STATE": dir}[k]
+		if k == "DOCKLET_STATE" {
+			return dir
+		}
+		return env[k]
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -73,7 +83,8 @@ func newHarness(t *testing.T, proxies string) *harness {
 		return func(ctx context.Context, emit stream.Emit) { <-ctx.Done() }, nil
 	}})
 	t.Cleanup(hub.Close)
-	srv := New(Options{Config: cfg, Log: log, UI: ui, Auth: svc, Hub: hub, Activity: activity.Open(dir)})
+	srv := New(Options{Config: cfg, Log: log, UI: ui, Auth: svc, Hub: hub, Activity: activity.Open(dir), Settings: settings.NewStore(store),
+		HostLabel: func() string { return "homelab-01" }})
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
 	return &harness{t: t, ts: ts, svc: svc, store: store, clock: clk, dir: dir}

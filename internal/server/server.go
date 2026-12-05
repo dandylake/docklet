@@ -13,6 +13,7 @@ import (
 	"docklet/internal/hosts"
 	"docklet/internal/httpx"
 	"docklet/internal/jobs"
+	"docklet/internal/settings"
 	"docklet/internal/stream"
 	"docklet/internal/version"
 )
@@ -32,6 +33,7 @@ type Server struct {
 	act        *activity.Log
 	names      *HostNames
 	hostLabel  func() string
+	settings   *settings.Store
 	deploying  deploying  // projects being deployed
 	noticeList noticeList // warnings and errors agents noticed
 }
@@ -51,6 +53,8 @@ type Options struct {
 	HostNames *HostNames
 	// HostLabel names the local machine on the sign-in screen (Docker's host name).
 	HostLabel func() string
+	// Settings are Settings · General; nil means the defaults.
+	Settings *settings.Store
 }
 
 // New builds the server and its routes.
@@ -69,6 +73,7 @@ func New(o Options) *Server {
 		act:       o.Activity,
 		names:     o.HostNames,
 		hostLabel: o.HostLabel,
+		settings:  o.Settings,
 	}
 	if s.names == nil {
 		s.names = NewHostNames(o.Hosts)
@@ -84,6 +89,7 @@ func (s *Server) routes() {
 	s.authRoutes()
 	s.streamRoutes()
 	s.activityRoutes()
+	s.settingsRoutes()
 	if s.hosts != nil {
 		s.hostRoutes()
 		if s.jobs != nil {

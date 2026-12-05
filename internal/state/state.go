@@ -26,6 +26,8 @@ type State struct {
 	Admin    *Admin     `json:"admin,omitempty"`
 	Sessions []*Session `json:"sessions,omitempty"`
 	Devices  []*Device  `json:"devices,omitempty"`
+	// Settings are Settings · General, read by internal/settings over its defaults.
+	Settings json.RawMessage `json:"settings,omitempty"`
 }
 
 // Device is a browser that skips the 2FA code until ExpiresAt ("Remember this device").

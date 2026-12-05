@@ -17,6 +17,8 @@ type Error struct {
 	// Extra fields some errors carry, such as the throttle's retry time.
 	RetryAfter int `json:"retryAfter,omitempty"`
 	Remaining  int `json:"remaining,omitempty"`
+	// Field names the form field a validation error is about.
+	Field string `json:"field,omitempty"`
 }
 
 func (e *Error) Error() string { return e.Message }

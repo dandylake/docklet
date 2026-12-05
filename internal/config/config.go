@@ -32,6 +32,7 @@ type Config struct {
 	Stacks         string
 	DockerHost     string
 	MaxEditMB      int
+	MaxEditMBSet   bool // DOCKLET_MAX_EDIT_MB was given: it fixes the editor limit
 	StateDir       string
 	HostProc       string // DOCKLET_HOST_PROC: the host's /proc, mounted read-only (network figures)
 	DockerRoot     string // DOCKLET_DOCKER_ROOT: Docker's data folder, mounted read-only (disk free)
@@ -68,6 +69,7 @@ func Load(getenv func(string) string) (*Config, error) {
 		errs = append(errs, fmt.Errorf("DOCKLET_MAX_EDIT_MB must be a positive whole number"))
 	}
 	c.MaxEditMB = n
+	c.MaxEditMBSet = strings.TrimSpace(getenv("DOCKLET_MAX_EDIT_MB")) != ""
 
 	c.TrustedProxies, err = ParseProxies(getenv("DOCKLET_TRUSTED_PROXIES"))
 	if err != nil {

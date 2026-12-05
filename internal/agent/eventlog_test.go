@@ -191,10 +191,10 @@ func TestReplayedEventsAreSkipped(t *testing.T) {
 
 func TestLogIsCapped(t *testing.T) {
 	b := newEvb()
-	for i := 0; i < eventLogKeep+20; i++ {
+	for i := 0; i < EventLogKeep+20; i++ {
 		b.at(time.Second, "image", "pull", "img", nil)
 	}
-	if n := len(b.log.Recent(10_000)); n != eventLogKeep {
-		t.Fatalf("kept %d rows, want %d", n, eventLogKeep)
+	if n := len(b.log.Recent(10_000)); n != EventLogKeep {
+		t.Fatalf("kept %d rows, want %d", n, EventLogKeep)
 	}
 }

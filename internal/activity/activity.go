@@ -91,6 +91,18 @@ func (l *Log) trim() {
 	}
 }
 
+// Facts are the file's path, size and cap, without reading it.
+func (l *Log) Facts() Facts {
+	if l == nil {
+		return Facts{}
+	}
+	f := Facts{Path: l.path, Cap: l.cap}
+	if fi, err := os.Stat(l.path); err == nil {
+		f.Size = fi.Size()
+	}
+	return f
+}
+
 // Recent returns up to n newest entries matching keep (nil keeps all), newest first.
 func (l *Log) Recent(n int, keep func(Entry) bool) []Entry {
 	l.mu.Lock()

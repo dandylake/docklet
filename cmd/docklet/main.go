@@ -30,6 +30,7 @@ import (
 	"docklet/internal/jobs"
 	"docklet/internal/live"
 	"docklet/internal/server"
+	"docklet/internal/settings"
 	"docklet/internal/state"
 	"docklet/internal/stream"
 	"docklet/internal/version"
@@ -127,7 +128,7 @@ func runPanel() error {
 	})
 
 	srv := server.New(server.Options{Config: cfg, Log: log, UI: web.Dist(), Auth: authSvc, Hub: hub, Hosts: registry, Jobs: jobMgr, Activity: act,
-		HostNames: hostNames, HostLabel: hostLabel(local)})
+		HostNames: hostNames, HostLabel: hostLabel(local), Settings: settings.NewStore(store)})
 	hs := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           srv.Handler(),

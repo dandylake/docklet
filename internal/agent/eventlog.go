@@ -36,8 +36,10 @@ const (
 	stopWindow    = 15 * time.Second
 	restartWindow = 10 * time.Second // a die followed by a start is a restart
 	restartMerge  = 10 * time.Minute // consecutive restarts become "restarted ×N"
-	eventLogKeep  = 500
 )
+
+// EventLogKeep is how many event rows the dashboard's log keeps in memory.
+const EventLogKeep = 1000
 
 // EventLog keeps the filtered, collapsed events the dashboard shows. It's in memory;
 // on start it replays what Docker still remembers from the last day.
@@ -85,8 +87,8 @@ func (l *EventLog) add(r *EventRow) {
 	l.seq++
 	r.Seq = l.seq
 	l.rows = append(l.rows, r)
-	if len(l.rows) > eventLogKeep {
-		l.rows = l.rows[len(l.rows)-eventLogKeep:]
+	if len(l.rows) > EventLogKeep {
+		l.rows = l.rows[len(l.rows)-EventLogKeep:]
 	}
 }
 
@@ -306,7 +308,7 @@ func (a *Agent) runEvents(ctx context.Context) {
 
 func (a *Agent) handleRecentEvents(w http.ResponseWriter, r *http.Request) {
 	n, err := strconv.Atoi(r.URL.Query().Get("n"))
-	if err != nil || n <= 0 || n > eventLogKeep {
+	if err != nil || n <= 0 || n > EventLogKeep {
 		n = 50
 	}
 	httpx.JSON(w, http.StatusOK, a.events.Recent(n))

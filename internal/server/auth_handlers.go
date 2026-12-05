@@ -204,11 +204,13 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleSession(w http.ResponseWriter, r *http.Request) {
 	se, err := s.auth.Authenticate(cookieValue(r, cookieSession), s.client(r))
 	if err != nil {
-		httpx.JSON(w, http.StatusOK, map[string]any{"authenticated": false, "needsSetup": s.auth.NeedsSetup(), "hostName": s.hostName()})
+		httpx.JSON(w, http.StatusOK, map[string]any{"authenticated": false, "needsSetup": s.auth.NeedsSetup(), "hostName": s.hostName(),
+			"displayName": s.displayName()})
 		return
 	}
 	st := s.auth.Status()
-	httpx.JSON(w, http.StatusOK, map[string]any{"authenticated": true, "email": se.Email, "account": st, "hostName": s.hostName()})
+	httpx.JSON(w, http.StatusOK, map[string]any{"authenticated": true, "email": se.Email, "account": st, "hostName": s.hostName(),
+		"displayName": s.displayName()})
 }
 
 func (s *Server) handleTOTPBegin(w http.ResponseWriter, r *http.Request) {

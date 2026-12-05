@@ -211,6 +211,7 @@ type Status struct {
 	Error         string `json:"error,omitempty"`
 	DockerHost    string `json:"dockerHost"`
 	Name          string `json:"name,omitempty"`
+	EngineID      string `json:"engineId,omitempty"`
 	DockerVersion string `json:"dockerVersion,omitempty"`
 	AgentVersion  string `json:"agentVersion"`
 	NCPU          int    `json:"ncpu,omitempty"`
@@ -237,7 +238,7 @@ func (a *Agent) Status(ctx context.Context) Status {
 			a.dockerV = v.Version
 		}
 	}
-	st.Name, st.DockerVersion, st.NCPU, st.MemTotal = a.info.Name, a.dockerV, a.info.NCPU, a.info.MemTotal
+	st.Name, st.EngineID, st.DockerVersion, st.NCPU, st.MemTotal = a.info.Name, a.info.ID, a.dockerV, a.info.NCPU, a.info.MemTotal
 	return st
 }
 

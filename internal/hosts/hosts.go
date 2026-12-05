@@ -87,20 +87,101 @@ type AgentError struct {
 
 func (e *AgentError) Error() string { return fmt.Sprintf("%s", e.Message) }
 
-// Registry holds the hosts.
+// Registry holds the hosts. Hosts come and go while the panel runs: agents join and
+// are revoked, links open and drop. Watchers hear of each change.
 type Registry struct {
-	mu    sync.RWMutex
-	hosts map[string]*Host
+	mu       sync.RWMutex
+	hosts    map[string]*Host
+	watchers map[int]func(Change)
+	nextW    int
+	wmu      sync.Mutex // delivers changes one at a time, in order
+}
+
+// Change kinds.
+const (
+	Added   = "added"
+	Removed = "removed"
+	Renamed = "renamed"
+	Status  = "status" // a remote host's link opened or dropped, or its status changed
+)
+
+// Change is a change to the registry.
+type Change struct {
+	Kind string
+	Host *Host // as it is now; for Removed, as it was
 }
 
 // NewRegistry returns an empty registry.
-func NewRegistry() *Registry { return &Registry{hosts: map[string]*Host{}} }
+func NewRegistry() *Registry {
+	return &Registry{hosts: map[string]*Host{}, watchers: map[int]func(Change){}}
+}
 
-// Add registers a host.
+// Add registers a host, replacing one with the same id.
 func (r *Registry) Add(h *Host) {
 	r.mu.Lock()
-	defer r.mu.Unlock()
 	r.hosts[h.ID] = h
+	r.mu.Unlock()
+	r.notify(Change{Kind: Added, Host: h})
+}
+
+// Remove takes a host out; false if there was none.
+func (r *Registry) Remove(id string) bool {
+	r.mu.Lock()
+	h, ok := r.hosts[id]
+	delete(r.hosts, id)
+	r.mu.Unlock()
+	if ok {
+		r.notify(Change{Kind: Removed, Host: h})
+	}
+	return ok
+}
+
+// Rename gives a host a new name. Hosts are shared and read without locks, so the
+// registry swaps in a renamed copy.
+func (r *Registry) Rename(id, name string) bool {
+	r.mu.Lock()
+	h, ok := r.hosts[id]
+	if ok {
+		c := *h
+		c.Name = name
+		h = &c
+		r.hosts[id] = h
+	}
+	r.mu.Unlock()
+	if ok {
+		r.notify(Change{Kind: Renamed, Host: h})
+	}
+	return ok
+}
+
+// Changed tells watchers a host's status changed.
+func (r *Registry) Changed(id string) {
+	if h, ok := r.Get(id); ok {
+		r.notify(Change{Kind: Status, Host: h})
+	}
+}
+
+// Watch calls fn for every change from now on, one at a time, until the returned
+// function is called. fn mustn't call Watch or its cancel function.
+func (r *Registry) Watch(fn func(Change)) (cancel func()) {
+	r.wmu.Lock()
+	defer r.wmu.Unlock()
+	id := r.nextW
+	r.nextW++
+	r.watchers[id] = fn
+	return func() {
+		r.wmu.Lock()
+		defer r.wmu.Unlock()
+		delete(r.watchers, id)
+	}
+}
+
+func (r *Registry) notify(c Change) {
+	r.wmu.Lock()
+	defer r.wmu.Unlock()
+	for _, fn := range r.watchers {
+		fn(c)
+	}
 }
 
 // Get returns a host by id.

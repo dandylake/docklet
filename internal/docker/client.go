@@ -200,6 +200,7 @@ func (c *Client) Version(ctx context.Context) (Version, error) {
 
 // Info is the part of /info Docklet uses.
 type Info struct {
+	ID            string `json:"ID"` // the engine's ID, the same across restarts
 	Name          string `json:"Name"`
 	NCPU          int    `json:"NCPU"`
 	MemTotal      int64  `json:"MemTotal"`

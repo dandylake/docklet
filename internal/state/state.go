@@ -28,6 +28,32 @@ type State struct {
 	Devices  []*Device  `json:"devices,omitempty"`
 	// Settings are Settings · General, read by internal/settings over its defaults.
 	Settings json.RawMessage `json:"settings,omitempty"`
+	// Hosts are the remote machines that joined, and the local host's name if it was
+	// renamed; Joins are the join tokens not yet used. Kept by internal/hosts.
+	Hosts     []*Host `json:"hosts,omitempty"`
+	Joins     []*Join `json:"joins,omitempty"`
+	LocalName string  `json:"localName,omitempty"`
+}
+
+// Host is a remote machine whose agent joined.
+type Host struct {
+	ID             string    `json:"id"`
+	Name           string    `json:"name"`
+	CredentialHash string    `json:"credentialHash"` // SHA-256 of the agent's credential
+	EngineID       string    `json:"engineId"`       // Docker's engine ID, so a machine joins once
+	Mounts         []string  `json:"mounts,omitempty"`
+	JoinedAt       time.Time `json:"joinedAt"`
+	LastSeen       time.Time `json:"lastSeen,omitzero"` // when its link last closed or opened
+}
+
+// Join is a single-use join token waiting for an agent.
+type Join struct {
+	ID        string    `json:"id"`
+	Hash      string    `json:"hash"` // SHA-256 of the token
+	Name      string    `json:"name"`
+	Mounts    []string  `json:"mounts,omitempty"`
+	CreatedAt time.Time `json:"createdAt"`
+	ExpiresAt time.Time `json:"expiresAt"`
 }
 
 // Device is a browser that skips the 2FA code until ExpiresAt ("Remember this device").

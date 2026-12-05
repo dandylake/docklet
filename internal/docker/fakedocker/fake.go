@@ -38,6 +38,23 @@ type Engine struct {
 	volFS      map[string]*node // volume contents, shared by the containers mounting them
 	// Unreachable makes every request fail, to show the "Docker unreachable" state.
 	Unreachable bool
+	// Name and ID are the engine's host name and ID in /info; empty means the
+	// sample's homelab-01. A second engine needs its own, as a second machine would.
+	Name, ID string
+}
+
+func (e *Engine) hostName() string {
+	if e.Name != "" {
+		return e.Name
+	}
+	return "homelab-01"
+}
+
+func (e *Engine) engineID() string {
+	if e.ID != "" {
+		return e.ID
+	}
+	return "FAKE:" + e.hostName()
 }
 
 type execRun struct {
@@ -98,7 +115,7 @@ func (e *Engine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case p == "/version":
 		writeJSON(w, 200, map[string]any{"Version": "27.3.1", "ApiVersion": "1.47", "MinAPIVersion": "1.24", "Os": "linux", "Arch": "amd64", "GoVersion": "go1.22.7"})
 	case p == "/info":
-		writeJSON(w, 200, map[string]any{"Name": "homelab-01", "NCPU": 8, "MemTotal": 16 << 30, "DockerRootDir": "/var/lib/docker",
+		writeJSON(w, 200, map[string]any{"ID": e.engineID(), "Name": e.hostName(), "NCPU": 8, "MemTotal": 16 << 30, "DockerRootDir": "/var/lib/docker",
 			"ServerVersion": "27.3.1", "Containers": len(e.containers), "Images": len(e.images)})
 	case p == "/events":
 		e.serveEvents(w, r)

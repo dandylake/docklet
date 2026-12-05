@@ -6,6 +6,8 @@ import { loadEngine, resetBuffers } from './buffers';
 import { Editor } from './Editor';
 import { tabs } from './tabs';
 import { DialogHost } from '../../components/Dialog';
+import { toasts } from '../../components/Toasts';
+import { jobs } from '../../lib/jobs';
 
 type Call = { method: string; url: URL; body?: any; headers: Record<string, string> };
 let calls: Call[] = [];
@@ -71,6 +73,8 @@ beforeEach(async () => {
 afterEach(() => {
   render(null, root);
   document.body.innerHTML = '';
+  jobs.value = {};
+  toasts.value = [];
   vi.unstubAllGlobals();
 });
 
@@ -228,5 +232,74 @@ describe('Editor', () => {
     act(() => button("Don't save").click());
     expect(tabs.value.length).toBe(0);
     expect(window.location.pathname + window.location.search).toBe('/files?t=host%3Afiles&path=%2Fwww');
+  });
+
+  describe('Save & redeploy', () => {
+    const stackFile = (stack?: { project: string; uses: string }) => ({ text, version: 'v1', encoding: 'UTF-8', eol: 'LF', entry: entry('compose.yaml'), stack });
+    const redeployButton = () => button('Save & redeploy');
+    const job = (state: string) => ({ id: 'j1', host: 'local', kind: 'deploy', title: 'Redeploying media', quiet: false, state, progress: -1, started: Date.now(), cancellable: true });
+
+    it('saves the changes first, then redeploys the project', async () => {
+      serve({
+        'GET /fs/read': () => [200, stackFile({ project: 'media', uses: 'compose.yaml' })],
+        'GET /fs/stat': () => [200, entry('compose.yaml')],
+        'PUT /fs/write': () => [200, { version: 'v2', entry: entry('compose.yaml') }],
+        'POST /stacks/media/redeploy': () => [202, job('running')],
+      });
+      await mount('/stacks/media/compose.yaml');
+      expect(redeployButton().disabled).toBe(false);
+      type(text.replace('1.27', '1.28'));
+      act(() => redeployButton().click());
+      await flush();
+      const sent = calls.filter((c) => c.method !== 'GET').map((c) => `${c.method} ${c.url.pathname}`);
+      expect(sent).toEqual(['PUT /api/hosts/local/fs/write', 'POST /api/hosts/local/stacks/media/redeploy']);
+      expect(saveButton().textContent).toBe('Saved');
+      expect(redeployButton().getAttribute('aria-busy')).toBe('true');
+
+      act(() => {
+        jobs.value = { j1: { ...job('done'), message: 'Redeployed media · 2 containers' } as never };
+      });
+      expect(redeployButton().getAttribute('aria-busy')).toBeNull();
+
+      // Nothing unsaved: it only redeploys.
+      calls = [];
+      act(() => redeployButton().click());
+      await flush();
+      expect(calls.filter((c) => c.method !== 'GET').map((c) => c.url.pathname)).toEqual(['/api/hosts/local/stacks/media/redeploy']);
+    });
+
+    it("doesn't redeploy when the save fails, and says why a redeploy was refused", async () => {
+      let refuse = true;
+      serve({
+        'GET /fs/read': () => [200, stackFile({ project: 'media', uses: 'compose.yaml' })],
+        'GET /fs/stat': () => [200, entry('compose.yaml')],
+        'PUT /fs/write': () => (refuse ? [403, { code: 'permission', error: 'Permission denied.' }] : [200, { version: 'v2', entry: entry('compose.yaml') }]),
+        'POST /stacks/media/redeploy': () => [409, { code: 'already_deploying', error: 'media is already deploying.' }],
+      });
+      await mount('/stacks/media/compose.yaml');
+      type(text + '\n');
+      act(() => redeployButton().click());
+      await flush();
+      expect(calls.some((c) => c.url.pathname.endsWith('/redeploy'))).toBe(false);
+      expect(root.textContent).toContain("Couldn't save: permission denied");
+
+      refuse = false;
+      act(() => redeployButton().click());
+      await flush();
+      expect(toasts.value.map((t) => `${t.title}: ${t.body}`)).toContain("Couldn't redeploy media: media is already deploying.");
+    });
+
+    it.each([
+      [undefined, 'Only for projects in the stacks folder'],
+      [{ project: 'media', uses: 'docker-compose.yml' }, 'Compose reads docker-compose.yml in this folder, not this file'],
+    ])('is off for other Compose files (%j)', async (stack, why) => {
+      serve({ 'GET /fs/read': () => [200, stackFile(stack)], 'GET /fs/stat': () => [200, entry('compose.yaml')] });
+      await mount('/www/compose.yaml');
+      expect(redeployButton().getAttribute('aria-disabled')).toBe('true');
+      expect(redeployButton().title).toBe(why);
+      act(() => redeployButton().click());
+      await flush();
+      expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    });
   });
 });

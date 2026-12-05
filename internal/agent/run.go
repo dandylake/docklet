@@ -583,6 +583,38 @@ func stackFile(stacks, project string) (string, bool) {
 	return "", false
 }
 
+// StackFile marks a file the editor can Save & redeploy: a Compose file directly
+// in a project's folder of the stacks folder.
+type StackFile struct {
+	Project string `json:"project"`
+	// Uses is the file Compose reads in that folder (compose.yaml before
+	// docker-compose.yml). Redeploy deploys that one, whichever file is open.
+	Uses string `json:"uses"`
+}
+
+// stackOf tells whether p in o is a stack's Compose file, reached through any
+// host folder that holds the stacks folder.
+func (a *Agent) stackOf(o *opened, p string) *StackFile {
+	stacks := a.fs.cfg.Stacks
+	if a.run == nil || stacks == "" || o.ref.Kind != "host" || o.display == "" {
+		return nil
+	}
+	file := path.Join(o.display, p)
+	dir := path.Dir(file)
+	if path.Dir(dir) != path.Clean(stacks) || !slices.Contains(run.ComposeFiles, path.Base(file)) {
+		return nil
+	}
+	project := path.Base(dir)
+	if run.ValidProject(project) != nil {
+		return nil
+	}
+	uses, ok := stackFile(stacks, project)
+	if !ok {
+		return nil
+	}
+	return &StackFile{Project: project, Uses: filepath.Base(uses)}
+}
+
 // stacksLink names a file under the stacks folder for the editor.
 func (a *Agent) stacksLink(file string) *FileLink {
 	for _, d := range a.hostDirs() {

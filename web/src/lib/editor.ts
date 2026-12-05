@@ -13,6 +13,14 @@ export interface TextFile {
   entry: Entry;
   /** Only the last lines were read (files too large to edit). */
   tail?: boolean;
+  /** Set for the Compose file of a project in the stacks folder: Save & redeploy. */
+  stack?: StackFile;
+}
+
+export interface StackFile {
+  project: string;
+  /** The file Compose reads in the project's folder; redeploy deploys that one. */
+  uses: string;
 }
 
 export interface Saved {

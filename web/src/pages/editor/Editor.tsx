@@ -9,12 +9,13 @@ import { isComposeFile, LANGS, langLabel, TAIL_LINES } from '../../lib/editor';
 import { baseName, crumbs, downloadUrl, editorHref, type Entry, fileKind, octal, parentPath, startDownload } from '../../lib/files';
 import { dayMonth, fileSize, int } from '../../lib/format';
 import { copyText } from '../../lib/hooks';
+import { type Job, jobs } from '../../lib/jobs';
+import { redeploy } from '../../lib/run';
 import { currentHost, hostLabel } from '../../lib/hosts';
 import { navigate, path as path$, query } from '../../lib/router';
 import { Button } from '../../components/Button';
 import { Dialog, openDialog } from '../../components/Dialog';
 import { TextInput } from '../../components/form';
-import { LATER } from '../../components/Header';
 import { MenuButton } from '../../components/Menu';
 import { LoadError } from '../../components/States';
 import { notify } from '../../components/Toasts';
@@ -176,11 +177,7 @@ export function Editor() {
             <ChevronDown size={10} />
           </MenuButton>
         </div>
-        {isComposeFile(name) ? (
-          <button type="button" class="btn sm" aria-disabled="true" title={LATER}>
-            Save &amp; redeploy
-          </button>
-        ) : null}
+        {isComposeFile(name) ? <RedeployButton tab={tab} /> : null}
         <SaveButton tab={tab} onSave={save} />
       </div>
 
@@ -257,6 +254,46 @@ function SaveButton({ tab, onSave }: { tab: Tab; onSave: () => void }) {
   return (
     <Button variant="primary" small busy={tab.saving} onClick={onSave}>
       Save <kbd class="edkbd">{MAC ? '⌘S' : 'Ctrl+S'}</kbd>
+    </Button>
+  );
+}
+
+/**
+ * Save & redeploy, for a stack's Compose file: saves unsaved changes, then runs
+ * docker compose up -d for the project as a job. Its notification shows the
+ * progress and the outcome, with View output.
+ */
+function RedeployButton({ tab }: { tab: Tab }) {
+  const [started, setStarted] = useState<Job | null>(null);
+  const s = tab.stack;
+  const name = baseName(tab.path);
+  const why =
+    tab.status !== 'ready' || tab.tail
+      ? ''
+      : !s
+        ? 'Only for projects in the stacks folder'
+        : s.uses !== name
+          ? `Compose reads ${s.uses} in this folder, not this file`
+          : '';
+  if (tab.status !== 'ready' || tab.tail || why) {
+    return (
+      <button type="button" class="btn sm" disabled={!why} aria-disabled={why ? 'true' : undefined} title={why || undefined}>
+        Save &amp; redeploy
+      </button>
+    );
+  }
+  const job = started && (jobs.value[started.id] ?? started);
+  const go = async () => {
+    if (tab.dirty && !(await saveTab(tab.key))) return; // the editor shows why
+    try {
+      setStarted(await redeploy(tab.host, s!.project));
+    } catch (e) {
+      notify.err(`Couldn't redeploy ${s!.project}`, (e as ApiError).message);
+    }
+  };
+  return (
+    <Button small busy={job?.state === 'running'} onClick={go} title={`Save, then run docker compose up -d for ${s!.project}`}>
+      Save &amp; redeploy
     </Button>
   );
 }

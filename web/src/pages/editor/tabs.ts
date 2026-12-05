@@ -5,7 +5,7 @@
 // tab also checks the file, so the banner can show before saving.
 import { batch, effect, signal } from '@preact/signals';
 import type { ApiError } from '../../lib/api';
-import { detectLang, readText, TAIL_LINES, type TextFile, writeText } from '../../lib/editor';
+import { detectLang, readText, type StackFile, TAIL_LINES, type TextFile, writeText } from '../../lib/editor';
 import { type Entry, baseName, fsOp, statItem } from '../../lib/files';
 import { notify } from '../../components/Toasts';
 import { drop, hasBuffer, markSaved, openBuffer, renameBuffer, replaceText, setLanguage, value } from './buffers';
@@ -44,6 +44,8 @@ export interface Tab extends TabRef {
   comparing?: boolean;
   /** The last save was refused (permission, read-only, mounted). */
   saveError?: SaveProblem;
+  /** The file is a stack's Compose file, which Save & redeploy can deploy. */
+  stack?: StackFile;
 }
 
 export const tabKey = (r: TabRef) => `${r.host}\u0000${r.t}\u0000${r.path}`;
@@ -118,7 +120,7 @@ export async function loadTab(key: string, opts: { force?: boolean; tail?: boole
     } else {
       openBuffer(key, f.text, lang, dirtyFor(key));
     }
-    patch(key, { status: 'ready', entry: f.entry, version: f.version, encoding: f.encoding, eol: f.eol, lang, tail: !!f.tail, dirty: false });
+    patch(key, { status: 'ready', entry: f.entry, version: f.version, encoding: f.encoding, eol: f.eol, lang, tail: !!f.tail, stack: f.stack, dirty: false });
   } catch (e) {
     const err = e as ApiError;
     const entry = err.body?.entry as Entry | undefined;

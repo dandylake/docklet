@@ -626,3 +626,65 @@ func TestRealDockerDeployAndRedeploy(t *testing.T) {
 		t.Fatalf("after redeploy published %d", p)
 	}
 }
+
+// The editor offers Save & redeploy for a stack's Compose file, however the
+// stacks folder is reached: as its own location or inside another host folder.
+func TestReadMarksStackFiles(t *testing.T) {
+	e := runAgent(t)
+	parent := filepath.Dir(e.stacks)
+	write := func(rel, text string) {
+		p := filepath.Join(e.stacks, rel)
+		os.MkdirAll(filepath.Dir(p), 0o755)
+		os.WriteFile(p, []byte(text), 0o644)
+	}
+	write("media/compose.yaml", "services: {}\n")
+	write("media/docker-compose.yml", "services: {}\n")
+	write("media/conf/compose.yaml", "services: {}\n")
+	write("legacy/docker-compose.yml", "services: {}\n")
+	write("Bad_Name/compose.yaml", "services: {}\n")
+	write("media/notes.yaml", "x: 1\n")
+	write("compose.yaml", "services: {}\n")
+	e.a.EnableFiles(FilesConfig{Stacks: e.stacks, Roots: []NamedDir{{"srv", parent}}})
+
+	stack := func(loc, p string) string {
+		t.Helper()
+		w := call(t, e.a, "GET", "/fs/read?t="+loc+"&path="+p, "")
+		if w.Code != 200 {
+			t.Fatalf("%s %s: %d %s", loc, p, w.Code, w.Body)
+		}
+		var r ReadResult
+		json.Unmarshal(w.Body.Bytes(), &r)
+		if r.Text.Text == "" {
+			t.Fatalf("%s %s: no text in %s", loc, p, w.Body)
+		}
+		if r.Stack == nil {
+			return "-"
+		}
+		return r.Stack.Project + " uses " + r.Stack.Uses
+	}
+	for _, c := range []struct{ loc, path, want string }{
+		{"host:srv", "/stacks/media/compose.yaml", "media uses compose.yaml"},
+		{"host:srv", "/stacks/media/docker-compose.yml", "media uses compose.yaml"}, // Compose reads compose.yaml first
+		{"host:srv", "/stacks/legacy/docker-compose.yml", "legacy uses docker-compose.yml"},
+		{"host:srv", "/stacks/media/conf/compose.yaml", "-"},
+		{"host:srv", "/stacks/Bad_Name/compose.yaml", "-"},
+		{"host:srv", "/stacks/media/notes.yaml", "-"},
+		{"host:srv", "/stacks/compose.yaml", "-"},
+	} {
+		if got := stack(c.loc, c.path); got != c.want {
+			t.Errorf("%s %s: %s, want %s", c.loc, c.path, got, c.want)
+		}
+	}
+
+	// The stacks folder as its own location, when no other folder covers it.
+	e.a.EnableFiles(FilesConfig{Stacks: e.stacks})
+	if got := stack("host:stacks", "/media/compose.yaml"); got != "media uses compose.yaml" {
+		t.Errorf("host:stacks: %s", got)
+	}
+
+	// An agent that can't run commands can't redeploy either.
+	e.a.run = nil
+	if got := stack("host:stacks", "/media/compose.yaml"); got != "-" {
+		t.Errorf("without run: %s", got)
+	}
+}

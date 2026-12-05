@@ -557,8 +557,15 @@ func (a *Agent) handleRead(w http.ResponseWriter, r *http.Request, req fsRequest
 	case err != nil:
 		return err
 	}
-	httpx.JSON(w, http.StatusOK, t)
+	httpx.JSON(w, http.StatusOK, ReadResult{Text: t, Stack: a.stackOf(req.loc, req.path)})
 	return nil
+}
+
+// ReadResult is GET /fs/read: the text, and what the editor can do with it.
+type ReadResult struct {
+	files.Text
+	// Stack is set for the Compose file of a project in the stacks folder.
+	Stack *StackFile `json:"stack,omitempty"`
 }
 
 // WriteRequest is the body of PUT /fs/write.

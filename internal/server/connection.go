@@ -190,6 +190,6 @@ func (s *Server) handleUnlock(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.act.Add(activity.Entry{Who: "admin", Type: "settings", Action: "Unlocked IP", Result: "ok", Target: ip.String(), Host: activity.PanelHost,
-		IP: requestIP(r), Detail: "Sign-in from " + ip.String() + " is allowed again."})
+		IP: requestIP(r), Detail: "Sign-in is allowed again."})
 	w.WriteHeader(http.StatusNoContent)
 }

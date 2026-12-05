@@ -87,6 +87,32 @@ func TestPruneRunsAsAJobAndRecalculates(t *testing.T) {
 	}
 }
 
+func TestPruningOnlyNetworksSaysWhatWentNotZeroBytes(t *testing.T) {
+	h, _ := fullHarness(t)
+	b := h.claim()
+	res := b.raw("POST", "/api/hosts/local/diskusage", "")
+	var du jobs.Job
+	json.NewDecoder(res.Body).Decode(&du)
+	res.Body.Close()
+	waitJob(t, b, du.ID)
+	res = b.raw("GET", "/api/hosts/local/diskusage", "")
+	var u agent.DiskUsage
+	json.NewDecoder(res.Body).Decode(&u)
+	res.Body.Close()
+	res = b.raw("POST", "/api/hosts/local/prune", `{"networks":["`+u.Networks.Items[0].ID+`"]}`)
+	var j jobs.Job
+	json.NewDecoder(res.Body).Decode(&j)
+	res.Body.Close()
+	done := waitJob(t, b, j.ID)
+	if done.State != jobs.Done || done.Message != "Pruned" || done.Detail != "1 network." {
+		t.Fatalf("finished: %+v", done)
+	}
+	entries := activity.Open(h.dir).Recent(5, func(e activity.Entry) bool { return e.Action == "Pruned unused data" })
+	if len(entries) != 1 || entries[0].Detail != "1 network." {
+		t.Fatalf("activity log: %+v", entries)
+	}
+}
+
 func TestJobsTopicPublishesProgress(t *testing.T) {
 	h, _ := fullHarness(t)
 	b := h.claim()

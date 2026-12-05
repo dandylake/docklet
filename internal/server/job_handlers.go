@@ -140,7 +140,11 @@ func runPrune(ctx context.Context, h *hosts.Host, body []byte, progress jobs.Pro
 			done = append(done, st)
 			progress(func(j *jobs.Job) { j.Progress = float64(len(done)) / float64(max(len(labels), len(done))) })
 		case "end":
-			return jobs.Outcome{Message: "Freed " + humanBytes(st.Freed), Detail: pruneDetail(done, st.Failed), Result: st}, nil
+			msg := "Freed " + humanBytes(st.Freed)
+			if st.Freed == 0 {
+				msg = "Pruned" // networks take no space: "Freed 0 B" reads as nothing happened
+			}
+			return jobs.Outcome{Message: msg, Detail: pruneDetail(done, st.Failed), Result: st}, nil
 		case "error":
 			var e struct{ Message string }
 			_ = json.Unmarshal(sc.Bytes(), &e)
@@ -235,6 +239,9 @@ func JobFinished(act *activity.Log, names *HostNames) func(jobs.Job) {
 		switch j.Kind {
 		case "prune":
 			e.Action = "Pruned unused data"
+			if st, ok := j.Result.(agent.PruneStep); ok && st.Freed == 0 {
+				e.Detail = j.Detail
+			}
 		case "files":
 			if fj, ok := j.Result.(FileJob); ok {
 				e.Type = "files"

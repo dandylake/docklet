@@ -73,6 +73,13 @@ func TestNoticesForEachProblemOnce(t *testing.T) {
 	b.ctr(100*time.Millisecond, "stop", "grafana")
 	n.tick(11 * time.Second)
 	n.expect(t)
+
+	// Docker 29 sends stop before die.
+	b.ctr(time.Second, "kill", "web", "signal", "3")
+	b.ctr(800*time.Millisecond, "stop", "web")
+	b.ctr(15*time.Millisecond, "die", "web", "exitCode", "0")
+	n.tick(11 * time.Second)
+	n.expect(t)
 }
 
 func TestCrashLoopIsOneNoticeNotOnePerExit(t *testing.T) {

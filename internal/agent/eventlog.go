@@ -32,7 +32,8 @@ type EventRow struct {
 
 // Collapse windows.
 const (
-	stopWindow    = 5 * time.Second  // kill, die and stop of one `docker stop`
+	// kill, die and stop of one `docker stop`, whose SIGKILL comes after a 10 s grace period.
+	stopWindow    = 15 * time.Second
 	restartWindow = 10 * time.Second // a die followed by a start is a restart
 	restartMerge  = 10 * time.Minute // consecutive restarts become "restarted ×N"
 	eventLogKeep  = 500
@@ -184,6 +185,11 @@ func (l *EventLog) container(action, id, name string, attrs map[string]string, t
 			return
 		}
 		if within(last, t, stopWindow) && last.kind == "oom" {
+			last.code = code
+			return
+		}
+		// Docker 29 sends a stop's die after its stop event.
+		if within(last, t, stopWindow) && last.kind == "stopped" {
 			last.code = code
 			return
 		}

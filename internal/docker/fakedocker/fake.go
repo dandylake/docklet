@@ -455,14 +455,14 @@ func (e *Engine) transition(w http.ResponseWriter, c *ctr, action string) {
 			return
 		}
 		c.Kind, c.ExitCode = "exited", 0
-		events = []string{"kill", "die", "stop"}
-		if action == "kill" { // docker kill: no stop event, as with the real engine
+		events = []string{"kill", "stop", "die"} // Docker 29's order; older engines send die before stop
+		if action == "kill" {                    // docker kill: no stop event, as with the real engine
 			c.ExitCode = 137
 			events = []string{"kill", "die"}
 		}
 	case "restart":
 		c.Kind, c.Up = "running", 0
-		events = []string{"kill", "die", "stop", "start", "restart"}
+		events = []string{"kill", "stop", "die", "start", "restart"}
 	case "pause":
 		c.Kind = "paused"
 		events = []string{"pause"}

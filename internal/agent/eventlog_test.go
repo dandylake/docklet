@@ -58,6 +58,24 @@ func TestDockerStopIsOneRow(t *testing.T) {
 	expect(t, b, "grafana stopped muted")
 }
 
+// Docker 29 sends stop before die.
+func TestDocker29StopIsOneRow(t *testing.T) {
+	b := newEvb()
+	b.ctr(0, "kill", "web", "signal", "3")
+	b.ctr(800*time.Millisecond, "stop", "web")
+	b.ctr(15*time.Millisecond, "die", "web", "exitCode", "0")
+	b.ctr(10*time.Second, "kill", "slow", "signal", "15")
+	b.ctr(10*time.Second, "kill", "slow", "signal", "9")
+	b.ctr(100*time.Millisecond, "stop", "slow")
+	b.ctr(10*time.Millisecond, "die", "slow", "exitCode", "137")
+	b.ctr(time.Second, "kill", "grafana", "signal", "15")
+	b.ctr(200*time.Millisecond, "stop", "grafana")
+	b.ctr(10*time.Millisecond, "die", "grafana", "exitCode", "0")
+	b.ctr(400*time.Millisecond, "start", "grafana")
+	b.ctr(0, "restart", "grafana")
+	expect(t, b, "grafana restarted muted | slow stopped muted | web stopped muted")
+}
+
 func TestDockerStopEscalatingToSIGKILL(t *testing.T) {
 	b := newEvb()
 	b.ctr(0, "kill", "slow", "signal", "15")

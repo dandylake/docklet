@@ -511,6 +511,38 @@ a.btn.row { height: 26px; }
 .tzpick li.active { background: var(--control); }
 .tzpick li[aria-selected=true] { color: var(--blue); }
 .tzpick li.none { color: var(--muted); cursor: default; }
+/* Settings · About (board 16) */
+.aboutver { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 18px; padding: 22px 20px; }
+.aboutver > div:nth-child(2) { flex: 1 1 280px; display: flex; flex-direction: column; gap: 4px; }
+.aboutver > div:nth-child(2) > span:first-child { display: flex; align-items: baseline; gap: 10px; }
+.aboutver > div:nth-child(2) > span:last-child { font-size: 12px; color: var(--muted); }
+.aboutver .alogo { display: flex; flex: none; }
+.aboutver .aname { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+.aboutver .aver { font-family: var(--mono); font-size: 14px; color: var(--text-2); }
+.aboutver .pill { align-self: center; }
+.aacts { display: flex; flex-wrap: wrap; gap: 8px; }
+.arow { display: flex; flex-wrap: wrap; gap: 4px; }
+.asys { flex: 1 1 360px; gap: 4px; }
+.asys h2, .ahelp h2 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+.asys dl { margin: 0; }
+.asys dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid var(--raised); font-size: 12px; }
+.asys dt { color: var(--muted); }
+.asys dd { margin: 0; font-family: var(--mono); color: var(--text); text-align: right; overflow-wrap: anywhere; }
+.asys .aacts { padding-top: 12px; }
+.asys .snote { font-size: 11px; line-height: 1.5; padding-top: 6px; }
+.ahelp { flex: 1 1 300px; gap: 2px; }
+.ahelp > a { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--raised); color: var(--text); }
+.ahelp > a > span { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.ahelp > a > span > span:first-child { font-weight: 500; }
+.ahelp > a > span > span:last-child { font-size: 12px; color: var(--muted); }
+.ahelp > a > svg { color: var(--muted); flex: none; }
+.ahelp > a:hover > svg { color: var(--text); }
+.alic { gap: 4px; }
+.alic > .shead { padding-bottom: 8px; }
+.alic > div:not(.shead) { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 8px 0; border-top: 1px solid var(--raised); font-size: 12px; }
+.alic > div:not(.shead) > span:first-child { flex: 1 1 200px; font-weight: 500; }
+.alic > div:not(.shead) > span:nth-child(2) { flex: 2 1 240px; color: var(--muted); }
+.alic > div:not(.shead) > span:last-child { width: 160px; font-family: var(--mono); color: var(--text-2); }
 /* Settings · Activity log (board 15) */
 .alog > .shead { padding: 18px 20px 12px; }
 .alogbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 20px 12px; }

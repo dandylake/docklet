@@ -19,6 +19,7 @@ export const PlusIcon = stroke(<path d="M12 5v14M5 12h14" />, 2.2);
 export const CloseIcon = stroke(<path d="M18 6 6 18M6 6l12 12" />);
 export const ChevronDown = stroke(<path d="m6 9 6 6 6-6" />, 2.5);
 export const ArrowDownIcon = stroke(<path d="M12 5v14m0 0-6-6m6 6 6-6" />, 2.2);
+export const ExternalIcon = stroke(<path d="M8 16 16 8M9 8h7v7" />, 2);
 export const ChevronRight = stroke(<path d="m9 6 6 6-6 6" />, 2.5);
 export const ChevronLeft = stroke(<path d="m15 6-6 6 6 6" />, 2.2);
 export const CheckIcon = stroke(<path d="M20 6 9 17l-5-5" />, 2.2);

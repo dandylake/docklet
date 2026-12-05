@@ -371,6 +371,18 @@ Compared with `png/13-settings-general.png`. Built in M4.
   - Folder and multi-file downloads use the chosen format.
   - The editor's "Too large to edit" reads "change in Settings → General", as on the States board, with a link.
 
+## 16 · Settings · About
+
+Compared with `png/16-settings-about.png`. Built in M4.
+
+- **Version line.** "build a1c9e04 · released 1 Dec 2026" comes from the build; a build without them (a plain `go build`) reads "development build". The pill is the same as on General: Up to date, "0.5.0 available", Couldn't check, Not checked yet or Development build.
+- **Release notes** opens this version's GitHub release, or the newer release's when one is available (the button then reads "0.5.0 release notes"). A development build opens the releases page. **Documentation** opens the README.
+- **System** is read when the page opens: Docker Engine and API from the local Docker, the CLI and Compose versions from the bundled binaries, the state folder's size on disk, and hosts that answer. A fact that can't be read says why ("unreachable", "not found"). A Public URL, once set, is added at the end.
+- **Copy system info** copies the version line and the rows as plain text and turns into "Copied" for two seconds.
+- **Download diagnostics** saves `docklet-diagnostics-YYYY-MM-DD.txt`, plain text to read before sharing: version, system, update status, settings, the names (not values) of the `DOCKLET_` variables and `DOCKER_HOST` that are set, and the last 1,000 lines of Docklet's log. Values of secret variables are blanked if they ever reach the log.
+- **Help** links open GitHub in a new tab: Exposure guide (README › HTTPS), Upgrading Docklet (README › Upgrade), Report a problem (a new issue) and Source code. "agents first" is left out of Upgrading's line until M5 has agents.
+- **Licenses.** "[YOUR LICENSE]" reads Apache-2.0. The list names everything that ships: Monaco with the Marked and DOMPurify it bundles, Docker CLI and Compose, Preact and Preact Signals, Inter, JetBrains Mono, Go, `golang.org/x/crypto`, `golang.org/x/sys`, `rsc.io/qr` and the Alpine base image. A test fails when `package.json` or `go.mod` gains a dependency the list doesn't name. The license column is 160 px to fit "MPL-2.0 or Apache-2.0".
+
 ## 15 · Settings · Activity log
 
 Compared with `png/15-settings-activity-log.png`. Built in M3.

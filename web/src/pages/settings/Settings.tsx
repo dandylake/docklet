@@ -1,5 +1,6 @@
 // Settings (board 12). General (board 13); Security has the password, two-factor
-// sign-in and active sessions; Activity log (board 15). Hosts comes with M5.
+// sign-in and active sessions; Activity log (board 15); About (board 16). Hosts
+// comes with M5.
 import { useEffect, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { ApiError, del, get, post } from '../../lib/api';
@@ -16,6 +17,7 @@ import { ClockIcon, HostsIcon, InfoIcon, LaptopIcon, MenuLinesIcon, PhoneIcon, S
 import { NotFound } from '../NotFound';
 import { Activity } from './Activity';
 import { General } from './General';
+import { About } from './About';
 
 const MIN = 12;
 
@@ -28,7 +30,7 @@ const SECTIONS = [
 ];
 
 // The sections this version has.
-const READY = ['general', 'security', 'activity'];
+const READY = ['general', 'security', 'activity', 'about'];
 
 export function Settings({ section }: { section?: string }) {
   if (section && !SECTIONS.some((s) => s.key === section)) return <NotFound />;
@@ -58,7 +60,7 @@ export function Settings({ section }: { section?: string }) {
         )}
       </nav>
       <main class="smain" aria-label={current.label}>
-        {current.key === 'general' ? <General /> : current.key === 'security' ? <Security /> : current.key === 'activity' ? <Activity /> : <Later />}
+        {current.key === 'general' ? <General /> : current.key === 'security' ? <Security /> : current.key === 'activity' ? <Activity /> : current.key === 'about' ? <About /> : <Later />}
       </main>
     </div>
   );

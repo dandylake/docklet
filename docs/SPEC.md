@@ -237,7 +237,7 @@ Anyone who can sign in to Docklet effectively has root on every connected machin
 - **General:** display name, public URL (used in agent join commands), time zone, time format; file explorer defaults (show hidden files, open text files in the editor, confirm before overwriting, editor size limit 1/5/20/50 MB, folder download format zip/tar.gz/tar); history and storage figures (metrics 24 h in memory, last 1,000 events, activity log size against its 50 MB cap); update check (daily check toggle, Check now; Docklet never updates itself). A sticky "unsaved changes" bar with Discard and Save appears after any edit.
 - **Hosts:** table of machines with status (Online, Reconnecting, Offline), connection (local, connected for, latency, or last seen), Docker and agent versions with an "Update available" badge, container count, CPU and memory, Rename and Revoke… Add host opens an inline panel: name, which host paths to mount, the generated `docker run … docklet agent` command with Copy, a single-use token countdown (30 minutes), and a "Waiting for \<name> to connect…" state.
 - **Activity log:** search, type filter (Sign-in, Containers, Files, Hosts, Settings), host and date filters, Export CSV. Columns: time, who (admin, system), type tag and action (failures in red), target, host, IP. Footer shows entry count, file location and size against the cap.
-- **About:** version, build and update status; system facts (uptime, Docker Engine, CLI and Compose versions, Go runtime, state size, roots, stacks folder, host count); Copy system info and Download diagnostics (secrets removed); help links (exposure guide, upgrading, report a problem, source); open source licenses (Monaco Editor MIT, Docker CLI and Compose Apache-2.0, Inter and JetBrains Mono OFL-1.1). Docklet's own license is still open.
+- **About:** version, build and update status; system facts (uptime, Docker Engine, CLI and Compose versions, Go runtime, state size, roots, stacks folder, host count); Copy system info and Download diagnostics (secrets removed); help links (exposure guide, upgrading, report a problem, source); open source licenses (Monaco Editor MIT, Docker CLI and Compose Apache-2.0, Inter and JetBrains Mono OFL-1.1). Docklet itself is Apache-2.0.
 
 ## Visual design
 
@@ -390,4 +390,4 @@ Build in five milestones, each shippable on its own. Every screen named below ha
 - [ ] Should agents keep events and metrics across restarts (small on-disk ring buffer), or is in-memory enough?
 - [ ] Notifications outside the app (email, ntfy, webhook) for needs-attention items: v1 or later?
 - [ ] Image update checks against registries: later feature or never?
-- [ ] Docklet's own license (shown as a placeholder on Settings → About).
+- [x] Docklet's own license: decided, Apache-2.0 (permissive, with a patent grant; the same as the Docker CLI and Compose it bundles).

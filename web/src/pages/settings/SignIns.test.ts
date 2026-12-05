@@ -20,6 +20,9 @@ describe('recent sign-in activity', () => {
     const locked = e({ action: 'Locked', result: 'locked', detail: 'Wrong email or password (10th attempt) · locked until 09:02' });
     expect(noteOf(locked, { ip: '45.155.204.11', until: '2026-12-05T09:02:00Z' })).toBe('Wrong email or password (10th attempt) · locked until 04:02');
     expect(noteOf(locked)).toBe('Wrong email or password (10th attempt)');
+    const now = e({ action: 'Locked', result: 'locked', detail: 'Wrong email or password (10th attempt) · locked for 15 minutes' });
+    expect(noteOf(now, { ip: '45.155.204.11', until: '2026-12-05T09:02:00Z' })).toBe('Wrong email or password (10th attempt) · locked until 04:02');
+    expect(noteOf(now)).toBe('Wrong email or password (10th attempt)');
     expect(noteOf(e({ detail: '' }))).toBe('—');
   });
 });

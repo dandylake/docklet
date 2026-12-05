@@ -24,7 +24,7 @@ export function resultOf(e: ActivityEntry): [string, string] {
  * 04:02" is in the server's zone, so it's replaced by the live lock's end or dropped.
  */
 export function noteOf(e: ActivityEntry, lock?: Lock): string {
-  let d = (e.detail ?? '').replace(/ · locked until \d\d:\d\d$/, '');
+  let d = (e.detail ?? '').replace(/ · locked (until \d\d:\d\d|for \d+ minutes)$/, '');
   if (lock) d += ` · locked until ${time(lock.until)}`;
   return d || '—';
 }

@@ -184,9 +184,11 @@ func (s *Service) throttled(c Client) error {
 		secs = 1
 	}
 	if v.Locked {
-		until := s.now().Add(v.Wait).Format("15:04")
+		// No clock time: the server's zone is rarely the reader's. The sign-in page
+		// shows the end in the browser's own time from RetryAfter.
+		mins := (secs + 59) / 60
 		return &httpx.Error{Status: http.StatusTooManyRequests, Code: "locked", RetryAfter: secs,
-			Message: fmt.Sprintf("Too many failed attempts from this IP. Sign-in is paused until %s.", until)}
+			Message: fmt.Sprintf("Too many failed attempts from this IP. Sign-in is paused for %d more minute%s.", mins, plural(mins))}
 	}
 	return &httpx.Error{Status: http.StatusTooManyRequests, Code: "slow_down", RetryAfter: secs,
 		Message: fmt.Sprintf("Too many failed attempts. Wait %d s and try again.", secs)}
@@ -198,7 +200,7 @@ func (s *Service) fail(c Client, base *httpx.Error, action, detail string) error
 	result := "failed"
 	if locked {
 		result, action = "locked", "Locked"
-		detail += fmt.Sprintf(" (%dth attempt) · locked until %s", LockAttempts, s.now().Add(LockFor).Format("15:04"))
+		detail += fmt.Sprintf(" (%dth attempt) · locked for %d minutes", LockAttempts, int(LockFor.Minutes()))
 		s.log.Warn("sign-in locked for IP", "ip", c.ip(), "minutes", int(LockFor.Minutes()))
 	}
 	s.record(c, action, result, detail)

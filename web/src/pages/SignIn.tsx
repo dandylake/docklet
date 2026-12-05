@@ -7,8 +7,15 @@ import { Button } from '../components/Button';
 import { Checkbox, CodeInput, ErrorAlert, Field, PasswordInput, TextInput } from '../components/form';
 import { notify } from '../components/Toasts';
 import { navigate } from '../lib/router';
+import { time } from '../lib/format';
 
 type View = 'password' | 'code' | 'recovery';
+
+/** A lock's end in the reader's own time: the server only knows how long is left. */
+export function lockedMessage(a: Pick<ApiError, 'code' | 'message' | 'retryAfter'>, now = Date.now()) {
+  if (a.code !== 'locked' || !a.retryAfter) return a.message;
+  return `Too many failed attempts from this IP. Sign-in is paused until ${time(new Date(now + a.retryAfter * 1000))}.`;
+}
 
 export function SignIn() {
   const [view, setView] = useState<View>('password');
@@ -27,7 +34,7 @@ export function SignIn() {
       setView('password');
       setPassword('');
     }
-    setErr(a.message);
+    setErr(lockedMessage(a));
   };
 
   const signIn = async () => {

@@ -44,6 +44,7 @@ type Server struct {
 	started    time.Time
 	env        func() []string
 	logs       *logring.Ring
+	self       string
 	deploying  deploying  // projects being deployed
 	noticeList noticeList // warnings and errors agents noticed
 }
@@ -75,6 +76,9 @@ type Options struct {
 	Environ func() []string
 	// Logs holds Docklet's recent log lines for diagnostics.
 	Logs *logring.Ring
+	// Self is Docklet's own container, to see how its port is published; empty when
+	// it isn't in one.
+	Self string
 }
 
 // New builds the server and its routes.
@@ -99,6 +103,7 @@ func New(o Options) *Server {
 		started:   o.Started,
 		env:       o.Environ,
 		logs:      o.Logs,
+		self:      o.Self,
 	}
 	if s.started.IsZero() {
 		s.started = time.Now()
@@ -120,6 +125,7 @@ func (s *Server) routes() {
 	s.settingsRoutes()
 	s.updateRoutes()
 	s.aboutRoutes()
+	s.connectionRoutes()
 	if s.hosts != nil {
 		s.hostRoutes()
 		if s.jobs != nil {

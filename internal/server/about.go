@@ -97,10 +97,7 @@ func fileRoots(roots []config.Root) string {
 
 // engineVersion asks the local Docker: "27.3.1 · API 1.47".
 func (s *Server) engineVersion(ctx context.Context) string {
-	if s.hosts == nil {
-		return "unknown"
-	}
-	h, ok := s.hosts.Get("local")
+	h, ok := s.localHost()
 	if !ok {
 		return "unknown"
 	}

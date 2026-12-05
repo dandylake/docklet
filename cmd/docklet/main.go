@@ -140,7 +140,7 @@ func runPanel() error {
 	go checker.Run(ctx)
 	srv := server.New(server.Options{Config: cfg, Log: log, UI: web.Dist(), Auth: authSvc, Hub: hub, Hosts: registry, Jobs: jobMgr, Activity: act,
 		HostNames: hostNames, HostLabel: hostLabel(local), Settings: settingsStore, Updates: checker,
-		CLI: rc.CLI, Started: started, Logs: logs})
+		CLI: rc.CLI, Started: started, Logs: logs, Self: rc.Self})
 	hs := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           srv.Handler(),

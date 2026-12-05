@@ -117,3 +117,18 @@ func TestMappedIPv4Peer(t *testing.T) {
 		t.Fatalf("got %v", info.IP)
 	}
 }
+
+func TestPublic(t *testing.T) {
+	for s, want := range map[string]bool{
+		"203.0.113.24": true, "45.155.204.11": true, "2001:db8::1": true, "::ffff:8.8.8.8": true,
+		"127.0.0.1": false, "::1": false, "10.1.2.3": false, "172.18.0.5": false, "192.168.1.42": false,
+		"fd7a:115c:a1e0::1": false, "169.254.1.1": false, "fe80::1": false, "100.101.102.103": false, "0.0.0.0": false,
+	} {
+		if got := Public(netip.MustParseAddr(s)); got != want {
+			t.Errorf("%s: %v", s, got)
+		}
+	}
+	if Public(netip.Addr{}) {
+		t.Error("the zero address is public")
+	}
+}

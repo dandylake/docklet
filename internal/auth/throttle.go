@@ -3,6 +3,7 @@ package auth
 import (
 	"math"
 	"net/netip"
+	"sort"
 	"sync"
 	"time"
 )
@@ -103,8 +104,36 @@ func (t *Throttle) Succeed(ip netip.Addr) {
 	delete(t.ips, ip)
 }
 
-// Unlock clears a lock early (Settings → Security, Unlock IP).
-func (t *Throttle) Unlock(ip netip.Addr) { t.Succeed(ip) }
+// Unlock clears a lock early (Settings → Security, Unlock IP). It reports whether
+// ip was locked.
+func (t *Throttle) Unlock(ip netip.Addr) bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	r := t.get(ip)
+	locked := r != nil && t.now().Before(r.lockedUntil)
+	delete(t.ips, ip)
+	return locked
+}
+
+// Lock is an IP locked out of signing in.
+type Lock struct {
+	IP    netip.Addr `json:"ip"`
+	Until time.Time  `json:"until"`
+}
+
+// Locked lists the IPs locked now, soonest to end first.
+func (t *Throttle) Locked() []Lock {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	out := []Lock{}
+	for ip := range t.ips {
+		if r := t.get(ip); r != nil && t.now().Before(r.lockedUntil) {
+			out = append(out, Lock{IP: ip, Until: r.lockedUntil})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Until.Before(out[j].Until) })
+	return out
+}
 
 // prune drops stale records so the map can't grow without bound.
 func (t *Throttle) prune() {

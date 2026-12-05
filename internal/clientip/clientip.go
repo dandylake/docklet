@@ -136,3 +136,25 @@ func String(a netip.Addr) string {
 	}
 	return a.String()
 }
+
+// cgnat is 100.64.0.0/10, shared address space; Tailscale hands these out.
+var cgnat = netip.MustParsePrefix("100.64.0.0/10")
+
+// Public reports whether a can be an address on the internet: not loopback, private
+// (RFC 1918, fc00::/7), link-local, CGNAT or unspecified.
+func Public(a netip.Addr) bool {
+	a = a.Unmap()
+	return a.IsValid() && !a.IsLoopback() && !a.IsPrivate() && !a.IsLinkLocalUnicast() && !a.IsLinkLocalMulticast() &&
+		!a.IsUnspecified() && !a.IsMulticast() && !cgnat.Contains(a)
+}
+
+// TrustedBy returns the DOCKLET_TRUSTED_PROXIES entry that contains a.
+func (r *Resolver) TrustedBy(a netip.Addr) (netip.Prefix, bool) {
+	a = a.Unmap()
+	for _, p := range r.trusted {
+		if p.Contains(a) {
+			return p, true
+		}
+	}
+	return netip.Prefix{}, false
+}

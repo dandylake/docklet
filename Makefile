@@ -2,8 +2,10 @@
 SHELL := /bin/bash
 GO ?= go
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null)
+DATE ?= $(shell git log -1 --format=%cs 2>/dev/null)
 IMAGE ?= docklet
-LDFLAGS := -s -w -X docklet/internal/version.Version=$(VERSION)
+LDFLAGS := -s -w -X docklet/internal/version.Version=$(VERSION) -X docklet/internal/version.Commit=$(COMMIT) -X docklet/internal/version.Date=$(DATE)
 
 .PHONY: dev dev-fake build web test test-go test-web test-docker image clean proxy-test-up proxy-test-down
 
@@ -59,7 +61,7 @@ test-web: web/node_modules
 	cd web && npm run typecheck && npm test
 
 image:
-	docker build -t $(IMAGE) .
+	docker build --build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT) --build-arg DATE=$(DATE) -t $(IMAGE) .
 
 # Docklet behind Caddy with a 100 MB request cap, at https://localhost:9443 (see deploy/proxy-test).
 proxy-test-up:

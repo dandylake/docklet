@@ -1,5 +1,10 @@
 // Package version holds build information set by the linker.
 package version
 
-// Version is set with -ldflags "-X docklet/internal/version.Version=...".
-var Version = "dev"
+// Set with -ldflags "-X docklet/internal/version.Version=...". Commit and Date stay
+// empty in a plain `go build`.
+var (
+	Version = "dev"
+	Commit  = ""
+	Date    = "" // the commit's date, YYYY-MM-DD
+)

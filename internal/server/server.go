@@ -15,6 +15,7 @@ import (
 	"docklet/internal/jobs"
 	"docklet/internal/settings"
 	"docklet/internal/stream"
+	"docklet/internal/updates"
 	"docklet/internal/version"
 )
 
@@ -34,6 +35,7 @@ type Server struct {
 	names      *HostNames
 	hostLabel  func() string
 	settings   *settings.Store
+	updates    *updates.Checker
 	deploying  deploying  // projects being deployed
 	noticeList noticeList // warnings and errors agents noticed
 }
@@ -55,6 +57,8 @@ type Options struct {
 	HostLabel func() string
 	// Settings are Settings · General; nil means the defaults.
 	Settings *settings.Store
+	// Updates is the daily release check; nil means none.
+	Updates *updates.Checker
 }
 
 // New builds the server and its routes.
@@ -74,6 +78,7 @@ func New(o Options) *Server {
 		names:     o.HostNames,
 		hostLabel: o.HostLabel,
 		settings:  o.Settings,
+		updates:   o.Updates,
 	}
 	if s.names == nil {
 		s.names = NewHostNames(o.Hosts)
@@ -90,6 +95,7 @@ func (s *Server) routes() {
 	s.streamRoutes()
 	s.activityRoutes()
 	s.settingsRoutes()
+	s.updateRoutes()
 	if s.hosts != nil {
 		s.hostRoutes()
 		if s.jobs != nil {

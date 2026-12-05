@@ -33,6 +33,7 @@ import (
 	"docklet/internal/settings"
 	"docklet/internal/state"
 	"docklet/internal/stream"
+	"docklet/internal/updates"
 	"docklet/internal/version"
 	"docklet/web"
 )
@@ -127,8 +128,11 @@ func runPanel() error {
 		Finished: server.JobFinished(act, hostNames),
 	})
 
+	settingsStore := settings.NewStore(store)
+	checker := updates.New(version.Version, func() bool { return settingsStore.Get().CheckUpdates })
+	go checker.Run(ctx)
 	srv := server.New(server.Options{Config: cfg, Log: log, UI: web.Dist(), Auth: authSvc, Hub: hub, Hosts: registry, Jobs: jobMgr, Activity: act,
-		HostNames: hostNames, HostLabel: hostLabel(local), Settings: settings.NewStore(store)})
+		HostNames: hostNames, HostLabel: hostLabel(local), Settings: settingsStore, Updates: checker})
 	hs := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           srv.Handler(),

@@ -74,3 +74,14 @@ func TestEditorLimitFixedByEnvironment(t *testing.T) {
 		t.Fatalf("save: %d %v", r.status, r.body)
 	}
 }
+
+func TestUpdatesAPI(t *testing.T) {
+	h := newHarness(t, "")
+	if r := h.browser().do("GET", "/api/updates", nil); r.status != 401 {
+		t.Fatalf("without a session: %d", r.status)
+	}
+	b := h.claim()
+	if r := b.do("GET", "/api/updates", nil); r.status != 200 || r.str("state") != "unchecked" {
+		t.Fatalf("%d %v", r.status, r.body)
+	}
+}

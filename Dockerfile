@@ -23,8 +23,11 @@ COPY cmd ./cmd
 COPY internal ./internal
 COPY web/embed.go ./web/
 COPY --from=web /src/web/dist ./web/dist
-ARG TARGETOS TARGETARCH VERSION=dev
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w -X docklet/internal/version.Version=${VERSION}" -o /out/docklet ./cmd/docklet
+# COMMIT and DATE (YYYY-MM-DD) show on Settings · About; without them it says "development build".
+ARG TARGETOS TARGETARCH VERSION=dev COMMIT= DATE=
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
+      -ldflags "-s -w -X docklet/internal/version.Version=${VERSION} -X docklet/internal/version.Commit=${COMMIT} -X docklet/internal/version.Date=${DATE}" \
+      -o /out/docklet ./cmd/docklet
 
 FROM alpine:3.22
 RUN apk add --no-cache ca-certificates tzdata

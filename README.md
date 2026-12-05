@@ -37,6 +37,8 @@ docker compose pull && docker compose up -d
 
 Docklet never updates itself. Your account and settings are kept in the `docklet_state` volume.
 
+Once a day Docklet asks GitHub whether a newer release exists, and Settings → General shows the answer. It's a single request to GitHub's releases API with the user agent `Docklet`: no version, no install ID, nothing else. Turn off "Check daily for new releases" there and Docklet makes no outside requests of its own (image pulls are Docker's, when you ask for them).
+
 The image tag in `docker-compose.yml` decides which version you get:
 
 | Tag | Version |
@@ -99,7 +101,7 @@ On Docker Desktop on Windows, keep the stacks folder inside your WSL distributio
 | `DOCKLET_EMAIL`, `DOCKLET_PASSWORD` | none | Creates the admin account and skips the setup screen. Set both or neither; the password needs 12 or more characters. |
 | `DOCKLET_TRUSTED_PROXIES` | none | IP addresses or CIDR ranges of your reverse proxy, separated by commas |
 | `DOCKLET_STACKS` | `/srv/stacks` | The stacks folder inside the container. Mount it at the same path. |
-| `DOCKLET_MAX_EDIT_MB` | `5` | Largest file the editor opens, in MB |
+| `DOCKLET_MAX_EDIT_MB` | not set | Largest file the editor opens, in MB. When set, it overrides the choice in Settings → General (5 MB by default). |
 | `DOCKLET_ADDR` | `:9000` | Address and port Docklet listens on inside the container |
 | `DOCKLET_SECRET` | generated and kept in state | Key for signing cookies and encrypting the two-factor secret; at least 16 characters |
 | `DOCKLET_STATE` | `/state` | State folder inside the container |

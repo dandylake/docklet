@@ -14,6 +14,8 @@ Docklet is in early development. It manages one machine for now; managing severa
 
 You need a Linux machine (amd64 or arm64) with Docker and Docker Compose.
 
+Docker installed as a snap, which Ubuntu Server's installer offers, doesn't work. Its sandbox blocks Docklet's mounts, so `docker compose up` fails with `mkdir /var/lib/docker: read-only file system`. To check, run `snap list docker`. If it lists docker, replace it with Docker Engine from [Docker's own repository](https://docs.docker.com/engine/install/ubuntu/). `sudo snap remove --purge docker` deletes the snap's containers, images and volumes, so back up anything you need first.
+
 ```bash
 mkdir docklet && cd docklet
 curl -fsSLO https://raw.githubusercontent.com/dandylake/docklet/main/docker-compose.yml

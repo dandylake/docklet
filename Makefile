@@ -44,7 +44,10 @@ dev-fake: web/node_modules
 
 test: test-go test-web
 
+# Fails on Go files gofmt would change, then vets and tests.
 test-go:
+	@unformatted="$$(gofmt -l $$(git ls-files '*.go'))"; \
+	if [ -n "$$unformatted" ]; then echo "Not gofmt-formatted (run gofmt -w on them):"; echo "$$unformatted"; exit 1; fi
 	$(GO) vet ./...
 	$(GO) test -race ./...
 

@@ -32,22 +32,22 @@ var (
 
 // Job is one operation and its progress.
 type Job struct {
-	ID       string  `json:"id"`
-	Host     string  `json:"host"`
-	Kind     string  `json:"kind"`  // prune, diskusage, pull
-	Title    string  `json:"title"` // "Pruning unused data"
-	Quiet    bool    `json:"quiet"` // no notification (the page that cares shows it)
+	ID    string `json:"id"`
+	Host  string `json:"host"`
+	Kind  string `json:"kind"`  // prune, diskusage, pull
+	Title string `json:"title"` // "Pruning unused data"
+	Quiet bool   `json:"quiet"` // no notification (the page that cares shows it)
 	// Cancellable jobs stop when Cancel is called: their context ends.
-	Cancellable bool `json:"cancellable,omitempty"`
-	State    string  `json:"state"`
-	Progress float64 `json:"progress"` // 0–1; negative while unknown
-	Step     string  `json:"step,omitempty"`
-	Message  string  `json:"message,omitempty"` // the outcome, e.g. "Freed 2.9 GB"
-	Detail   string  `json:"detail,omitempty"`
-	Error    string  `json:"error,omitempty"`
-	Started  int64   `json:"started"` // unix ms
-	Finished int64   `json:"finished,omitempty"`
-	Result   any     `json:"result,omitempty"` // kind-specific; a pull updates it while running
+	Cancellable bool    `json:"cancellable,omitempty"`
+	State       string  `json:"state"`
+	Progress    float64 `json:"progress"` // 0–1; negative while unknown
+	Step        string  `json:"step,omitempty"`
+	Message     string  `json:"message,omitempty"` // the outcome, e.g. "Freed 2.9 GB"
+	Detail      string  `json:"detail,omitempty"`
+	Error       string  `json:"error,omitempty"`
+	Started     int64   `json:"started"` // unix ms
+	Finished    int64   `json:"finished,omitempty"`
+	Result      any     `json:"result,omitempty"` // kind-specific; a pull updates it while running
 }
 
 // Outcome is what a finished run reports.

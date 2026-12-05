@@ -484,6 +484,40 @@ a.btn.row { height: 26px; }
 .stable .dev { display: flex; align-items: center; gap: 10px; color: var(--text); }
 .stable .dev > span:nth-child(2) { display: flex; flex-direction: column; }
 .stable .ico { width: 28px; height: 28px; border-radius: var(--radius); background: var(--raised); display: grid; place-items: center; color: var(--text-2); flex: none; }
+/* Settings · Activity log (board 15) */
+.alog > .shead { padding: 18px 20px 12px; }
+.alogbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 20px 12px; }
+.alogbar .filterbox { max-width: 320px; }
+.alogbar .filterbox input { font-size: 12px; }
+.alogbar > .btn { gap: 6px; }
+.alogbar > .btn > svg { color: var(--muted); }
+.alogwrap { overflow-x: auto; }
+.alogtable { width: 100%; min-width: 1000px; table-layout: fixed; border-collapse: collapse; font-size: 12px; }
+.alogtable th { padding: 8px; font-size: 11px; font-weight: 400; color: var(--muted); text-align: left; white-space: nowrap; }
+.alogtable td { padding: 0 8px; height: 40px; border-top: 1px solid var(--raised); color: var(--text-2); white-space: nowrap; }
+.alogtable th:first-child, .alogtable td:first-child { padding-left: 20px; }
+.alogtable th:last-child, .alogtable td:last-child { padding-right: 20px; }
+.alogtable tbody tr:hover { background: #1B1D22; }
+/* Fixed layout: widths include padding; Target takes the rest. */
+.alogtable .t { width: 194px; }
+.alogtable td.t, .alogtable td.ip { font-family: var(--mono); color: var(--muted); }
+.alogtable .w { width: 75px; }
+.alogtable .a { width: 271px; }
+.alogtable td.a > * { vertical-align: middle; }
+.alogtable .h { width: 120px; }
+.alogtable .ip { width: 164px; }
+.alogtable .tg { overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); color: var(--text); }
+.alogtable .act { color: var(--text); }
+.alogtable .act.red { color: var(--red); font-weight: 500; }
+.alogtable .act.amber { color: var(--amber); font-weight: 500; }
+.alogtable .act.muted { color: var(--muted); }
+.atag { display: inline-block; width: 84px; margin-right: 8px; padding: 2px 6px; border-radius: var(--radius-sm); background: var(--raised); font-size: 11px; color: #C4C8CF; vertical-align: middle; }
+.atag.at-signin { color: #A9C3FF; }
+.atag.at-containers { color: var(--green); }
+.atag.at-hosts { color: var(--amber); }
+.alogempty { display: flex; gap: 12px; align-items: center; padding: 18px 20px; border-top: 1px solid var(--raised); font-size: 12px; color: var(--muted); }
+.alogfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 20px; border-top: 1px solid var(--control); font-size: 12px; color: var(--muted); }
+.alogfoot > .facts { margin-left: auto; }
 
 /* ---- Dashboard (board 01) ---- */
 .dash { display: flex; flex-direction: column; gap: var(--gap); }

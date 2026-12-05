@@ -184,7 +184,7 @@ Compared with `png/12-settings-security.png`. M1 builds Password, Two-factor aut
 
 - **Not in M1:**
   - "How you're connected" (the connection checks) and "Recent sign-in activity" come in M4. The sign-in activity is already recorded (`activity.jsonl`), so M4 can show history from today.
-  - General, Hosts, Activity log and About are shown in the Settings menu but dimmed, with "Coming in a later milestone". Their URLs open a short note with a link back to Security.
+  - General, Hosts and About are shown in the Settings menu but dimmed, with "Coming in a later milestone". Their URLs open a short note with a link back to Security. Activity log arrives in M3 (board 15, below).
 - **Password:**
   - The subtitle reads "Account <email> · last changed N ago" (plan decision 1). It reads "set from DOCKLET_PASSWORD" when the password came from the environment.
   - Change password opens the three fields inline, as on the board, and the button turns into Cancel.
@@ -350,6 +350,24 @@ Compared with `png/04-run-dialog.png` and the board's source, both tabs, the run
   - The Open http://… button appears only when something publishes a port on the local host. It uses the address Docklet was opened with.
 - **Failed and cancelled views** (not designed). These use the finished view with a red or amber status: "Couldn't deploy media" and the last error line from Docker, or "Cancelled the deploy. Some containers may have started." The footer has Close, plus Back to edit when there's typed text to go back to. After a failed deploy, Back to edit may replace the compose.yaml that deploy left.
 - **Notifications.** A deploy finished or failed in the background gets View output in its notification. That reopens the dialog on the job, without the tabs.
+
+## 15 · Settings · Activity log
+
+Compared with `png/15-settings-activity-log.png`. Built in M3.
+
+- **Filters are in the URL** (`?type=signin&host=panel&range=all&q=…`), so a filtered view survives a reload and can be shared. The defaults (all types, all hosts, last 7 days) leave the URL bare.
+- **All hosts and Last 7 days are menus** with a small chevron, like the editor's language menu; the board shows plain buttons. The host menu lists every host in the log, including `panel` for sign-ins and settings. The time menu has Last 24 hours, Last 7 days, Last 30 days and All time.
+- **Search** looks in who, action, target, host, IP and detail, case ignored, and waits for typing to stop. Esc or × clears it.
+- **Times** are in the browser's time zone: "05:31:12" today, "Yesterday 22:14", "30 Nov 16:20", with the year for older years. Hovering shows the full date and time.
+- **Target** joins the entry's target and detail the way the board writes them: "media (2 containers)", "backup-job (exit code 0)", "nextcloud: php occ status" for commands, or the detail alone for sign-ins ("wrong password for admin").
+- **Who** is "—" for sign-in attempts nobody signed in for, and `system` for what Docklet noticed itself.
+- **Results:** failed and locked actions are red, as on the board; warnings (a killed container) are amber, and cancelled jobs muted.
+- **Paging.** 200 entries load at first; Show more in the footer loads the next 200, keeping the same time range. "Showing N of M entries" counts every entry that matches, loaded or not.
+- **Export CSV** downloads every entry the filters match, not only those loaded, as `docklet-activity-YYYY-MM-DD.csv`: Time (UTC), Who, Type, Action, Result, Target, Host, IP, Detail. Cells that a spreadsheet would read as a formula start with `'`.
+- **Nothing found** reads "No entries match these filters." with Clear filters; an empty log reads "Nothing has happened yet."
+- **Not live.** The list doesn't update while it's open; changing a filter or reloading shows new entries.
+- **Narrow windows:** the filters wrap and the table scrolls sideways below 1000 px.
+- **Footer** shows the real file: its path in the state folder, its size of the 50 MB cap, and the oldest entry's date.
 
 ## 18 · States · Notifications
 

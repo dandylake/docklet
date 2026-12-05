@@ -1,6 +1,5 @@
-// Settings (board 12). M1 has the Security section: password, two-factor sign-in and
-// active sessions. The other sections, connection checks and sign-in activity come
-// later (plan decision 3).
+// Settings (board 12). Security has the password, two-factor sign-in and active
+// sessions; Activity log (board 15) is in M3. The other sections come later.
 import { useEffect, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { ApiError, del, get, post } from '../../lib/api';
@@ -15,6 +14,7 @@ import { RecoveryCodes, TotpEnroll } from '../../components/TwoFactor';
 import { LATER } from '../../components/Header';
 import { ClockIcon, HostsIcon, InfoIcon, LaptopIcon, MenuLinesIcon, PhoneIcon, ShieldIcon } from '../../components/icons';
 import { NotFound } from '../NotFound';
+import { Activity } from './Activity';
 
 const MIN = 12;
 
@@ -26,17 +26,19 @@ const SECTIONS = [
   { key: 'about', label: 'About', hint: 'Version and licenses', Icon: InfoIcon },
 ];
 
+// The sections this version has.
+const READY = ['security', 'activity'];
+
 export function Settings({ section }: { section?: string }) {
-  if (section && section !== 'security') {
-    if (!SECTIONS.some((s) => s.key === section)) return <NotFound />;
-  }
+  if (section && !SECTIONS.some((s) => s.key === section)) return <NotFound />;
+  const current = SECTIONS.find((s) => s.key === (section ?? 'security'))!;
   return (
     <div class="settings">
       <nav aria-label="Settings" class="snav">
         <span class="stitle">Settings</span>
         {SECTIONS.map(({ key, label, hint, Icon }) =>
-          key === 'security' ? (
-            <a key={key} href="/settings/security" aria-current="page">
+          READY.includes(key) ? (
+            <a key={key} href={'/settings/' + key} aria-current={key === current.key ? 'page' : undefined}>
               <Icon size={16} />
               <span>
                 <span>{label}</span>
@@ -54,8 +56,8 @@ export function Settings({ section }: { section?: string }) {
           ),
         )}
       </nav>
-      <main class="smain" aria-label="Security">
-        {section && section !== 'security' ? <Later /> : <Security />}
+      <main class="smain" aria-label={current.label}>
+        {current.key === 'security' ? <Security /> : current.key === 'activity' ? <Activity /> : <Later />}
       </main>
     </div>
   );

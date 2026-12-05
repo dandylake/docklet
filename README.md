@@ -117,3 +117,7 @@ Your containers and their data are not touched.
 ## Contributing
 
 To build Docklet from source or work on it, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+Docklet is licensed under the [Apache License 2.0](LICENSE).

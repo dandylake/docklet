@@ -54,19 +54,28 @@ func (a *Agent) handleLogs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	asJSON := q.Get("format") == "ndjson"
-	if asJSON {
-		w.Header().Set("Content-Type", "application/x-ndjson")
-	} else {
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	// The 200 goes out only once Docker has accepted the request, so that a refusal
+	// (a bad since, say) reaches the caller as Docker's error, not as an empty log.
+	opened := false
+	opts.Opened = func() {
+		opened = true
+		if asJSON {
+			w.Header().Set("Content-Type", "application/x-ndjson")
+		} else {
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Accel-Buffering", "no")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		if boolParam(r, "download", false) {
+			name := strings.TrimPrefix(ins.Name, "/")
+			w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s-%s.log"`, name, time.Now().UTC().Format("20060102-150405")))
+		}
+		w.WriteHeader(http.StatusOK)
+		if opts.Follow {
+			httpx.Flush(w) // a quiet container still shows as open
+		}
 	}
-	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("X-Accel-Buffering", "no")
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	if boolParam(r, "download", false) {
-		name := strings.TrimPrefix(ins.Name, "/")
-		w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s-%s.log"`, name, time.Now().UTC().Format("20060102-150405")))
-	}
-	w.WriteHeader(http.StatusOK)
 	enc := json.NewEncoder(w)
 	pending := 0
 	lastFlush := time.Now()
@@ -88,6 +97,13 @@ func (a *Agent) handleLogs(w http.ResponseWriter, r *http.Request) {
 		}
 		return werr
 	})
+	if !opened {
+		if err == nil {
+			err = errors.New("Docker sent no logs")
+		}
+		httpx.Fail(w, dockerError(err))
+		return
+	}
 	if opts.Follow {
 		httpx.Flush(w)
 	}

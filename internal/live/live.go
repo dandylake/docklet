@@ -360,7 +360,8 @@ func (p *Producers) oneStats(h *hosts.Host, id string) stream.RunFunc {
 
 // logs follows a container's logs. Lines are batched (at most every 100 ms). When the
 // container stops the stream ends with an "ended" event; when it starts again the
-// producer picks up from the last timestamp it saw.
+// producer picks up from the last timestamp it saw. A request the agent refuses (4xx)
+// ends the topic with an "error" event.
 func (p *Producers) logs(h *hosts.Host, id, tail string) stream.RunFunc {
 	return func(ctx context.Context, emit stream.Emit) {
 		var mu sync.Mutex
@@ -425,6 +426,11 @@ func (p *Producers) logs(h *hosts.Host, id, tail string) stream.RunFunc {
 			var ae *hosts.AgentError
 			if errors.As(err, &ae) && ae.Status == 404 {
 				emit("gone", map[string]string{"message": "The container was removed."})
+				return
+			}
+			if errors.As(err, &ae) && ae.Status >= 400 && ae.Status < 500 {
+				// Docker refused the request itself: asking again would only repeat that.
+				emit("error", map[string]string{"message": err.Error()})
 				return
 			}
 			if err != nil && first {

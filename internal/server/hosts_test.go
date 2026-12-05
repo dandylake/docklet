@@ -286,4 +286,11 @@ func TestLiveTopicsEndToEnd(t *testing.T) {
 	waitMsg(t, ch, func(m sseMsg) bool { return m.data["topic"] == logs && m.data["type"] == "ended" })
 	b.raw("POST", "/api/hosts/local/docker/containers/nextcloud/start", "").Body.Close()
 	waitMsg(t, ch, func(m sseMsg) bool { return m.data["topic"] == logs && m.data["type"] == "resumed" })
+	// The log follows on from where it left off: new lines, not another "ended".
+	waitMsg(t, ch, func(m sseMsg) bool {
+		if m.data["topic"] == logs && m.data["type"] == "ended" {
+			t.Fatal("the log ended again right after the container started")
+		}
+		return m.data["topic"] == logs && m.data["type"] == "lines"
+	})
 }

@@ -50,6 +50,18 @@ func TestRealEngine(t *testing.T) {
 	if lines[0].Stream == lines[1].Stream || lines[0].Time == "" {
 		t.Fatalf("streams not separated or no timestamps: %+v", lines)
 	}
+	// since takes a line's own RFC 3339 time (the engine itself only takes Unix time).
+	// Docker's filter is not exact to the nanosecond, so ask for a second later.
+	last, _ := time.Parse(time.RFC3339Nano, lines[1].Time)
+	since := last.Add(time.Second).Format(time.RFC3339Nano)
+	n := 0
+	err = c.Logs(ctx, created.Id, LogOptions{Tail: "all", Stdout: true, Stderr: true, Timestamps: true, Since: since}, func(Line) error {
+		n++
+		return nil
+	})
+	if err != nil || n != 0 {
+		t.Fatalf("logs since %s: %v, %d lines", since, err, n)
+	}
 
 	var out, errOut strings.Builder
 	code, err := c.Exec(ctx, created.Id, ExecConfig{Cmd: []string{"sh", "-c", "pwd; echo bad >&2; exit 3"}, WorkingDir: "/tmp"}, func(f Frame) error {

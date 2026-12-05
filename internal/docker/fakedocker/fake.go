@@ -530,6 +530,21 @@ func (e *Engine) logs(w http.ResponseWriter, r *http.Request, c *ctr) {
 	wantOut := q.Get("stdout") != "false" && q.Get("stdout") != "0"
 	wantErr := q.Get("stderr") != "false" && q.Get("stderr") != "0"
 	follow := q.Get("follow") == "true" || q.Get("follow") == "1"
+	// Like Docker, since is a Unix time ("1764941875.123456789"), not RFC 3339.
+	var since time.Time
+	if v := q.Get("since"); v != "" {
+		sec, frac, _ := strings.Cut(v, ".")
+		s, err := strconv.ParseInt(sec, 10, 64)
+		ns, nerr := int64(0), error(nil)
+		if frac != "" {
+			ns, nerr = strconv.ParseInt((frac + "000000000")[:9], 10, 64)
+		}
+		if err != nil || nerr != nil {
+			fail(w, 400, fmt.Sprintf("invalid value for \"since\": invalid timestamp %q", v))
+			return
+		}
+		since = time.Unix(s, ns)
+	}
 	w.Header().Set("Content-Type", "application/vnd.docker.multiplexed-stream")
 	w.WriteHeader(200)
 	lines := e.logLines(c)
@@ -538,7 +553,7 @@ func (e *Engine) logs(w http.ResponseWriter, r *http.Request, c *ctr) {
 	}
 	base := e.now().Add(-time.Duration(len(lines)) * 7 * time.Second)
 	write := func(i int, l [2]string, at time.Time) {
-		if (l[0] == "out" && !wantOut) || (l[0] == "err" && !wantErr) {
+		if (l[0] == "out" && !wantOut) || (l[0] == "err" && !wantErr) || at.Before(since) {
 			return
 		}
 		text := l[1] + "\n"

@@ -5,11 +5,13 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Stream ids in Docker's multiplexed stream format.
@@ -75,7 +77,10 @@ type LogOptions struct {
 	Timestamps bool
 	Stdout     bool
 	Stderr     bool
-	Since      string
+	Since      string // RFC 3339 (as in Line.Time) or Unix seconds[.nanoseconds]
+	// Opened, if set, is called once Docker has accepted the request, before the first
+	// line. Until then Logs can still fail, with Docker's error.
+	Opened func()
 }
 
 // Line is one log line.
@@ -100,7 +105,7 @@ func (c *Client) Logs(ctx context.Context, id string, o LogOptions, fn func(Line
 		q.Set("tail", o.Tail)
 	}
 	if o.Since != "" {
-		q.Set("since", o.Since)
+		q.Set("since", dockerTime(o.Since))
 	}
 	res, err := c.Do(ctx, http.MethodGet, "/containers/"+url.PathEscape(id)+"/logs", q, nil, "")
 	if err != nil {
@@ -108,6 +113,9 @@ func (c *Client) Logs(ctx context.Context, id string, o LogOptions, fn func(Line
 	}
 	defer res.Body.Close()
 	go func() { <-ctx.Done(); res.Body.Close() }()
+	if o.Opened != nil {
+		o.Opened()
+	}
 
 	partial := map[int]*strings.Builder{Stdout: {}, Stderr: {}}
 	emit := func(stream int, text string) error {
@@ -154,6 +162,17 @@ func (c *Client) Logs(ctx context.Context, id string, o LogOptions, fn func(Line
 		return nil
 	}
 	return err
+}
+
+// dockerTime turns an RFC 3339 time into the Unix "seconds.nanoseconds" form the
+// Engine API takes for since and until; it rejects RFC 3339 with a 400. Anything else
+// is passed through as it is.
+func dockerTime(v string) string {
+	t, err := time.Parse(time.RFC3339Nano, v)
+	if err != nil {
+		return v
+	}
+	return fmt.Sprintf("%d.%09d", t.Unix(), t.Nanosecond())
 }
 
 // ReadLines is a helper for tests: it splits text on newlines.

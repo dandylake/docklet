@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
@@ -29,6 +30,7 @@ import (
 	"docklet/internal/hosts"
 	"docklet/internal/jobs"
 	"docklet/internal/live"
+	"docklet/internal/logring"
 	"docklet/internal/server"
 	"docklet/internal/settings"
 	"docklet/internal/state"
@@ -67,15 +69,19 @@ func main() {
 	}
 }
 
+// logs keeps Docklet's last log lines for the diagnostics file on Settings · About.
+var logs = logring.New(logring.Keep)
+
 func newLogger(dev bool) *slog.Logger {
 	level := slog.LevelInfo
 	if dev {
 		level = slog.LevelDebug
 	}
-	return slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
+	return slog.New(slog.NewTextHandler(io.MultiWriter(os.Stderr, logs), &slog.HandlerOptions{Level: level}))
 }
 
 func runPanel() error {
+	started := time.Now()
 	cfg, err := config.FromEnv()
 	if err != nil {
 		return err
@@ -104,7 +110,8 @@ func runPanel() error {
 	}
 	local := agent.New(dc, log)
 	local.EnableFiles(filesConfig(cfg))
-	local.EnableRun(runConfig(cfg))
+	rc := runConfig(cfg)
+	local.EnableRun(rc)
 	registry := hosts.NewRegistry()
 	registry.Add(&hosts.Host{ID: hosts.LocalID, Name: "local", Local: true, Transport: hosts.InProcess(local)})
 	if st := local.Status(ctx); st.Reachable {
@@ -132,7 +139,8 @@ func runPanel() error {
 	checker := updates.New(version.Version, func() bool { return settingsStore.Get().CheckUpdates })
 	go checker.Run(ctx)
 	srv := server.New(server.Options{Config: cfg, Log: log, UI: web.Dist(), Auth: authSvc, Hub: hub, Hosts: registry, Jobs: jobMgr, Activity: act,
-		HostNames: hostNames, HostLabel: hostLabel(local), Settings: settingsStore, Updates: checker})
+		HostNames: hostNames, HostLabel: hostLabel(local), Settings: settingsStore, Updates: checker,
+		CLI: rc.CLI, Started: started, Logs: logs})
 	hs := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           srv.Handler(),

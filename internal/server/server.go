@@ -2,10 +2,14 @@
 package server
 
 import (
-	"docklet/internal/activity"
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"time"
+
+	"docklet/internal/activity"
+	"docklet/internal/agent"
+	"docklet/internal/logring"
 
 	"docklet/internal/auth"
 	"docklet/internal/clientip"
@@ -36,6 +40,10 @@ type Server struct {
 	hostLabel  func() string
 	settings   *settings.Store
 	updates    *updates.Checker
+	cli        agent.CLI
+	started    time.Time
+	env        func() []string
+	logs       *logring.Ring
 	deploying  deploying  // projects being deployed
 	noticeList noticeList // warnings and errors agents noticed
 }
@@ -59,6 +67,14 @@ type Options struct {
 	Settings *settings.Store
 	// Updates is the daily release check; nil means none.
 	Updates *updates.Checker
+	// CLI is the bundled docker CLI, for its version and Compose's on About.
+	CLI agent.CLI
+	// Started is when the panel started (About's uptime); zero means now.
+	Started time.Time
+	// Environ lists the environment for diagnostics (names only); nil means os.Environ.
+	Environ func() []string
+	// Logs holds Docklet's recent log lines for diagnostics.
+	Logs *logring.Ring
 }
 
 // New builds the server and its routes.
@@ -79,6 +95,13 @@ func New(o Options) *Server {
 		hostLabel: o.HostLabel,
 		settings:  o.Settings,
 		updates:   o.Updates,
+		cli:       o.CLI,
+		started:   o.Started,
+		env:       o.Environ,
+		logs:      o.Logs,
+	}
+	if s.started.IsZero() {
+		s.started = time.Now()
 	}
 	if s.names == nil {
 		s.names = NewHostNames(o.Hosts)
@@ -96,6 +119,7 @@ func (s *Server) routes() {
 	s.activityRoutes()
 	s.settingsRoutes()
 	s.updateRoutes()
+	s.aboutRoutes()
 	if s.hosts != nil {
 		s.hostRoutes()
 		if s.jobs != nil {

@@ -25,6 +25,7 @@ import (
 	"docklet/internal/hosts"
 	"docklet/internal/jobs"
 	"docklet/internal/live"
+	"docklet/internal/settings"
 	"docklet/internal/state"
 	"docklet/internal/stream"
 )
@@ -74,7 +75,8 @@ func fullHarness(t *testing.T) (*harness, *fakedocker.Engine) {
 	mgr := jobs.New(ctx, jobs.Options{Publish: func(j jobs.Job) { hub.Publish(JobsTopic, "job", j) }, Finished: JobFinished(activity.Open(dir), names),
 		Line: func(id string, l jobs.Line) { hub.Publish(JobTopicPrefix+id, "line", l) }})
 	t.Cleanup(func() { cancel(); mgr.Wait() })
-	srv := New(Options{Config: cfg, Log: log, UI: fstest.MapFS{"index.html": {Data: []byte("x")}}, Auth: svc, Hub: hub, Hosts: reg, Jobs: mgr, Activity: activity.Open(dir), HostNames: names})
+	srv := New(Options{Config: cfg, Log: log, UI: fstest.MapFS{"index.html": {Data: []byte("x")}}, Auth: svc, Hub: hub, Hosts: reg, Jobs: mgr, Activity: activity.Open(dir), HostNames: names,
+		Settings: settings.NewStore(store), CLI: cli, Logs: testLogs, Environ: func() []string { return testEnv }})
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
 	go srv.WatchNotices(ctx)

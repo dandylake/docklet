@@ -40,6 +40,14 @@ func (s *stubCLI) Run(ctx context.Context, _ string, args []string, onLine func(
 		line(cli.Stdout, config)
 		return 0, nil
 	}
+	switch strings.Join(args, " ") {
+	case "version --format {{.Client.Version}}":
+		line(cli.Stdout, "29.4.0")
+		return 0, nil
+	case "compose version --short":
+		line(cli.Stdout, "2.40.3")
+		return 0, nil
+	}
 	if up != nil {
 		return up(ctx, args, line)
 	}

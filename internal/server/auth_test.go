@@ -73,7 +73,7 @@ func newHarness(t *testing.T, proxies string) *harness {
 		return func(ctx context.Context, emit stream.Emit) { <-ctx.Done() }, nil
 	}})
 	t.Cleanup(hub.Close)
-	srv := New(Options{Config: cfg, Log: log, UI: ui, Auth: svc, Hub: hub})
+	srv := New(Options{Config: cfg, Log: log, UI: ui, Auth: svc, Hub: hub, Activity: activity.Open(dir)})
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
 	return &harness{t: t, ts: ts, svc: svc, store: store, clock: clk, dir: dir}

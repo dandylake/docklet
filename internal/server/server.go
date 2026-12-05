@@ -83,6 +83,7 @@ func (s *Server) routes() {
 	})
 	s.authRoutes()
 	s.streamRoutes()
+	s.activityRoutes()
 	if s.hosts != nil {
 		s.hostRoutes()
 		if s.jobs != nil {

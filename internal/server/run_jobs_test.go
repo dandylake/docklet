@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -387,5 +388,63 @@ func TestPublishedTopic(t *testing.T) {
 		if PublishedTopic(topic) != want {
 			t.Errorf("%q: %v", topic, !want)
 		}
+	}
+}
+
+func TestDeployFromATemplate(t *testing.T) {
+	h, _ := fullHarness(t)
+	b := h.claim()
+	tpl := "services:\n  web:\n    image: nginx:${TAG:-1.27}\n    environment:\n      - PASSWORD=${PASSWORD}\n      - \"GREETING=${HELLO:-hi}\"\n"
+	if r := b.do("POST", "/api/templates", map[string]any{"name": "Web", "yaml": tpl}); r.status != 201 {
+		t.Fatalf("create: %d %v", r.status, r.body)
+	}
+
+	// The preview says what's missing without asking the agent.
+	calls := len(h.cli.calls)
+	r := b.do("POST", "/api/hosts/local/run/preview", map[string]any{"mode": "compose", "project": "site", "yaml": tpl})
+	if r.status != 200 || r.body["ready"] == true || !strings.Contains(fmt.Sprint(r.body["checks"]), "Fill in PASSWORD: these values have no default.") {
+		t.Fatalf("missing: %d %v", r.status, r.body)
+	}
+	if len(h.cli.calls) != calls {
+		t.Error("asked the agent with a value missing")
+	}
+	r = b.do("POST", "/api/hosts/local/run/preview", map[string]any{"mode": "compose", "project": "site", "yaml": tpl, "values": map[string]string{"PASSWORD": "a\nb"}})
+	if r.body["ready"] == true || !strings.Contains(fmt.Sprint(r.body["checks"]), "can't contain a line break") {
+		t.Fatalf("bad value: %v", r.body)
+	}
+	values := map[string]string{"PASSWORD": "p$w", "HELLO": `say "hi"`}
+	r = b.do("POST", "/api/hosts/local/run/preview", map[string]any{"mode": "compose", "project": "site", "yaml": tpl, "values": values})
+	checks := r.body["checks"].([]any)
+	if r.status != 200 || r.body["ready"] != true || checks[0].(map[string]any)["text"] != "All template values are filled in" {
+		t.Fatalf("filled: %d %v", r.status, r.body)
+	}
+	// Without fill-ins the preview passes through as before.
+	r = b.do("POST", "/api/hosts/local/run/preview", map[string]any{"mode": "compose", "project": "other", "yaml": "services:\n  web:\n    image: nginx\n"})
+	if r.status != 200 || r.body["ready"] != true || strings.Contains(fmt.Sprint(r.body["checks"]), "template values") {
+		t.Fatalf("plain: %d %v", r.status, r.body)
+	}
+
+	// A deploy with a value missing is refused; with them, the file holds plain values.
+	if r := b.do("POST", "/api/hosts/local/run", map[string]any{"mode": "compose", "project": "site", "yaml": tpl}); r.status != 409 || r.str("code") != "not_ready" {
+		t.Fatalf("missing on run: %d %v", r.status, r.body)
+	}
+	j := startJob(t, b, "/api/hosts/local/run", map[string]any{"mode": "compose", "project": "site", "yaml": tpl, "values": values, "template": "web"})
+	done := waitJob(t, b, j.ID)
+	if done.State != jobs.Done {
+		t.Fatalf("done %+v", done)
+	}
+	saved, _ := os.ReadFile(filepath.Join(h.dir, "stacks", "site", "compose.yaml"))
+	want := "services:\n  web:\n    image: nginx:1.27\n    environment:\n      - PASSWORD=p$$w\n      - \"GREETING=say \\\"hi\\\"\"\n"
+	if string(saved) != want {
+		t.Errorf("saved:\n%s\nwant:\n%s", saved, want)
+	}
+	if d := deployOf(t, done); d.Template != "web" || d.TemplateName != "Web" {
+		t.Errorf("result %+v", d)
+	}
+	if r := b.do("GET", "/api/templates/web", nil); r.body["used"] != float64(1) {
+		t.Errorf("used: %v", r.body["used"])
+	}
+	if es := deployEntries(h); len(es) != 1 || es[0].Detail != "0 containers · from template Web" {
+		t.Errorf("activity %+v", es)
 	}
 }

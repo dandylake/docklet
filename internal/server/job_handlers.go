@@ -270,6 +270,9 @@ func JobFinished(act *activity.Log, names *HostNames) func(jobs.Job) {
 					}
 				case ModeCompose:
 					e.Action, e.Target, e.Detail = "Deployed project", d.Name, plural(d.Containers, "container")
+					if d.TemplateName != "" {
+						e.Detail += " · from template " + d.TemplateName
+					}
 				default:
 					e.Action, e.Target, e.Detail = "Redeployed project", d.Name, plural(d.Containers, "container")
 				}

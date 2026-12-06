@@ -21,6 +21,8 @@ import (
 	"docklet/internal/hosts"
 	"docklet/internal/httpx"
 	"docklet/internal/jobs"
+	"docklet/internal/run"
+	"docklet/internal/templates"
 )
 
 // JobTopicPrefix starts the topic a job's output is published on: "job/<id>".
@@ -53,14 +55,21 @@ type Deploy struct {
 	Code        int    `json:"code"`
 	ContainerID string `json:"containerId,omitempty"`
 	Containers  int    `json:"containers,omitempty"`
+	// Template is the template a compose deploy was made from, and its name.
+	Template     string `json:"template,omitempty"`
+	TemplateName string `json:"templateName,omitempty"`
 }
 
 // RunRequest is the body of POST /api/hosts/{host}/run.
 type RunRequest struct {
 	agent.PreviewRequest
-	// After is a failed deploy of the same project from the same dialog: its file
+	// After is a failed deploy of the same project from the same page: its file
 	// may be replaced.
 	After string `json:"after,omitempty"`
+	// Values fill in the Compose file's ${NAME} fill-ins before the agent sees it;
+	// Template is the template the file came from, to count its use.
+	Values   map[string]string `json:"values,omitempty"`
+	Template string            `json:"template,omitempty"`
 }
 
 // deploying reserves a project while it deploys: one deploy per project at a time.
@@ -91,6 +100,7 @@ func (d *deploying) give(key string) {
 func (s *Server) runJobRoutes() {
 	s.mux.Handle("GET /api/jobs/{id}", s.authed(s.handleJob))
 	s.mux.Handle("POST /api/hosts/{host}/run", s.authed(s.handleRun))
+	s.mux.Handle("POST /api/hosts/{host}/run/preview", s.authed(s.handleRunPreview))
 	s.mux.Handle("POST /api/hosts/{host}/stacks/{project}/redeploy", s.authed(s.handleRedeploy))
 }
 
@@ -116,6 +126,20 @@ func (s *Server) handleRun(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d := Deploy{Mode: req.Mode, Name: req.Project}
+	if req.Mode == ModeCompose {
+		y, err := templates.Fill(req.YAML, req.Values)
+		var re *run.Error
+		if errors.As(err, &re) {
+			httpx.Fail(w, httpx.Errorf(http.StatusConflict, "not_ready", re.Msg))
+			return
+		}
+		req.YAML = y
+		if req.Template != "" && s.templates != nil {
+			if t, err := s.templates.Get(req.Template); err == nil {
+				d.Template, d.TemplateName = t.ID, t.Name
+			}
+		}
+	}
 	req.Replace = false // only the panel says so, below
 	if req.Mode == ModeCompose {
 		if prev, _, ok := s.jobs.Get(req.After); ok && prev.Host == h.ID && prev.Kind == "deploy" &&
@@ -127,6 +151,63 @@ func (s *Server) handleRun(w http.ResponseWriter, r *http.Request) {
 	}
 	body, _ := json.Marshal(req.PreviewRequest)
 	s.startDeploy(w, r, h, "/run/exec", body, d)
+}
+
+// handleRunPreview previews a run on the host's agent, filling in a Compose
+// file's values first. Until every value without a default is filled in, it
+// says which are missing instead of asking the agent.
+func (s *Server) handleRunPreview(w http.ResponseWriter, r *http.Request) {
+	h, ok := s.hostFor(w, r)
+	if !ok {
+		return
+	}
+	var req RunRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.Fail(w, err)
+		return
+	}
+	filled := ""
+	if req.Mode == ModeCompose && len(templates.Vars(req.YAML)) > 0 {
+		blocked := func(msg string) {
+			httpx.JSON(w, http.StatusOK, agent.Preview{Rows: []agent.Row{},
+				Checks: []agent.Check{{Level: agent.CheckError, Text: msg}}})
+		}
+		if m := templates.Missing(req.YAML, req.Values); len(m) > 0 {
+			blocked("Fill in " + strings.Join(m, ", ") + ": these values have no default.")
+			return
+		}
+		y, err := templates.Fill(req.YAML, req.Values)
+		var re *run.Error
+		if errors.As(err, &re) {
+			blocked(re.Msg)
+			return
+		}
+		req.YAML, filled = y, "All template values are filled in"
+	}
+	body, _ := json.Marshal(req.PreviewRequest)
+	areq, _ := http.NewRequestWithContext(r.Context(), http.MethodPost, "http://agent/run/preview", bytes.NewReader(body))
+	areq.Header.Set("Content-Type", "application/json")
+	res, err := h.Transport.RoundTrip(areq)
+	if err != nil {
+		httpx.Fail(w, &httpx.Error{Status: http.StatusBadGateway, Code: "agent_unreachable", Message: "Can't reach this host's agent: " + err.Error()})
+		return
+	}
+	defer res.Body.Close()
+	var p agent.Preview
+	if res.StatusCode != http.StatusOK || filled == "" || json.NewDecoder(io.LimitReader(res.Body, 4<<20)).Decode(&p) != nil {
+		if filled != "" && res.StatusCode == http.StatusOK {
+			httpx.Fail(w, &httpx.Error{Status: http.StatusBadGateway, Code: "agent_unreachable", Message: "This host's agent sent a preview that can't be read."})
+			return
+		}
+		w.Header().Set("Content-Type", res.Header.Get("Content-Type"))
+		w.WriteHeader(res.StatusCode)
+		io.Copy(w, io.LimitReader(res.Body, 4<<20))
+		return
+	}
+	if p.Error == "" {
+		p.Checks = append([]agent.Check{{Level: agent.CheckOK, Text: filled}}, p.Checks...)
+	}
+	httpx.JSON(w, http.StatusOK, p)
 }
 
 func (s *Server) handleRedeploy(w http.ResponseWriter, r *http.Request) {
@@ -185,6 +266,11 @@ func (s *Server) startDeploy(w http.ResponseWriter, r *http.Request, h *hosts.Ho
 			o, err := followDeploy(res.Body, d, progress, out)
 			if err != nil && jctx.Err() != nil {
 				return jobs.Outcome{}, jctx.Err()
+			}
+			if err == nil && d.Template != "" && s.templates != nil {
+				if uerr := s.templates.Use(d.Template); uerr != nil && !errors.Is(uerr, templates.ErrNotFound) {
+					s.log.Warn("couldn't count a template's use", "template", d.Template, "err", uerr)
+				}
 			}
 			return o, err
 		})

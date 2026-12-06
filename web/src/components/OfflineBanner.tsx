@@ -20,11 +20,16 @@ export function OfflineBanner() {
           {h.name} is {word}.
         </b> {seen} Showing its last known state; actions are paused.
       </span>
-      <button type="button" class="linkbtn" onClick={() => openDialog((close) => <Troubleshoot title={`${h.name} is ${word}`} onClose={close} />)}>
+      <button type="button" class="linkbtn" onClick={() => troubleshoot(`${h.name} is ${word}`)}>
         Troubleshoot
       </button>
     </div>
   );
+}
+
+/** Opens the Troubleshoot dialog, from the banner or an "offline" notification. */
+export function troubleshoot(title: string) {
+  openDialog((close) => <Troubleshoot title={title} onClose={close} />);
 }
 
 function Troubleshoot(props: { title: string; onClose: () => void }) {

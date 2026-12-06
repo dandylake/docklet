@@ -7,6 +7,7 @@ import { containerHref, currentHost, hosts } from './hosts';
 import { navigate } from './router';
 import { live } from './stream';
 import { toast } from '../components/Toasts';
+import { troubleshoot } from '../components/OfflineBanner';
 
 export interface Notice {
   /** The panel's number for it; GET /api/notices lists the kept ones in order. */
@@ -27,9 +28,13 @@ export interface Notice {
 /** Shows one notice. With several hosts, the body says which. */
 export function showNotice(n: Notice) {
   // A host's agent going and coming back: the title names the host, and there's no
-  // container to open.
-  if (n.kind === 'offline' || n.kind === 'online') {
-    toast({ kind: n.kind === 'online' ? 'ok' : 'warn', title: n.title, body: n.body });
+  // container to open. Offline links to what to check, as the banner does.
+  if (n.kind === 'online') {
+    toast({ kind: 'ok', title: n.title, body: n.body });
+    return;
+  }
+  if (n.kind === 'offline') {
+    toast({ kind: 'warn', title: n.title, body: n.body, action: { label: 'Troubleshoot', run: () => troubleshoot(n.title) } });
     return;
   }
   const where = (hosts.value?.length ?? 0) > 1 ? `On ${n.hostName}.` : '';

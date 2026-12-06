@@ -138,8 +138,9 @@ The panel's own machine is already a host, through Docklet's built-in agent, so 
 
 - The agent keeps its credential in the `docklet-agent` volume, so a recreated agent container reconnects without a new token.
 - If the link drops, the host shows as reconnecting, then offline after 5 minutes. Its pages keep the last lists they showed, dimmed, and actions wait until it's back. The agent reconnects on its own. If it doesn't, check that `docker ps` on that machine lists `docklet-agent`, and read `docker logs docklet-agent`.
-- **Revoke…** in Settings → Hosts disconnects a machine and deletes its credential. To add it again, use a new token.
-- A panel on HTTPS with a certificate from a private CA (Caddy's local one, for example): mount the CA certificate into the agent and point `DOCKLET_PANEL_CA` at it, for example `-v /path/to/root.crt:/panel-ca.crt:ro -e DOCKLET_PANEL_CA=/panel-ca.crt`.
+- **Revoke…** in Settings → Hosts disconnects a machine and deletes its credential. Its containers keep running. To add it again, use a new token.
+- A panel on HTTPS with a certificate from a private CA (Caddy's local one, for example): mount the CA certificate into the agent and point `DOCKLET_PANEL_CA` at it, for example `-v /path/to/root.crt:/panel-ca.crt:ro -e DOCKLET_PANEL_CA=/panel-ca.crt`. With the HTTPS setup above, `docker compose -f docker-compose.yml -f deploy/compose.https.yml cp caddy:/data/caddy/pki/authorities/local/root.crt .` copies out Caddy's CA certificate.
+- An agent only sends its credential to the address it joined. If you move the panel to a new address (putting it behind HTTPS, say), set the new Public URL, then add each machine again.
 
 ### Upgrading an agent
 

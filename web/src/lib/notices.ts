@@ -3,7 +3,7 @@
 // shows as a warning or an error that stays until dismissed, with View logs.
 // A tab that reconnects catches up from GET /api/notices.
 import { get } from './api';
-import { currentHost, hosts } from './hosts';
+import { containerHref, currentHost, hosts } from './hosts';
 import { navigate } from './router';
 import { live } from './stream';
 import { toast } from '../components/Toasts';
@@ -34,7 +34,7 @@ export function showNotice(n: Notice) {
       label: 'View logs',
       run: () => {
         currentHost.value = n.host;
-        navigate(`/containers/${encodeURIComponent(n.id)}`);
+        navigate(containerHref(n.id, undefined, n.host));
       },
     },
   });

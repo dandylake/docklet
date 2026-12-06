@@ -4,7 +4,7 @@
 // on the finished notification opens the dialog again on that job.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ApiError } from '../../lib/api';
-import { hostLabel, hosts } from '../../lib/hosts';
+import { containerHref, hostLabel, hosts, withHost } from '../../lib/hosts';
 import { cancelJob, holdNotice, type Job, jobs } from '../../lib/jobs';
 import { editorHref } from '../../lib/files';
 import { useTick } from '../../lib/hooks';
@@ -188,7 +188,7 @@ export function RunDialog(props: RunDialogProps) {
           )}
           <ErrorAlert>{startErr}</ErrorAlert>
         </div>
-        <WhatWillHappen tab={tab} empty={empty} pending={!current} preview={preview} err={current?.err} onOpen={props.onClose} />
+        <WhatWillHappen host={host} tab={tab} empty={empty} pending={!current} preview={preview} err={current?.err} onOpen={props.onClose} />
       </Dialog>
     );
   }
@@ -231,11 +231,11 @@ export function RunDialog(props: RunDialogProps) {
             </Button>
             <span class="note" />
             {mode === 'run' ? (
-              <a class="btn" href={`/containers/${encodeURIComponent(deploy?.containerId || deploy?.name || '')}`} onClick={props.onClose}>
+              <a class="btn" href={containerHref(deploy?.containerId || deploy?.name || '', undefined, host)} onClick={props.onClose}>
                 Open container
               </a>
             ) : (
-              <a class="btn" href={`/containers?project=${encodeURIComponent(deploy?.name ?? '')}`} onClick={props.onClose}>
+              <a class="btn" href={withHost(`/containers?project=${encodeURIComponent(deploy?.name ?? '')}`, host)} onClick={props.onClose}>
                 Open project
               </a>
             )}
@@ -347,7 +347,7 @@ function OutputLog({ lines, mode }: { lines: Line[]; mode: Deploy['mode'] }) {
 
 const ICON = { ok: '✓', warn: '!', error: '✕', info: '·' } as const;
 
-function WhatWillHappen(p: { tab: Mode; empty: boolean; pending: boolean; preview?: Preview; err?: string; onOpen: () => void }) {
+function WhatWillHappen(p: { host: string; tab: Mode; empty: boolean; pending: boolean; preview?: Preview; err?: string; onOpen: () => void }) {
   let body;
   if (p.empty) {
     body = <p class="pvempty">{p.tab === 'run' ? 'Paste a command to see what it will do.' : 'Name the project and paste its compose.yaml to see what it will do.'}</p>;
@@ -387,7 +387,7 @@ function WhatWillHappen(p: { tab: Mode; empty: boolean; pending: boolean; previe
                   {c.open ? (
                     <>
                       {' '}
-                      <a href={editorHref(c.open.t, c.open.path)} onClick={p.onOpen}>
+                      <a href={editorHref(c.open.t, c.open.path, p.host)} onClick={p.onOpen}>
                         Open it
                       </a>
                     </>

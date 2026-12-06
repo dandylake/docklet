@@ -2,13 +2,26 @@
 // Esc, outside click, scrolling the page under it or choosing an item; arrow keys move between items.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { DotsIcon } from './icons';
+import { CheckIcon, DotsIcon } from './icons';
 
 export type MenuItem =
-  | { label: string; onSelect: () => void; danger?: boolean; disabled?: boolean; title?: string; key?: string }
+  | {
+      label: string;
+      onSelect: () => void;
+      danger?: boolean;
+      disabled?: boolean;
+      title?: string;
+      key?: string;
+      /** Shown before the label (a status dot). */
+      before?: ComponentChildren;
+      /** A quiet second line under the label. */
+      meta?: string;
+      /** The chosen one of a set: the menu is a list of choices. */
+      checked?: boolean;
+    }
   | 'sep';
 
-export function MenuButton(props: { label?: string; items: MenuItem[]; class?: string; children?: ComponentChildren }) {
+export function MenuButton(props: { label?: string; items: MenuItem[]; class?: string; children?: ComponentChildren; align?: 'start' | 'end'; title?: string }) {
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   return (
@@ -18,18 +31,19 @@ export function MenuButton(props: { label?: string; items: MenuItem[]; class?: s
         type="button"
         class={props.class ?? 'btn row icon'}
         aria-label={props.label ?? 'More actions'}
+        title={props.title}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
         {props.children ?? <DotsIcon />}
       </button>
-      {open ? <Menu anchor={btn.current!} items={props.items} onClose={() => setOpen(false)} /> : null}
+      {open ? <Menu anchor={btn.current!} items={props.items} align={props.align} onClose={() => setOpen(false)} /> : null}
     </>
   );
 }
 
-function Menu(props: { anchor: HTMLElement; items: MenuItem[]; onClose: () => void }) {
+function Menu(props: { anchor: HTMLElement; items: MenuItem[]; align?: 'start' | 'end'; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
 
@@ -38,7 +52,7 @@ function Menu(props: { anchor: HTMLElement; items: MenuItem[]; onClose: () => vo
     const m = ref.current!.getBoundingClientRect();
     let top = a.bottom + 4;
     if (top + m.height > window.innerHeight - 8) top = Math.max(8, a.top - m.height - 4);
-    let left = a.right - m.width;
+    let left = props.align === 'start' ? Math.min(a.left, window.innerWidth - m.width - 8) : a.right - m.width;
     if (left < 8) left = Math.min(a.left, window.innerWidth - m.width - 8);
     setPos({ top, left });
     ref.current!.querySelector<HTMLButtonElement>('button:not([disabled])')?.focus();
@@ -88,8 +102,9 @@ function Menu(props: { anchor: HTMLElement; items: MenuItem[]; onClose: () => vo
           <button
             key={it.label}
             type="button"
-            role="menuitem"
-            class={it.danger ? 'danger' : undefined}
+            role={it.checked === undefined ? 'menuitem' : 'menuitemradio'}
+            aria-checked={it.checked}
+            class={[it.danger ? 'danger' : '', it.meta ? 'rich' : ''].filter(Boolean).join(' ') || undefined}
             disabled={it.disabled}
             title={it.title}
             onClick={() => {
@@ -97,7 +112,16 @@ function Menu(props: { anchor: HTMLElement; items: MenuItem[]; onClose: () => vo
               it.onSelect();
             }}
           >
-            {it.key ? (
+            {it.meta || it.before ? (
+              <>
+                {it.before}
+                <span class="mtext">
+                  <span>{it.label}</span>
+                  {it.meta ? <span class="mmeta">{it.meta}</span> : null}
+                </span>
+                {it.checked ? <CheckIcon /> : null}
+              </>
+            ) : it.key ? (
               <>
                 <span>{it.label}</span>
                 <span class="mkey">{it.key}</span>

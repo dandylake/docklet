@@ -91,7 +91,7 @@ export function locationName(locs: Locations | undefined, t: string) {
 }
 
 /** Where the explorer is: a location and a folder in it, kept in the address. */
-export const filesHref = (t: string, path: string) => '/files?' + new URLSearchParams(path === '/' ? { t } : { t, path }).toString();
+export const filesHref = (t: string, path: string, host?: string) => locationHref(t, path, host);
 
 // Back and forward move through the browser's history; these say whether there's
 // somewhere to go, counting Files' own steps.

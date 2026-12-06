@@ -2,7 +2,7 @@
 // generated join command, Rename and Revoke….
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ApiError, api, del, get, post } from '../../lib/api';
-import { type Host, MOUNTS, type MountKey, hosts, isLoopback, joinCommand, loadHosts, nameProblem } from '../../lib/hosts';
+import { type Host, MOUNTS, type MountKey, hostStatus, hosts, isLoopback, joinCommand, loadHosts, nameProblem } from '../../lib/hosts';
 import { settings } from '../../lib/settings';
 import { live } from '../../lib/stream';
 import { ago, bytes, dayMonth, duration } from '../../lib/format';
@@ -255,19 +255,6 @@ function HostTable() {
 }
 
 /** Status column: a remote host's link, or the local Docker. */
-export function hostStatus(h: Host): { tone: 'green' | 'amber' | 'red' | 'gray'; word: string } {
-  switch (h.state) {
-    case 'online':
-      return h.status.reachable || !h.status.error ? { tone: 'green', word: 'Online' } : { tone: 'red', word: 'Docker unreachable' };
-    case 'reconnecting':
-      return { tone: 'amber', word: 'Reconnecting' };
-    case 'offline':
-      return { tone: 'gray', word: 'Offline' };
-    default:
-      return h.status.reachable ? { tone: 'green', word: 'Online' } : { tone: 'red', word: 'Docker unreachable' };
-  }
-}
-
 /** Connection column: "Local", "Connected 6d · 18 ms", "Last seen 3 days ago". */
 export function hostConnection(h: Host, now = Date.now()) {
   if (h.local) return 'Local';

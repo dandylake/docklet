@@ -73,7 +73,7 @@ export function Editor() {
     } else if (path$.value === '/files/edit') {
       // No file named: the first open one, else back to Files.
       const first = tabs.value[0];
-      navigate(first ? editorHref(first.t, first.path) : '/files', { replace: true });
+      navigate(first ? editorHref(first.t, first.path, first.host) : '/files', { replace: true });
     }
   }, [key]);
 
@@ -127,7 +127,7 @@ export function Editor() {
     const to = tabOf(k);
     if (!to) return;
     if (to.host !== currentHost.value) currentHost.value = to.host;
-    navigate(editorHref(to.t, to.path), { replace: true });
+    navigate(editorHref(to.t, to.path, to.host), { replace: true });
   };
   const close = (k: string) => {
     const tb = tabOf(k);
@@ -139,7 +139,7 @@ export function Editor() {
       if (k !== key) return;
       const next = tabs.value[i] ?? tabs.value[i - 1];
       if (next) pick(next.key);
-      else navigate(filesHref(tb.t, parentPath(tb.path)), { replace: true });
+      else navigate(filesHref(tb.t, parentPath(tb.path), tb.host), { replace: true });
     };
     if (tb.dirty) openDialog((done) => <UnsavedDialog tab={tb} onDone={done} onDiscard={go} />);
     else go();

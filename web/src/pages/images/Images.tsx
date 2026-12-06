@@ -1,9 +1,10 @@
 // Images (board 05): filters, one row per tag, Used by chips, inspect panel with
 // layers, Pull image with live progress, and remove confirmations.
+import { HostSub } from '../../components/HostSwitcher';
 import { useSignal } from '@preact/signals';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { type ApiError, dockerPath, get, hostPath, request } from '../../lib/api';
-import { currentHost, hostLabel } from '../../lib/hosts';
+import { containerHref, currentHost, hostLabel } from '../../lib/hosts';
 import { PagePrune } from '../dashboard/PruneDialog';
 import { query, setQuery } from '../../lib/router';
 import { useHostList } from '../../lib/useHostList';
@@ -104,7 +105,7 @@ export function Images() {
       class: 'nowrap',
       cell: (r) => {
         const us = usedBy.get(r.id) ?? [];
-        if (us.length) return us.map((c) => <Chip key={c.id} name={c.name} running={isUp(c.kind)} href={`/containers/${encodeURIComponent(c.name)}`} />);
+        if (us.length) return us.map((c) => <Chip key={c.id} name={c.name} running={isUp(c.kind)} href={containerHref(c.name)} />);
         return <span style={`font-size: 11px; color: var(--${r.dangling ? 'amber' : 'muted'})`}>{r.dangling ? 'dangling' : 'unused'}</span>;
       },
     },
@@ -152,7 +153,9 @@ export function Images() {
         <div class="toolbar">
           <div class="title">
             <h1>Images</h1>
-            <span class="sub">{rows ? `${plural(rows.length, 'image')} · ${bytes(total, 2)} · ${notInUse} not in use` : name}</span>
+            <span class="sub">
+              <HostSub host={host}>{rows ? `${plural(rows.length, 'image')} · ${bytes(total, 2)} · ${notInUse} not in use` : null}</HostSub>
+            </span>
           </div>
           <Segmented label="Filter" value={filter} onChange={(v) => setQuery({ filter: v === 'all' ? null : v })} options={FILTERS.map((f) => ({ ...f, count: rows ? counts[f.value] : undefined }))} />
           <FilterBox label="Filter images" placeholder="Filter by name, tag or ID" value={text} onValue={(v) => setQuery({ q: v || null })} style="max-width: 300px" />

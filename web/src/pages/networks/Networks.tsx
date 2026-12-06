@@ -1,8 +1,9 @@
 // Networks (board 07): Custom/Built-in filters, origin and flags, member chips, inspect
 // panel with connect and disconnect, Create network, and the remove confirmation.
+import { HostSub } from '../../components/HostSwitcher';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { dockerPath, get, post, request } from '../../lib/api';
-import { currentHost, hostLabel } from '../../lib/hosts';
+import { containerHref, currentHost, hostLabel } from '../../lib/hosts';
 import { PagePrune } from '../dashboard/PruneDialog';
 import { query, setQuery } from '../../lib/router';
 import { useHostList } from '../../lib/useHostList';
@@ -98,7 +99,7 @@ export function Networks() {
       style: 'min-width: 260px',
       cell: (n) => (
         <span>
-          {mem(n).length ? mem(n).map((m) => <Chip key={m.id} name={m.name} running={m.running} href={`/containers/${encodeURIComponent(m.name)}`} />) : <span class="muted" style="font-size: 11px">no containers</span>}
+          {mem(n).length ? mem(n).map((m) => <Chip key={m.id} name={m.name} running={m.running} href={containerHref(m.name)} />) : <span class="muted" style="font-size: 11px">no containers</span>}
         </span>
       ),
     },
@@ -138,7 +139,9 @@ export function Networks() {
         <div class="toolbar">
           <div class="title">
             <h1>Networks</h1>
-            <span class="sub">{list ? `${plural(list.length, 'network')} · ${counts.custom} custom · ${unused} unused` : name}</span>
+            <span class="sub">
+              <HostSub host={host}>{list ? `${plural(list.length, 'network')} · ${counts.custom} custom · ${unused} unused` : null}</HostSub>
+            </span>
           </div>
           <Segmented label="Filter" value={filter} onChange={(v) => setQuery({ filter: v === 'all' ? null : v })} options={FILTERS.map((f) => ({ ...f, count: list ? counts[f.value] : undefined }))} />
           <FilterBox label="Filter networks" placeholder="Filter by name, subnet or container" value={text} onValue={(v) => setQuery({ q: v || null })} style="max-width: 320px" />
@@ -238,7 +241,7 @@ function NetworkPanel(props: { host: string; net: Network; members: Member[]; al
         {props.members.map((m) => (
           <div class="member" key={m.id}>
             <span class="dot" style={`background: ${m.running ? 'var(--green)' : '#4A4F59'}`} />
-            <a href={`/containers/${encodeURIComponent(m.name)}`} class={m.running ? '' : 'muted'}>
+            <a href={containerHref(m.name)} class={m.running ? '' : 'muted'}>
               {m.name}
             </a>
             <span class="mono">{ipOf(m) || (m.running ? '' : 'stopped')}</span>

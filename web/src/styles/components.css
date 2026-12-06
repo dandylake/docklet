@@ -757,6 +757,16 @@ a.btn.row { height: 26px; }
 .switch:disabled { opacity: .5; }
 .switch.lg { width: 36px; height: 20px; }
 .switch.lg > span { width: 16px; height: 16px; }
+.menu button.rich { height: auto; min-height: 30px; padding: 6px 10px; gap: 10px; }
+.menu button .mtext { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.menu button .mmeta { font-size: 11px; color: var(--muted); }
+.menu button[aria-checked] > svg { margin-left: auto; padding-left: 12px; box-sizing: content-box; color: var(--text); }
+.menu button .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; }
+.menu button[aria-checked='false'] { padding-right: 36px; }
+/* The host name that switches hosts: reads as the name, with a chevron. */
+.hostpick { display: inline-flex; align-items: center; gap: 4px; margin: -2px -5px; padding: 2px 5px; border: 0; border-radius: var(--radius-sm); background: none; font: inherit; color: inherit; cursor: pointer; }
+.hostpick:hover, .hostpick[aria-expanded='true'] { background: var(--control); color: var(--text); }
+.hostpick svg { color: var(--muted); }
 .menu button .mkey { margin-left: auto; padding-left: 16px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
 
 .locs { flex: 1 1 240px; max-width: 100%; max-height: 100%; background: var(--panel); padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; overflow: auto; }
@@ -1051,9 +1061,9 @@ a.btn.row { height: 26px; }
 .ahwait .btn.row { margin-left: auto; }
 .htable { min-width: 900px; }
 .htable td { height: 54px; }
-.hname { display: flex; flex-direction: column; gap: 2px; }
-.hname > span:first-child { font-weight: 500; color: var(--text); }
-.hname > span:last-child { font-size: 11px; color: var(--muted); }
+.htable .hname { display: flex; flex-direction: column; gap: 2px; }
+.htable .hname > span:first-child { font-weight: 500; color: var(--text); }
+.htable .hname > span:last-child { font-size: 11px; color: var(--muted); }
 .hrename { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .hrename .input { height: 28px; width: 160px; }
 .hrename .error { flex-basis: 100%; font-size: 11px; color: var(--red); }

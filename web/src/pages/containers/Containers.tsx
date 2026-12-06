@@ -1,9 +1,10 @@
 // Containers list (board 02): state filters with counts, text filter, grouping by
 // Compose project, live CPU and memory, bulk actions, and per-row actions.
+import { HostSwitcher } from '../../components/HostSwitcher';
 import { useSignal } from '@preact/signals';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { hostPath } from '../../lib/api';
-import { currentHost, hostLabel } from '../../lib/hosts';
+import { containerHref, currentHost, hostLabel } from '../../lib/hosts';
 import { openRun } from '../run/RunDialog';
 import { query, setQuery } from '../../lib/router';
 import { live } from '../../lib/stream';
@@ -166,7 +167,7 @@ export function Containers() {
       class: 'nowrap',
       cell: (c) => (
         <>
-          <a href={`/containers/${encodeURIComponent(c.name)}`} style="font-weight: 500">
+          <a href={containerHref(c.name)} style="font-weight: 500">
             {c.name}
           </a>
           <div class="sub">{c.image}</div>
@@ -249,7 +250,7 @@ export function Containers() {
         const a: Action = up ? 'stop' : 'start';
         return (
           <>
-            <a class="btn row" href={`/containers/${encodeURIComponent(c.name)}/logs`}>
+            <a class="btn row" href={containerHref(c.name, 'logs')}>
               Logs
             </a>
             {c.state === 'running' ? (
@@ -268,7 +269,7 @@ export function Containers() {
               label={`More actions for ${c.name}`}
               items={[
                 { label: 'Restart', onSelect: () => act(c, 'restart'), disabled: !!busy[c.id] },
-                { label: 'Details', onSelect: () => navigate(`/containers/${encodeURIComponent(c.name)}/details`) },
+                { label: 'Details', onSelect: () => navigate(containerHref(c.name, 'details')) },
                 'sep',
                 { label: 'Remove…', danger: true, onSelect: () => remove([c]) },
               ]}
@@ -343,7 +344,7 @@ export function Containers() {
         <div class="title">
           <h1>Containers</h1>
           <span class="sub">
-            {name}
+            <HostSwitcher host={host} />
             {all ? ` · ${plural(all.length, 'container')}${projects ? ` in ${plural(projects, 'project')}` : ''}` : ''}
           </span>
         </div>

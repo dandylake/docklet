@@ -1,8 +1,9 @@
 // The Locations panel (board 08): the host, then its folders, volumes and running
 // containers. Volumes show their size once disk usage has been calculated.
+import { HostSwitcher } from '../../components/HostSwitcher';
 import { BoxIcon, DiskIcon } from '../../components/icons';
 import { type Locations, locationHref, shortSize } from '../../lib/files';
-import { hostById, hostLabel } from '../../lib/hosts';
+import { hostById } from '../../lib/hosts';
 
 const FolderIcon = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -24,7 +25,9 @@ export function LocationsPanel(props: { host: string; locs: Locations | undefine
   return (
     <nav class="locs" aria-label="Locations">
       <div class="lhost">
-        <b>{hostLabel(props.host)}</b>
+        <b>
+          <HostSwitcher host={props.host} />
+        </b>
         <span class="host-dot">
           <span class="dot" style={`width: 6px; height: 6px; background: var(--${h?.status.reachable === false ? 'red' : 'green'})`} />
           {h?.local === false ? 'Remote' : 'Local'}

@@ -1,9 +1,10 @@
 // Volumes (board 06): filters, Compose origin, Used by chips, sizes on demand from
 // /system/df, inspect panel with mounts, Create volume, and remove confirmations.
+import { HostSub } from '../../components/HostSwitcher';
 import { signal, useSignal } from '@preact/signals';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { dockerPath, get, post, request } from '../../lib/api';
-import { currentHost, hostLabel } from '../../lib/hosts';
+import { containerHref, currentHost, hostLabel } from '../../lib/hosts';
 import { PagePrune } from '../dashboard/PruneDialog';
 import { query, setQuery } from '../../lib/router';
 import { useHostList } from '../../lib/useHostList';
@@ -143,7 +144,7 @@ export function Volumes() {
       cell: (v) => {
         const ms = mounts.get(v.Name) ?? [];
         if (!ms.length) return <span class="muted" style="font-size: 11px">unused</span>;
-        return [...new Map(ms.map((m) => [m.container, m])).values()].map((m) => <Chip key={m.container} name={m.container} running={m.running} href={`/containers/${encodeURIComponent(m.container)}`} />);
+        return [...new Map(ms.map((m) => [m.container, m])).values()].map((m) => <Chip key={m.container} name={m.container} running={m.running} href={containerHref(m.container)} />);
       },
     },
     {
@@ -188,7 +189,9 @@ export function Volumes() {
         <div class="toolbar">
           <div class="title">
             <h1>Volumes</h1>
-            <span class="sub">{list ? [plural(list.length, 'volume'), total != null ? bytes(total) : null, `${counts.unused} unused`].filter(Boolean).join(' · ') : name}</span>
+            <span class="sub">
+              <HostSub host={host}>{list ? [plural(list.length, 'volume'), total != null ? bytes(total) : null, `${counts.unused} unused`].filter(Boolean).join(' · ') : null}</HostSub>
+            </span>
           </div>
           <Segmented label="Filter" value={filter} onChange={(v) => setQuery({ filter: v === 'all' ? null : v })} options={FILTERS.map((f) => ({ ...f, count: list ? counts[f.value] : undefined }))} />
           <FilterBox label="Filter volumes" placeholder="Filter by name or container" value={text} onValue={(v) => setQuery({ q: v || null })} style="max-width: 320px" />
@@ -286,7 +289,7 @@ function VolumePanel(props: { host: string; vol: Volume; mounts: VolumeMount[]; 
         {props.mounts.map((m) => (
           <div class="mountcard" key={m.container + m.path}>
             <span>
-              <a href={`/containers/${encodeURIComponent(m.container)}`}>{m.container}</a>
+              <a href={containerHref(m.container)}>{m.container}</a>
               <span class={m.rw ? 'text-2' : 'amber'}>{m.rw ? 'read-write' : 'read-only'}</span>
             </span>
             <span class="mono muted">→ {m.path}</span>

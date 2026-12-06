@@ -39,11 +39,57 @@ export interface Host {
   updateAvailable?: boolean;
 }
 
-export const currentHost = signal('local');
+const CURRENT = 'docklet.host';
+
+/** The host the host-scoped pages show: global, and remembered per browser. */
+export const currentHost = signal(localStorage.getItem(CURRENT) || 'local');
 export const hosts = signal<Host[] | undefined>(undefined);
+
+effect(() => {
+  localStorage.setItem(CURRENT, currentHost.value);
+});
+
+/** More than one host: pages say which one they show and links carry ?host=. */
+export function manyHosts() {
+  return (hosts.value?.length ?? 0) > 1;
+}
+
+/**
+ * Keeps the current host one that exists: a revoked host, or "local" when the panel
+ * runs without its built-in agent, falls back to the built-in agent, else the first.
+ */
+export function checkCurrentHost() {
+  const list = hosts.value;
+  if (!list?.length || list.some((h) => h.id === currentHost.peek())) return;
+  currentHost.value = (list.find((h) => h.local) ?? list[0]).id;
+}
+
+/** A link into a host-scoped page, carrying ?host= when there's more than one host. */
+export function withHost(href: string, host = currentHost.peek()) {
+  if (!manyHosts()) return href;
+  const u = new URL(href, 'http://x');
+  u.searchParams.set('host', host);
+  return u.pathname + u.search + u.hash;
+}
+
+/** A container's page, on its host. */
+export function containerHref(name: string, tab?: string, host?: string) {
+  return withHost(`/containers/${encodeURIComponent(name)}${tab ? '/' + tab : ''}`, host);
+}
+
+/** Pages whose ?host= picks the host (Activity's names a filter). */
+export const HOST_SCOPED = /^\/(containers|images|volumes|networks|files)?(\/|$)/;
+
+/** Follows a link's ?host=: the host it names becomes the current one. */
+export function hostFromQuery(path: string, q: URLSearchParams) {
+  const id = q.get('host');
+  if (!id || !HOST_SCOPED.test(path)) return;
+  if (hosts.peek()?.some((h) => h.id === id) && currentHost.peek() !== id) currentHost.value = id;
+}
 
 export async function loadHosts() {
   hosts.value = await get<Host[]>('/api/hosts');
+  checkCurrentHost();
 }
 
 /** Keeps the hosts list current. Returns a stop function. */
@@ -98,6 +144,20 @@ export function hostLabel(id: string) {
 /** A remote host without its link: its pages show the last known state. */
 export function isAway(h: Host | undefined) {
   return !!h && (h.state === 'offline' || h.state === 'reconnecting');
+}
+
+/** A host's status dot and word. */
+export function hostStatus(h: Host): { tone: 'green' | 'amber' | 'red' | 'gray'; word: string } {
+  switch (h.state) {
+    case 'online':
+      return h.status.reachable || !h.status.error ? { tone: 'green', word: 'Online' } : { tone: 'red', word: 'Docker unreachable' };
+    case 'reconnecting':
+      return { tone: 'amber', word: 'Reconnecting' };
+    case 'offline':
+      return { tone: 'gray', word: 'Offline' };
+    default:
+      return h.status.reachable ? { tone: 'green', word: 'Online' } : { tone: 'red', word: 'Docker unreachable' };
+  }
 }
 
 /** What the Add host panel's mounts give the agent. */

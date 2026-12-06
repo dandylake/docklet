@@ -2,7 +2,7 @@
 // Details tabs, and the health check, ports, mounts, networks and labels sidebar.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ApiError, dockerPath, get, hostPath } from '../../lib/api';
-import { currentHost, hostById, hostLabel } from '../../lib/hosts';
+import { containerHref, currentHost, hostById, hostLabel, withHost } from '../../lib/hosts';
 import { live } from '../../lib/stream';
 import { navigate } from '../../lib/router';
 import { copyText, useTick } from '../../lib/hooks';
@@ -127,7 +127,6 @@ export function ContainerDetail(props: { name: string; tab?: string }) {
   const k = kindLabel(c);
   const proj = project(ins);
   const tab = TABS.some((t) => t.key === props.tab) ? props.tab! : 'logs';
-  const base = `/containers/${encodeURIComponent(props.name)}`;
   const last = points.length ? points[points.length - 1].s : undefined;
   const limit = ins.HostConfig.Memory ?? 0;
   const near = last && limit > 0 && last.mem / limit >= 0.8;
@@ -157,7 +156,7 @@ export function ContainerDetail(props: { name: string; tab?: string }) {
         <div class="top">
           <div class="who">
             <span class="crumb">
-              <a href="/containers">Containers</a>
+              <a href={withHost('/containers')}>Containers</a>
               {proj ? ` / ${proj}` : ''}
             </span>
             <div class="line">
@@ -214,7 +213,7 @@ export function ContainerDetail(props: { name: string; tab?: string }) {
       </section>
       <div class="dbody">
         <section class="tools" aria-label="Container tools">
-          <Tabs label="Container tools" current={tab} items={TABS.map((t) => ({ ...t, href: t.key === 'logs' ? base : `${base}/${t.key}` }))} />
+          <Tabs label="Container tools" current={tab} items={TABS.map((t) => ({ ...t, href: containerHref(props.name, t.key === 'logs' ? undefined : t.key) }))} />
           {tab === 'logs' ? <LogsTab host={host} id={ins.Id} name={name} /> : null}
           {tab === 'console' ? <ConsoleTab host={host} id={ins.Id} name={name} running={kind !== 'paused' && up} defaultUser={ins.Config.User || 'root'} defaultDir={ins.Config.WorkingDir || '/'} /> : null}
           {tab === 'stats' ? <StatsTab points={points} running={up} name={name} memLimit={limit} /> : null}

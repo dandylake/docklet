@@ -1,9 +1,10 @@
 // Dashboard (board 01): is anything wrong, and what needs me? Host strip, usage chart,
 // top consumers, events, needs attention and reclaimable space. Full lists live on
 // their own pages.
+import { HostSwitcher } from '../../components/HostSwitcher';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ApiError, get, hostPath, post } from '../../lib/api';
-import { currentHost, hostById, hostLabel } from '../../lib/hosts';
+import { containerHref, currentHost, hostById, hostLabel } from '../../lib/hosts';
 import { live } from '../../lib/stream';
 import { useHostList } from '../../lib/useHostList';
 import { useTick } from '../../lib/hooks';
@@ -146,7 +147,9 @@ function HostStrip(props: { host: string; list: Container[] | undefined; now: Me
           </svg>
         </span>
         <span class="hname">
-          <b>{st?.name || h?.name || props.host}</b>
+          <b>
+            <HostSwitcher host={props.host} />
+          </b>
           <span>
             <span class="dot" style={`background: ${st?.reachable === false ? 'var(--red)' : 'var(--green)'}`} />
             {h?.local === false ? 'Remote' : 'Local'}
@@ -207,7 +210,7 @@ function TopConsumers(props: { host: string; list: Container[] | undefined; ncpu
         {rows?.map((r) => (
           <div role="listitem" class={'trow' + (r.near ? ' near' : '')} key={r.id}>
             <span class="tbar" style={`width: ${Math.max(3, r.share * 100)}%`} />
-            <a class="tname" href={`/containers/${encodeURIComponent(r.name)}`}>
+            <a class="tname" href={containerHref(r.name)}>
               {r.name}
             </a>
             <span class="tcpu">{pct(r.cpu)}</span>
@@ -297,7 +300,7 @@ function NeedsAttention(props: { host: string; containers: Container[] | undefin
               {issues?.map((is) => (
                 <tr key={is.id}>
                   <td class="aname">
-                    <a href={`/containers/${encodeURIComponent(is.name)}`}>{is.name}</a>
+                    <a href={containerHref(is.name)}>{is.name}</a>
                     <div>{is.image}</div>
                   </td>
                   <td>
@@ -309,7 +312,7 @@ function NeedsAttention(props: { host: string; containers: Container[] | undefin
                     {sinceShort(is.since)}
                   </td>
                   <td class="r nowrap">
-                    <a class="btn xs" href={`/containers/${encodeURIComponent(is.name)}/logs`}>
+                    <a class="btn xs" href={containerHref(is.name, 'logs')}>
                       Logs
                     </a>
                     <button type="button" class="btn xs solid" disabled={busy[is.id]} onClick={() => act(is)}>

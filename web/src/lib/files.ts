@@ -2,6 +2,7 @@
 import { ApiError, get, hostPath, post } from './api';
 import type { Job } from './jobs';
 import { fileSize } from './format';
+import { withHost } from './hosts';
 
 export interface Entry {
   name: string;
@@ -262,7 +263,7 @@ export function shortSize(n: number) {
 }
 
 /** The editor's address for a file. */
-export const editorHref = (t: string, p: string) => '/files/edit?' + new URLSearchParams({ t, path: p }).toString();
+export const editorHref = (t: string, p: string, host?: string) => withHost('/files/edit?' + new URLSearchParams({ t, path: p }).toString(), host);
 
 // ---- names ----
 
@@ -367,7 +368,7 @@ export function parseId(s: string): number | null {
 // ---- ways into Files from other pages ----
 
 /** The explorer at a location (and a folder in it). */
-export const locationHref = (t: string, path = '/') => '/files?' + new URLSearchParams(path === '/' ? { t } : { t, path }).toString();
+export const locationHref = (t: string, path = '/', host?: string) => withHost('/files?' + new URLSearchParams(path === '/' ? { t } : { t, path }).toString(), host);
 
 /** A container's whole filesystem as a .tar (Docker's export; works stopped). */
 export const exportUrl = (host: string, id: string) => hostPath(host, `docker/containers/${encodeURIComponent(id)}/export`);

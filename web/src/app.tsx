@@ -5,7 +5,7 @@ import { installRouter, match, navigate, path, query } from './lib/router';
 import { loadSession, session } from './lib/session';
 import { loadSettings } from './lib/settings';
 import { live } from './lib/stream';
-import { loadHosts, watchHosts } from './lib/hosts';
+import { hostFromQuery, loadHosts, watchHosts } from './lib/hosts';
 import { jobViewers, watchJobs } from './lib/jobs';
 import { watchNotices } from './lib/notices';
 import { Header } from './components/Header';
@@ -120,6 +120,8 @@ function SignedIn() {
 
 function Route() {
   const p = path.value;
+  // A link's ?host= picks the host before the page reads it.
+  hostFromQuery(p, query.value);
   let m: Record<string, string> | null;
   if (p === '/') return <Dashboard />;
   if (match('/containers', p)) return <Containers />;

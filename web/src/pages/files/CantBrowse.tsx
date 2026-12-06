@@ -1,6 +1,7 @@
 // The States board's "can't be browsed" card: a container whose image has no shell,
 // find or stat (distroless and the like). Its filesystem still downloads whole, and
 // its volumes open as volumes. Also the plainer state for a container that's stopped.
+import { containerHref } from '../../lib/hosts';
 import { useEffect, useState } from 'preact/hooks';
 import { dockerPath, get } from '../../lib/api';
 import { exportUrl, locationHref, startDownload } from '../../lib/files';
@@ -53,7 +54,7 @@ export function CantBrowse(p: { host: string; id: string; reason: 'no_tools' | '
           {stopped ? (
             <span class="cbrow">
               <span>Start it from its page</span>
-              <a class="btn sm" href={`/containers/${encodeURIComponent(name)}`}>
+              <a class="btn sm" href={containerHref(name)}>
                 Open {name}
               </a>
             </span>

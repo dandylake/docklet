@@ -1,15 +1,18 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -348,15 +351,30 @@ func TestAgentModeJoinsAndServesThroughTheLink(t *testing.T) {
 	token, _, _ := h.hs.CreateJoin("nas-02", []string{"docker.sock", "srv"})
 	stateDir := t.TempDir()
 	health := filepath.Join(t.TempDir(), "alive")
+	var logMu sync.Mutex
+	var logged bytes.Buffer
+	logs := func() string {
+		logMu.Lock()
+		defer logMu.Unlock()
+		return logged.String()
+	}
+	agentLog := slog.New(slog.NewTextHandler(lockedWriter{&logMu, &logged}, nil))
+	// run starts agent mode; stop ends it and reports whether it was still running.
 	run := func(token string) (stop func()) {
 		ctx, cancel := context.WithCancel(h.ctx)
 		done := make(chan error, 1)
 		go func() {
 			done <- agentmode.Run(ctx, agentmode.Options{Panel: h.ts.URL, Token: token, Name: "nas-02", StateDir: stateDir, Version: "dev",
-				Handler: a, Log: h.log, EngineID: func(ctx context.Context) string { return a.Status(ctx).EngineID }, HealthFile: health,
+				Handler: a, Log: agentLog, EngineID: func(ctx context.Context) string { return a.Status(ctx).EngineID }, HealthFile: health,
 				Backoff: &tunnel.Backoff{Min: 10 * time.Millisecond, Max: 50 * time.Millisecond}, RefusedWait: time.Hour})
 		}()
 		return func() {
+			select {
+			case err := <-done:
+				t.Errorf("agent mode ended by itself: %v", err)
+				return
+			default:
+			}
 			cancel()
 			if err := <-done; err != nil {
 				t.Errorf("agent mode: %v", err)
@@ -406,16 +424,55 @@ func TestAgentModeJoinsAndServesThroughTheLink(t *testing.T) {
 	stop = run("")
 	h.waitState(id, hosts.StateOnline)
 
-	// Revoked, it forgets the credential and waits.
+	// Revoked, it waits. Restarted, as the join command's container is, with its
+	// spent token, it keeps its credential and still says it was revoked, rather
+	// than exiting for want of a credential or blaming the token.
 	h.srv.revokeHost(id)
-	for i := 0; ; i++ {
-		if _, err := agentmode.Load(stateDir); err != nil {
-			break
-		}
+	stop()
+	logMu.Lock()
+	logged.Reset()
+	logMu.Unlock()
+	stop = run(token)
+	for i := 0; !strings.Contains(logs(), "isn't valid") && !strings.Contains(logs(), "was revoked"); i++ {
 		if i > 300 {
-			t.Fatal("the revoked agent kept its credential")
+			t.Fatalf("the restarted agent said: %s", logs())
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
+	time.Sleep(50 * time.Millisecond)
+	if l := logs(); !strings.Contains(l, "was revoked") || strings.Contains(l, "isn't valid") {
+		t.Fatalf("the restarted agent said: %s", l)
+	}
+	if saved, err := agentmode.Load(stateDir); err != nil || saved.HostID != id {
+		t.Fatalf("the revoked credential: %+v %v", saved, err)
+	}
 	stop()
+
+	// A new join command over that state joins with its token.
+	token2, _, _ := h.hs.CreateJoin("nas-02", []string{"docker.sock"})
+	stop = run(token2)
+	var id2 string
+	for i := 0; id2 == "" && i < 300; i++ {
+		if list := h.hs.Hosts(); len(list) == 1 {
+			id2 = list[0].ID
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	h.waitState(id2, hosts.StateOnline)
+	if saved, err := agentmode.Load(stateDir); err != nil || saved.HostID != id2 || id2 == id {
+		t.Fatalf("joined again: %q %+v %v", id2, saved, err)
+	}
+	stop()
+}
+
+// lockedWriter lets a test read a log while the agent writes it.
+type lockedWriter struct {
+	mu *sync.Mutex
+	w  io.Writer
+}
+
+func (l lockedWriter) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.w.Write(p)
 }

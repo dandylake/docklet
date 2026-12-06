@@ -49,6 +49,10 @@ type Options struct {
 	// RefusedWait and Backoff override the waits, for tests.
 	RefusedWait time.Duration
 	Backoff     *tunnel.Backoff
+
+	// revoked: the panel refused this agent's credential, so a spent join token
+	// tried after it is reported as the revocation it is.
+	revoked bool
 }
 
 // HealthFile is where the image's health check looks in agent mode. Its being there
@@ -124,6 +128,10 @@ func Run(ctx context.Context, o Options) error {
 			o.Log.Info("the saved credential is for another panel; joining this one", "saved", saved.Panel)
 			saved = nil
 		}
+		if saved != nil && o.revoked && token != "" {
+			// Its credential was refused: try the join command's token instead.
+			saved = nil
+		}
 		cred := token
 		if saved != nil {
 			cred = saved.Credential
@@ -131,7 +139,7 @@ func Run(ctx context.Context, o Options) error {
 		if cred == "" {
 			return ErrNoCredential
 		}
-		wait, err := o.connect(ctx, connect, cred, saved != nil)
+		wait, err := o.connect(ctx, connect, cred, saved != nil, token != "")
 		if errors.Is(err, errRetryNow) {
 			continue
 		}
@@ -150,6 +158,8 @@ func Run(ctx context.Context, o Options) error {
 	return nil
 }
 
+const revokedMsg = "This agent was revoked from the panel. To add this machine again, add it on Settings · Hosts and run the new command."
+
 var (
 	errRetryNow = errors.New("retry now")
 	errJoinUsed = errors.New("join token spent")
@@ -157,7 +167,7 @@ var (
 
 // connect makes one connection and serves it until it drops. It returns how long to
 // wait before the next.
-func (o *Options) connect(ctx context.Context, connect, cred string, saved bool) (time.Duration, error) {
+func (o *Options) connect(ctx context.Context, connect, cred string, saved, canJoin bool) (time.Duration, error) {
 	hdr := http.Header{
 		"Authorization":          {"Bearer " + cred},
 		hosts.HeaderAgentVersion: {o.Version},
@@ -175,7 +185,7 @@ func (o *Options) connect(ctx context.Context, connect, cred string, saved bool)
 	ws, res, err := tunnel.Dial(dctx, connect, tunnel.DialOptions{Header: hdr, TLS: o.TLS})
 	cancel()
 	if err != nil {
-		return o.refused(err, saved)
+		return o.refused(err, saved, canJoin)
 	}
 	if c := res.Header.Get(hosts.HeaderCredential); c != "" {
 		s := Saved{Panel: o.Panel, HostID: res.Header.Get(hosts.HeaderHostID), Name: res.Header.Get(hosts.HeaderHostName),
@@ -184,6 +194,7 @@ func (o *Options) connect(ctx context.Context, connect, cred string, saved bool)
 			// Without the file the agent would need a new token after a restart.
 			o.Log.Error("can't save this agent's credential; it will need a new join token if it restarts", "dir", o.StateDir, "err", err)
 		}
+		o.revoked = false
 		o.Log.Info("joined the panel", "panel", o.Panel, "name", s.Name, "host", s.HostID)
 	} else {
 		o.Log.Info("connected to the panel", "panel", o.Panel, "name", res.Header.Get(hosts.HeaderHostName))
@@ -210,8 +221,10 @@ func (o *Options) connect(ctx context.Context, connect, cred string, saved bool)
 	}
 	var ce *tunnel.CloseError
 	if errors.As(err, &ce) && ce.Code == hosts.CloseRevoked {
-		os.Remove(filepath.Join(o.StateDir, CredentialFile))
-		o.Log.Error("This agent was revoked from the panel. To add this machine again, add it on Settings · Hosts and run the new command.")
+		o.revoked = true
+		// The credential stays: after a restart the panel says "revoked" again, so
+		// the log stays clear and the container waits instead of exiting over and over.
+		o.Log.Error(revokedMsg)
 		return o.RefusedWait, nil
 	}
 	d := o.Backoff.Next()
@@ -219,8 +232,9 @@ func (o *Options) connect(ctx context.Context, connect, cred string, saved bool)
 	return d, nil
 }
 
-// refused decides what to do after a failed dial.
-func (o *Options) refused(err error, saved bool) (time.Duration, error) {
+// refused decides what to do after a failed dial. saved says cred was the saved
+// credential; canJoin, that there's a join token to try.
+func (o *Options) refused(err error, saved, canJoin bool) (time.Duration, error) {
 	var he *tunnel.HandshakeError
 	if !errors.As(err, &he) {
 		d := o.Backoff.Next()
@@ -238,15 +252,21 @@ func (o *Options) refused(err error, saved bool) (time.Duration, error) {
 	}
 	switch body.Code {
 	case "revoked":
-		os.Remove(filepath.Join(o.StateDir, CredentialFile))
-		if saved && o.Token != "" {
+		// The credential is kept until a join replaces it, so that after a restart the
+		// panel says "revoked" again rather than the agent forgetting it ever joined.
+		o.revoked = true
+		if saved && canJoin {
 			// A new join command run over an old agent's state: join with its token.
 			o.Log.Info("the saved credential no longer works; joining with the token")
 			return 0, errRetryNow
 		}
-		o.Log.Error("This agent was revoked from the panel. To add this machine again, add it on Settings · Hosts and run the new command.")
+		o.Log.Error(revokedMsg)
 		return o.RefusedWait, nil
 	case "join_invalid", "join_expired":
+		if o.revoked {
+			// The join command's token, tried again after a revocation.
+			msg = revokedMsg
+		}
 		o.Log.Error(msg)
 		return o.RefusedWait, errJoinUsed
 	case "already_host", "agent_too_old", "no_credential":

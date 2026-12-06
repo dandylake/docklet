@@ -228,7 +228,12 @@ func (o *Options) connect(ctx context.Context, connect, cred string, saved, canJ
 		return o.RefusedWait, nil
 	}
 	d := o.Backoff.Next()
-	o.Log.Warn("lost the panel; reconnecting", "err", err, "in", d.Round(time.Second))
+	if err == nil {
+		// The panel closed the link (it's restarting, say).
+		o.Log.Info("the panel closed the connection; reconnecting", "in", d.Round(time.Second))
+	} else {
+		o.Log.Warn("lost the panel; reconnecting", "err", err, "in", d.Round(time.Second))
+	}
 	return d, nil
 }
 

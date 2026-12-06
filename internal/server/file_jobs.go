@@ -21,7 +21,10 @@ import (
 type FileJob struct {
 	Op      string               `json:"op"`
 	Request agent.FileJobRequest `json:"request"`
-	Done    *agent.FileJobResult `json:"done,omitempty"`
+	// ToHost is the host a copy or move between hosts writes to; the job's own host
+	// is where the items came from.
+	ToHost string               `json:"toHost,omitempty"`
+	Done   *agent.FileJobResult `json:"done,omitempty"`
 }
 
 var fileJobOps = map[string]struct{ doing, did string }{

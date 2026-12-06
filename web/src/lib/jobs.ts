@@ -174,7 +174,9 @@ export function onJobDone(host: string, kind: string, fn: (j: Job) => void) {
   return jobs.subscribe((now) => {
     for (const id in now) {
       const j = now[id];
-      if (j.host === host && j.kind === kind && j.state !== 'running' && last[id]?.state !== j.state) fn(j);
+      // A copy between hosts runs on the host the items came from, and writes to toHost.
+      const here = j.host === host || (j.result as { toHost?: string } | undefined)?.toHost === host;
+      if (here && j.kind === kind && j.state !== 'running' && last[id]?.state !== j.state) fn(j);
     }
     last = now;
   });

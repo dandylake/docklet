@@ -798,6 +798,14 @@ a.btn.row { height: 26px; }
 .lhost b { font-weight: 600; }
 .lhost .host-dot { font-size: 11px; }
 .lgroup { padding: 10px 8px 4px; font-size: 11px; color: var(--muted); letter-spacing: 0.04em; }
+.lothers { margin-top: 12px; padding-top: 6px; border-top: 1px solid var(--control); display: flex; flex-direction: column; }
+.lother { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 32px; padding: 0 8px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--muted); text-align: left; }
+.lother b { font-weight: 600; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lother span { flex: none; font-size: 11px; }
+.lother:hover { background: var(--hover); }
+.lother:hover b { color: var(--text); }
+.mtree .mhost { margin-top: 6px; color: var(--text-2); }
+.mtree .mhost .mname { font-weight: 600; }
 .loc { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: var(--radius); font-size: 12px; color: var(--text-2); text-decoration: none; }
 .loc > svg { flex: none; color: var(--muted); }
 .loc:hover { background: var(--hover); color: var(--text); }

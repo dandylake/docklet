@@ -96,6 +96,23 @@ export interface FileJobRequest {
 export const startFileJob = (host: string, op: 'copy' | 'move' | 'delete' | 'extract' | 'compress', req: FileJobRequest) =>
   post<Job>(hostPath(host, 'fs/' + op), req);
 
+/** Copy or move between hosts: host is where the items are, to.host where they go. */
+export interface TransferRequest {
+  t: string;
+  dir: string;
+  names: string[];
+  to: { host: string; t: string; dir: string };
+  conflict?: Conflict;
+  move?: boolean;
+}
+export const startTransfer = (host: string, req: TransferRequest) => post<Job>(hostPath(host, 'fs/transfer'), req);
+
+/** Starts copying or moving to a folder on this host or another. */
+export function startCopyOrMove(host: string, op: 'copy' | 'move', from: { t: string; dir: string; names: string[] }, to: { host: string; t: string; dir: string }, conflict: Conflict) {
+  if (to.host === host) return startFileJob(host, op, { ...from, to: { t: to.t, dir: to.dir }, conflict });
+  return startTransfer(host, { ...from, to, conflict, move: op === 'move' });
+}
+
 /** The names a 409 "exists" lists (at most 20) and how many there are, or null for other errors. */
 export function existing(e: unknown): { names: string[]; count: number } | null {
   if (!(e instanceof ApiError) || e.code !== 'exists') return null;

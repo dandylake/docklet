@@ -1,9 +1,12 @@
 // The Locations panel (board 08): the host, then its folders, volumes and running
-// containers. Volumes show their size once disk usage has been calculated.
-import { HostSwitcher } from '../../components/HostSwitcher';
+// containers. Volumes show their size once disk usage has been calculated. Other
+// hosts sit below as rows that open their locations.
+import { useEffect } from 'preact/hooks';
+import { HostSwitcher, switchHost } from '../../components/HostSwitcher';
 import { BoxIcon, DiskIcon } from '../../components/icons';
 import { type Locations, locationHref, shortSize } from '../../lib/files';
-import { dotTone, hostById } from '../../lib/hosts';
+import { dotTone, hostById, hosts, isAway } from '../../lib/hosts';
+import { locations, refreshLocations } from './Files';
 
 const FolderIcon = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -44,6 +47,32 @@ export function LocationsPanel(props: { host: string; locs: Locations | undefine
         item(c.t, c.name, <BoxIcon size={15} />, '', c.browsable === false ? "This container has no find or stat program, so its files can't be browsed." : c.image, c.browsable === false),
       )}
       {locs && !locs.docker && !locs.folders.length && !locs.volumes.length && !locs.containers.length ? <span class="lnote">No folders, volumes or running containers.</span> : null}
+      <OtherHosts host={props.host} />
     </nav>
+  );
+}
+
+/** "nas-01 · Remote · 6 locations ›": opens that host's Files. */
+function OtherHosts(props: { host: string }) {
+  const others = (hosts.value ?? []).filter((h) => h.id !== props.host);
+  const ids = others.map((h) => h.id + (isAway(h) ? ':away' : '')).join(',');
+  useEffect(() => {
+    for (const h of others) if (!isAway(h) && !locations.peek()[h.id]?.data) void refreshLocations(h.id);
+  }, [ids]);
+  if (!others.length) return null;
+  return (
+    <div class="lothers">
+      {others.map((h) => {
+        const l = locations.value[h.id]?.data;
+        const n = l ? l.folders.length + l.volumes.length + l.containers.length : undefined;
+        const what = isAway(h) ? 'offline' : n === undefined ? (h.local ? 'Local' : 'Remote') : `${h.local ? 'Local' : 'Remote'} · ${n} ${n === 1 ? 'location' : 'locations'}`;
+        return (
+          <button key={h.id} type="button" class="lother" onClick={() => switchHost(h.id)} title={`Open ${h.name}'s files`}>
+            <b>{h.name}</b>
+            <span>{what} ›</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }

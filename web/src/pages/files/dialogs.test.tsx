@@ -4,7 +4,9 @@ import { act } from 'preact/test-utils';
 import type { Entry, Locations } from '../../lib/files';
 import { DeleteDialog, ExtractDialog, type Here, newFile, newFolder, PermissionsDialog } from './dialogs';
 import { MoveDialog } from './MoveDialog';
+import { transfer } from './transfer';
 import { DEFAULTS, settings } from '../../lib/settings';
+import { type Host, hosts } from '../../lib/hosts';
 
 const e = (name: string, type: Entry['type'] = 'file', extra: Partial<Entry> = {}): Entry => ({
   name, type, size: 10, mtime: 0, mode: 0o644, perm: '', uid: 1000, gid: 1000, owner: 'deploy', group: 'deploy', ...extra,
@@ -236,5 +238,43 @@ describe('Move to', () => {
       t: 'host:files', dir: '/www/site-v2', names: ['site-v2.zip', 'logo.png'], to: { t: 'host:files', dir: '/www/archive' }, conflict: 'fail',
     });
     expect(done).toHaveBeenCalled();
+  });
+
+  it('offers the other hosts, and copies there as a transfer', async () => {
+    const st = { reachable: true, dockerHost: '', agentVersion: '1.0.0' };
+    hosts.value = [
+      { id: 'local', name: 'homelab-01', local: true, state: 'local', status: st },
+      { id: 'nas1', name: 'nas-01', local: false, state: 'online', status: st },
+    ] as Host[];
+    serve({
+      'GET /fs/list': (c) => listing(c.url.searchParams.get('path')!, '/data', []),
+      'GET /api/hosts/nas1/fs/locations': () => [200, { folders: [{ t: 'host:srv', name: 'srv', path: '/srv' }], volumes: [{ t: 'vol:media', name: 'media', driver: 'local', size: -1, inUse: false }], containers: [] }],
+      'POST /fs/transfer': () => [202, { id: 'j' }],
+    });
+    const root = mount(<MoveDialog here={here} items={[here.entries[3]]} locs={locs} showHidden={false} onDone={() => {}} onClose={() => {}} />);
+    await flush();
+    const row = (name: string) => [...root.querySelectorAll('[role=treeitem]')].find((r) => r.querySelector('.mname')?.textContent === name) as HTMLElement;
+    expect(row('nas-01').textContent).toContain('Remote');
+    act(() => row('nas-01').click());
+    await flush();
+    expect(row('nas-01').textContent).toContain('Remote · 2 locations');
+    act(() => row('srv').click());
+    expect(root.querySelector('footer .note')?.textContent).toBe('\u200e→ nas-01: /srv/\u200e');
+    act(() => button(root, 'Copy here').click());
+    await flush();
+    expect(calls.find((c) => c.method === 'POST')?.url.pathname).toBe('/api/hosts/local/fs/transfer');
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
+      t: 'host:files', dir: '/www/site-v2', names: ['logo.png'], to: { host: 'nas1', t: 'host:srv', dir: '/' }, conflict: 'fail', move: false,
+    });
+    hosts.value = undefined;
+  });
+});
+
+describe('Paste', () => {
+  it('moves what was cut on another host from there', async () => {
+    serve({ 'POST /api/hosts/nas1/fs/transfer': () => [202, { id: 'j' }] });
+    const started = await transfer('nas1', 'move', { t: 'host:srv', dir: '/media' }, ['a.mkv'], { host: 'local', t: 'host:files', dir: '/www', label: 'www' });
+    expect(started).toBe(true);
+    expect(calls[0].body).toEqual({ t: 'host:srv', dir: '/media', names: ['a.mkv'], to: { host: 'local', t: 'host:files', dir: '/www' }, conflict: 'fail', move: true });
   });
 });

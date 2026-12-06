@@ -30,7 +30,7 @@ import {
   startDownload,
 } from '../../lib/files';
 import { fileSize, fileTime, fullTime, plural } from '../../lib/format';
-import { currentHost } from '../../lib/hosts';
+import { currentHost, hostLabel } from '../../lib/hosts';
 import { onJobDone } from '../../lib/jobs';
 import { navigate, query } from '../../lib/router';
 import { type Column, Table } from '../../components/Table';
@@ -242,20 +242,21 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
   const canExtract = (e: Entry | undefined) => !!e && e.type === 'file' && !!archiveBadge(e.name);
   // ---- clipboard, uploads and dragging ----
   const clip = clipboard.value;
-  const canPaste = !!clip && clip.host === host && !!data;
+  // The clipboard keeps the host: pasting on another host copies between them.
+  const canPaste = !!clip && !!data;
   const folderLabel = path === '/' ? locName : baseName(path);
   const copyOrCut = (op: 'copy' | 'cut', items: Entry[]) => {
     if (items.length) clipboard.value = { op, host, t, dir: path, names: items.map((e) => e.name) };
   };
   const paste = async () => {
     const c = clipboard.value;
-    if (!c || c.host !== host || !data) return;
-    const started = await transfer(host, c.op === 'cut' ? 'move' : 'copy', { t: c.t, dir: c.dir }, c.names, { t, dir: path, label: folderLabel });
+    if (!c || !data) return;
+    const started = await transfer(c.host, c.op === 'cut' ? 'move' : 'copy', { t: c.t, dir: c.dir }, c.names, { host, t, dir: path, label: folderLabel });
     if (started && c.op === 'cut') clipboard.value = null; // what was cut is moved once
   };
-  const isCut = (e: Entry) => clip?.op === 'cut' && clip.t === t && clip.dir === path && clip.names.includes(e.name);
+  const isCut = (e: Entry) => clip?.op === 'cut' && clip.host === host && clip.t === t && clip.dir === path && clip.names.includes(e.name);
   const pasteTitle = clip
-    ? `Paste ${plural(clip.names.length, 'item')} ${clip.op === 'cut' ? 'cut' : 'copied'} from ${clip.dir}`
+    ? `Paste ${plural(clip.names.length, 'item')} ${clip.op === 'cut' ? 'cut' : 'copied'} from ${clip.host === host ? '' : hostLabel(clip.host) + ':'}${clip.dir}`
     : 'Copy or cut something first';
 
   const picker = useRef<HTMLInputElement>(null);
@@ -331,8 +332,7 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
     if (!tg) return;
     ev.preventDefault();
     const from = JSON.parse(ev.dataTransfer.getData(MIME)) as { host: string; t: string; dir: string; names: string[] };
-    if (from.host !== host) return notify.err("Files can't be dragged between hosts");
-    void transfer(host, ev.ctrlKey || ev.altKey ? 'copy' : 'move', from, from.names, { t, dir: tg.dir, label: tg.label });
+    void transfer(from.host, ev.ctrlKey || ev.altKey ? 'copy' : 'move', from, from.names, { host, t, dir: tg.dir, label: tg.label });
   };
   const onDragEnd = () => {
     dragged.current = null;

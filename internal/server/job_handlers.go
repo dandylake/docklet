@@ -29,6 +29,7 @@ func (s *Server) jobRoutes() {
 	s.mux.Handle("POST /api/hosts/{host}/diskusage", s.authed(s.handleDiskUsageJob))
 	s.mux.Handle("POST /api/hosts/{host}/pull", s.authed(s.handlePullJob))
 	s.fileJobRoutes()
+	s.transferRoutes()
 	s.runJobRoutes()
 }
 
@@ -248,7 +249,11 @@ func JobFinished(act *activity.Log, names *HostNames) func(jobs.Job) {
 				e.Action = fileJobOps[fj.Op].did + " " + itemsLabel(fj.Request.Names)
 				e.Target = FileTarget(fj.Request.T, fj.Request.Dir)
 				if fj.Request.To != nil {
-					e.Target += " → " + FileTarget(fj.Request.To.T, fj.Request.To.Dir)
+					e.Target += " → "
+					if fj.ToHost != "" {
+						e.Target += names.Name(fj.ToHost) + " · "
+					}
+					e.Target += FileTarget(fj.Request.To.T, fj.Request.To.Dir)
 				}
 				if fj.Op == "compress" || (fj.Op == "extract" && fj.Request.Name != "") {
 					e.Target += " → " + fj.Request.Name

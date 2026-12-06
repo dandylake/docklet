@@ -5,7 +5,7 @@
 import { effect, signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
 import type { ApiError } from '../../lib/api';
-import { type Conflict, existing, startFileJob } from '../../lib/files';
+import { type Conflict, existing, startCopyOrMove } from '../../lib/files';
 import { int, plural } from '../../lib/format';
 import { settings } from '../../lib/settings';
 import { Dialog, openDialog } from '../../components/Dialog';
@@ -37,15 +37,20 @@ effect(() => {
 });
 
 export interface Dest {
+  /** The host the folder is on, when it isn't the one the items come from. */
+  host?: string;
   t: string;
   dir: string;
   /** What to call it in messages: the folder's name. */
   label: string;
 }
 
-/** Starts copying or moving names from one folder to another; resolves once started (or given up). */
+/**
+ * Starts copying or moving names from one folder to another, on host or from it to
+ * to.host; resolves once started (or given up).
+ */
 export async function transfer(host: string, op: 'copy' | 'move', from: { t: string; dir: string }, names: string[], to: Dest): Promise<boolean> {
-  const start = (conflict: Conflict) => startFileJob(host, op, { t: from.t, dir: from.dir, names, to: { t: to.t, dir: to.dir }, conflict });
+  const start = (conflict: Conflict) => startCopyOrMove(host, op, { t: from.t, dir: from.dir, names }, { host: to.host ?? host, t: to.t, dir: to.dir }, conflict);
   try {
     // "Confirm before overwriting" off: replace without asking; the finished notice says how many.
     await start(settings.value.confirmOverwrite ? 'fail' : 'overwrite');

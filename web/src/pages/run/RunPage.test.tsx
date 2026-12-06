@@ -5,6 +5,7 @@ import { type Job, jobs } from '../../lib/jobs';
 import type { Preview } from '../../lib/run';
 import { RunView } from './RunPage';
 import { clearDraft, draft, setDraft } from './draft';
+import { templates } from '../../lib/templates';
 
 type Call = { method: string; path: string; body?: any };
 let calls: Call[] = [];
@@ -63,6 +64,7 @@ afterEach(() => {
   document.body.innerHTML = '';
   jobs.value = {};
   clearDraft();
+  templates.value = undefined;
   vi.unstubAllGlobals();
 });
 
@@ -177,5 +179,80 @@ describe('Run page', () => {
     expect(link(root, 'Open project').getAttribute('href')).toBe('/containers?project=media');
     expect(root.querySelector('[role=group]')).toBeNull(); // no form
     expect(button(root, 'Back to edit')).toBeUndefined();
+  });
+
+  it('starts a Compose project from a template and sends its values', async () => {
+    const yaml = 'services:\n  db:\n    image: postgres:${PG_VERSION:-16}\n    environment:\n      - POSTGRES_PASSWORD=${DB_PASSWORD}\n';
+    const tpl = {
+      id: 'postgres',
+      name: 'Postgres database',
+      description: 'Postgres with a strong password',
+      services: ['db'],
+      used: 5,
+      created: '',
+      updated: '',
+      vars: [
+        { name: 'PG_VERSION', label: 'Postgres version', default: '16', hasDefault: true },
+        { name: 'DB_PASSWORD', label: 'Password', secret: true },
+      ],
+    };
+    serve({
+      'GET /api/templates': () => [200, { templates: [tpl], dir: '/state/templates' }],
+      'GET /api/templates/postgres': () => [200, { ...tpl, yaml }],
+      'POST /run/preview': (c) => [200, c.body.values?.DB_PASSWORD ? ready : { rows: [], checks: [{ level: 'error', text: 'Fill in DB_PASSWORD: these values have no default.' }], ready: false }],
+      'POST /run': () => [202, job('j1', { title: 'Deploying postgres' })],
+      'GET /api/jobs/j1': () => [200, { job: job('j1', {}), lines: [] }],
+    });
+    const root = mount(<RunView host="local" />);
+    await wait();
+    const picker = root.querySelector('button[aria-haspopup=listbox]') as HTMLButtonElement;
+    expect(picker.textContent).toContain('Blank');
+    act(() => picker.click());
+    const option = [...root.querySelectorAll('[role=option]')].find((o) => o.textContent?.includes('Postgres database')) as HTMLButtonElement;
+    expect(option.textContent).toContain('2 values');
+    expect(link(root, 'Manage templates →').getAttribute('href')).toBe('/run/templates');
+    act(() => option.click());
+    await wait();
+    await wait();
+    expect(picker.textContent).toContain('Postgres database · 2 values');
+    expect((root.querySelector('input[aria-label="Project name"]') as HTMLInputElement).value).toBe('postgres');
+    expect((root.querySelector('textarea[aria-label="compose.yaml"]') as HTMLTextAreaElement).value).toBe(yaml);
+    expect([...root.querySelectorAll('.yamled .v')].map((e) => e.textContent)).toEqual(['${PG_VERSION:-16}', '${DB_PASSWORD}']);
+
+    const values = root.querySelector('[aria-label="Template values"]')!;
+    expect((values.querySelector('input[aria-label="Postgres version"]') as HTMLInputElement).value).toBe('16');
+    const pw = values.querySelector('input[aria-label="Password"]') as HTMLInputElement;
+    expect(pw.type).toBe('password');
+    expect(pw.placeholder).toBe('Required');
+    expect(values.textContent).toContain('secret');
+    await settle();
+    expect(root.textContent).toContain('Fill in DB_PASSWORD');
+    expect(button(root, 'Deploy project').disabled).toBe(true);
+
+    act(() => button(values, 'Generate').click());
+    const secret = draft.value.values.DB_PASSWORD;
+    expect(secret).toMatch(/^[A-Za-z0-9]{24}$/);
+    await settle();
+    const preview = calls.filter((c) => c.path === '/run/preview').pop()!;
+    expect(preview.body).toMatchObject({ mode: 'compose', project: 'postgres', template: 'postgres', values: { PG_VERSION: '16', DB_PASSWORD: secret } });
+    act(() => button(root, 'Deploy project').click());
+    await wait();
+    await wait();
+    expect(calls.find((c) => c.path === '/run')?.body).toMatchObject({ template: 'postgres', values: { DB_PASSWORD: secret } });
+  });
+
+  it('asks for the values of a pasted file that has fill-ins', async () => {
+    serve({ 'GET /api/templates': () => [200, { templates: [], dir: '' }], 'POST /run/preview': () => [200, ready] });
+    const root = mount(<RunView host="local" />);
+    type(root.querySelector('textarea[aria-label="compose.yaml"]'), 'services:\n  web:\n    ports:\n      - "${PORT:-8080}:80" # not ${THIS}\n');
+    const input = root.querySelector('input[aria-label="Port"]') as HTMLInputElement;
+    expect(input.value).toBe('');
+    expect(input.placeholder).toBe('8080');
+    expect(root.querySelectorAll('[aria-label="Template values"] input').length).toBe(1);
+    type(root.querySelector('input[aria-label="Project name"]'), 'web');
+    await settle();
+    const last = calls.filter((c) => c.path === '/run/preview').pop()!;
+    expect(last.body.values).toEqual({});
+    expect(last.body.template).toBeUndefined();
   });
 });

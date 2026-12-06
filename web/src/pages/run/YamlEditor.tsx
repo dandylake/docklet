@@ -1,6 +1,8 @@
 // The compose.yaml box: a plain textarea over the same text drawn with the board's
-// key colouring, with line numbers. The box scrolls; the textarea grows with the text.
+// key colouring and its fill-ins (${NAME:-default}) marked, with line numbers. The
+// box scrolls; the textarea grows with the text.
 import { yamlParts } from '../../lib/run';
+import { varParts } from '../../lib/templates';
 
 export function YamlEditor({ value, onValue }: { value: string; onValue: (v: string) => void }) {
   const lines = value.split('\n');
@@ -18,7 +20,17 @@ export function YamlEditor({ value, onValue }: { value: string; onValue: (v: str
               <div key={i}>
                 <span class="i">{y.indent}</span>
                 <span class="k">{y.key}</span>
-                <span class="r">{y.rest}</span>
+                <span class="r">
+                  {varParts(y.rest).map((p, j) =>
+                    p.v ? (
+                      <span key={j} class="v">
+                        {p.t}
+                      </span>
+                    ) : (
+                      p.t
+                    ),
+                  )}
+                </span>
                 {l === '' ? ' ' : null}
               </div>
             );

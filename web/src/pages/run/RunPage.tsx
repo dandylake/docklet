@@ -14,7 +14,9 @@ import { Segmented } from '../../components/Segmented';
 import { Tabs } from '../../components/Tabs';
 import { Checkbox, ErrorAlert } from '../../components/form';
 import { NotFound } from '../NotFound';
-import { clearDraft, draft, setDraft } from './draft';
+import { fillIns, loadTemplates, templates } from '../../lib/templates';
+import { clearDraft, draft, pickTemplate, setDraft } from './draft';
+import { TemplatePicker, TemplateValues } from './TemplateFields';
 import { JobView } from './JobView';
 import { YamlEditor } from './YamlEditor';
 
@@ -33,6 +35,14 @@ export function RunPage({ section = 'run' }: { section?: string }) {
     setDraft({ mode: 'run', command });
     setQuery({ command: null });
   }, [command]);
+  // Use on the Templates tab (?template=).
+  const template = q.get('template');
+  const [tplErr, setTplErr] = useState('');
+  useEffect(() => {
+    if (template == null) return;
+    setQuery({ template: null });
+    pickTemplate(template).then(setTplErr);
+  }, [template]);
   if (!SECTIONS.some((s) => s.key === section)) return <NotFound />;
   return (
     <div class="runpage">
@@ -44,13 +54,13 @@ export function RunPage({ section = 'run' }: { section?: string }) {
           on {hostLabel(host)}
         </span>
       </section>
-      {section === 'run' ? <RunView key={host} host={host} jobId={q.get('job') ?? undefined} /> : null}
+      {section === 'run' ? <RunView key={host} host={host} jobId={q.get('job') ?? undefined} loadErr={tplErr} /> : null}
     </div>
   );
 }
 
 /** The Run section: the form, or the job it started. */
-export function RunView(props: { host: string; jobId?: string }) {
+export function RunView(props: { host: string; jobId?: string; loadErr?: string }) {
   const { host } = props;
   const d = draft.value;
   const [started, setStarted] = useState<Job | null>(null);
@@ -58,6 +68,14 @@ export function RunView(props: { host: string; jobId?: string }) {
   const [after, setAfter] = useState<{ id: string; project: string } | null>(null);
   const [starting, setStarting] = useState(false);
   const [startErr, setStartErr] = useState('');
+  const [tplErr, setTplErr] = useState('');
+  useEffect(() => {
+    if (templates.peek() === undefined) loadTemplates();
+  }, []);
+  // The file's fill-ins, with the labels and secret marks its template keeps.
+  const tpl = templates.value?.find((t) => t.id === d.template);
+  const vars = d.mode === 'compose' ? fillIns(d.yaml).map((v) => ({ ...v, ...tpl?.vars.find((t) => t.name === v.name), default: v.default, hasDefault: v.hasDefault })) : [];
+  const values = Object.fromEntries(vars.filter((v) => d.values[v.name]).map((v) => [v.name, d.values[v.name]]));
   // The job shown: one this page started, or one from a notification (?job=).
   const [jobId, setJobId] = useState(props.jobId);
   const [fromLink] = useState(!!props.jobId);
@@ -69,7 +87,18 @@ export function RunView(props: { host: string; jobId?: string }) {
 
   const name = d.project.trim();
   const replacing = d.mode === 'compose' && after?.project === name;
-  const req: PreviewRequest = d.mode === 'run' ? { mode: 'run', command: d.command } : { mode: 'compose', project: name, yaml: d.yaml, pull: d.pull, ...(replacing ? { replace: true } : {}) };
+  const req: PreviewRequest =
+    d.mode === 'run'
+      ? { mode: 'run', command: d.command }
+      : {
+          mode: 'compose',
+          project: name,
+          yaml: d.yaml,
+          pull: d.pull,
+          ...(replacing ? { replace: true } : {}),
+          ...(vars.length ? { values } : {}),
+          ...(d.template ? { template: d.template } : {}),
+        };
   const key = JSON.stringify(req);
   const empty = d.mode === 'run' ? !d.command.trim() : !name && !d.yaml.trim();
   const editing = !jobId;
@@ -142,16 +171,17 @@ export function RunView(props: { host: string; jobId?: string }) {
                 { value: 'run', label: 'docker run' },
               ]}
             />
-            <span class="runhint">{compose ? 'Paste your own compose.yaml.' : 'Paste a command from a README. Multi-line with \\ is fine.'}</span>
+            <span class="runhint">{compose ? 'Start from a template or paste your own compose.yaml.' : 'Paste a command from a README. Multi-line with \\ is fine.'}</span>
           </div>
           {compose ? (
             <>
               <div class="runproject">
+                <TemplatePicker list={templates.value} value={d.template} onPick={(id) => pickTemplate(id).then(setTplErr)} />
                 <label class="runfield" style="flex: 1 1 160px">
                   <span>Project name</span>
                   <input class="input mono" aria-label="Project name" value={d.project} onInput={(e) => setDraft({ project: (e.target as HTMLInputElement).value })} placeholder="media" spellcheck={false} autocapitalize="off" autocomplete="off" />
                 </label>
-                <div class="runfield" style="flex: 2 1 240px">
+                <div class="runfield" style="flex: 1 1 220px">
                   <span>Saved to</span>
                   {/* A long path keeps its end; the marks keep its slashes in place under rtl. */}
                   <span class="runpath" title={preview?.file}>
@@ -159,6 +189,8 @@ export function RunView(props: { host: string; jobId?: string }) {
                   </span>
                 </div>
               </div>
+              <ErrorAlert>{tplErr || props.loadErr}</ErrorAlert>
+              {vars.length ? <TemplateValues vars={vars} values={d.values} onValue={(n, v) => setDraft({ values: { ...draft.value.values, [n]: v } })} /> : null}
               <YamlEditor value={d.yaml} onValue={(yaml) => setDraft({ yaml })} />
               <Checkbox small checked={d.pull} onChange={(pull) => setDraft({ pull })}>
                 Pull newer images before starting
@@ -185,7 +217,7 @@ export function RunView(props: { host: string; jobId?: string }) {
         <WhatWillHappen host={host} mode={d.mode} empty={empty} pending={!current} preview={preview} err={current?.err} />
       </div>
       <div class="runfoot">
-        <span class="note">{compose ? 'Runs docker compose up -d. Edit the file later in Files and redeploy.' : `Same as running the command on ${hostName}. Progress keeps going if you leave this page.`}</span>
+        <span class="note">{compose ? `Runs docker compose up -d.${vars.length ? ' The file is saved with your values filled in;' : ''} Edit it later in Files and redeploy.` : `Same as running the command on ${hostName}. Progress keeps going if you leave this page.`}</span>
         <Button
           variant="cancel"
           onClick={() => {

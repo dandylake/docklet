@@ -1,6 +1,6 @@
-// The Run dialog's side of the API: the preview as it's typed, starting a run or a
+// The Run page's side of the API: the preview as it's typed, starting a run or a
 // deploy as a background job, redeploying a stack, and a job's output (fetched, then
-// followed on the job/{id} topic). Plus the small pure helpers the dialog draws with.
+// followed on the job/{id} topic). Plus the small pure helpers the page draws with.
 import { useEffect, useState } from 'preact/hooks';
 import { get, hostPath, post } from './api';
 import type { Job } from './jobs';
@@ -14,8 +14,12 @@ export interface PreviewRequest {
   project?: string;
   yaml?: string;
   pull?: boolean;
-  /** Compose: replacing what a failed deploy from this dialog left. */
+  /** Compose: replacing what a failed deploy from this page left. */
   replace?: boolean;
+  /** Compose: values for the file's ${NAME} fill-ins, written in by the panel. */
+  values?: Record<string, string>;
+  /** Compose: the template the file came from, to count its use. */
+  template?: string;
 }
 
 export interface Row {

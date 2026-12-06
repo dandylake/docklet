@@ -45,6 +45,9 @@ type Host struct {
 	JoinedAt       time.Time `json:"joinedAt"`
 	LastSeen       time.Time `json:"lastSeen,omitzero"` // when its link last closed or opened
 	Offline        bool      `json:"offline,omitempty"` // reported offline, not yet back
+	// The versions it last reported, for the Hosts table while it's away.
+	AgentVersion  string `json:"agentVersion,omitempty"`
+	DockerVersion string `json:"dockerVersion,omitempty"`
 }
 
 // Join is a single-use join token waiting for an agent.

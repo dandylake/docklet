@@ -138,6 +138,9 @@ func TestAgentJoinsAndIsServedThroughThePanel(t *testing.T) {
 		list[1].ConnectedAt == nil || list[1].JoinedAt == nil || list[1].Status.Containers != 14 || list[1].Status.AgentVersion != "dev" {
 		t.Fatalf("hosts list: %+v", list)
 	}
+	if rec, _ := h.hs.Host(id); rec.DockerVersion != "27.3.1" || rec.AgentVersion != "dev" {
+		t.Fatalf("versions kept for while it's away: %+v", rec)
+	}
 	es := hostEntries(h)
 	if len(es) != 1 || es[0].Action != "Added host" || es[0].Target != "nas-02" || es[0].Host != "nas-02" {
 		t.Fatalf("activity: %+v", es)

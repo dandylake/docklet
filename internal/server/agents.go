@@ -225,6 +225,10 @@ func (s *Server) measure(id string, l hosts.Link) {
 		return
 	}
 	h.Remote.Measured(l, d, b, s.now())
+	var st agent.Status
+	if json.Unmarshal(b, &st) == nil && st.AgentVersion != "" && st.DockerVersion != "" {
+		s.hostStore.SetVersions(id, st.AgentVersion, st.DockerVersion)
+	}
 }
 
 // WatchHosts keeps remote hosts' statuses current until ctx ends: it reads each
@@ -304,17 +308,17 @@ func (s *Server) watchRegistry() {
 	})
 }
 
-// agentImage is the image the join command runs: the panel's own version, so agent
-// and panel match.
+// agentImage is the image the join command runs: the panel's own release, so agent
+// and panel match; latest for a development build.
 func (s *Server) agentImage() string {
 	if s.cfg != nil && s.cfg.AgentImage != "" {
 		return s.cfg.AgentImage
 	}
-	v := version.Version
-	if v == "" || v == "dev" || strings.Contains(v, "dev") {
+	v := strings.TrimPrefix(version.Version, "v")
+	if v == "" || v[0] < '0' || v[0] > '9' || strings.Contains(v, "dirty") || strings.Count(v, "-g") > 0 {
 		v = "latest"
 	}
-	return "ghcr.io/dandylake/docklet:" + strings.TrimPrefix(v, "v")
+	return "ghcr.io/dandylake/docklet:" + v
 }
 
 // CloseLinks closes every agent link as the panel stops, and waits until each is

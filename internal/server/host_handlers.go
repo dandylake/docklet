@@ -60,6 +60,9 @@ func (s *Server) handleHosts(w http.ResponseWriter, r *http.Request) {
 				if v.Status.AgentVersion == "" { // nothing kept from earlier either
 					v.Status.Error = err.Error()
 				}
+				if h.Local {
+					v.Name = s.names.Name(h.ID)
+				}
 				return
 			}
 			v.Status = st
@@ -98,6 +101,9 @@ func (s *Server) remoteView(v *HostView, h *hosts.Host, now time.Time) {
 	if s.hostStore != nil {
 		if rec, ok := s.hostStore.Host(h.ID); ok {
 			v.JoinedAt = &rec.JoinedAt
+			if info.Status == nil { // nothing heard since the panel started
+				v.Status.AgentVersion, v.Status.DockerVersion = rec.AgentVersion, rec.DockerVersion
+			}
 		}
 	}
 	if info.AgentVersion != "" {

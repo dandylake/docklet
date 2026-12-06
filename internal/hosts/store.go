@@ -354,3 +354,18 @@ func (s *Store) SetOffline(id string, offline bool) {
 		return nil
 	})
 }
+
+// SetVersions records the agent and Docker versions a host reported, if they changed.
+func (s *Store) SetVersions(id, agentVersion, dockerVersion string) {
+	if rec, ok := s.Host(id); !ok || (rec.AgentVersion == agentVersion && rec.DockerVersion == dockerVersion) {
+		return
+	}
+	s.st.Update(func(st *state.State) error {
+		for _, h := range st.Hosts {
+			if h.ID == id {
+				h.AgentVersion, h.DockerVersion = agentVersion, dockerVersion
+			}
+		}
+		return nil
+	})
+}

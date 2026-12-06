@@ -1,6 +1,6 @@
 // Settings (board 12). General (board 13); Security has the password, two-factor
-// sign-in and active sessions; Activity log (board 15); About (board 16). Hosts
-// comes with M5.
+// sign-in and active sessions; Hosts (board 14); Activity log (board 15); About
+// (board 16).
 import { useEffect, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { ApiError, del, get, post } from '../../lib/api';
@@ -12,10 +12,12 @@ import { Checkbox, ErrorAlert, Field, PasswordInput } from '../../components/for
 import { Dialog, openDialog } from '../../components/Dialog';
 import { notify } from '../../components/Toasts';
 import { RecoveryCodes, TotpEnroll } from '../../components/TwoFactor';
+import { ConfirmItsYou } from '../../components/ConfirmItsYou';
 import { LATER } from '../../components/Header';
 import { ClockIcon, HostsIcon, InfoIcon, LaptopIcon, MenuLinesIcon, PhoneIcon, ShieldIcon } from '../../components/icons';
 import { NotFound } from '../NotFound';
 import { Activity } from './Activity';
+import { HostsSettings } from './Hosts';
 import { General } from './General';
 import { About } from './About';
 import { ConnectionBox } from './Connection';
@@ -32,7 +34,7 @@ const SECTIONS = [
 ];
 
 // The sections this version has.
-const READY = ['general', 'security', 'activity', 'about'];
+const READY = ['general', 'security', 'hosts', 'activity', 'about'];
 
 export function Settings({ section }: { section?: string }) {
   if (section && !SECTIONS.some((s) => s.key === section)) return <NotFound />;
@@ -62,7 +64,7 @@ export function Settings({ section }: { section?: string }) {
         )}
       </nav>
       <main class="smain" aria-label={current.label}>
-        {current.key === 'general' ? <General /> : current.key === 'security' ? <Security /> : current.key === 'activity' ? <Activity /> : current.key === 'about' ? <About /> : <Later />}
+        {current.key === 'general' ? <General /> : current.key === 'security' ? <Security /> : current.key === 'hosts' ? <HostsSettings /> : current.key === 'activity' ? <Activity /> : current.key === 'about' ? <About /> : <Later />}
       </main>
     </div>
   );
@@ -225,48 +227,6 @@ function TwoFactorBox({ acct }: { acct: Account }) {
         </>
       ) : null}
     </section>
-  );
-}
-
-/** The Dialogs board's "Confirm it's you": a password, then the action. */
-function ConfirmItsYou(props: { text: ComponentChildren; confirmLabel: string; danger?: boolean; onConfirm: (password: string) => Promise<void>; onClose: () => void }) {
-  const [pw, setPw] = useState('');
-  const [err, setErr] = useState('');
-  const [busy, setBusy] = useState(false);
-  const submit = async () => {
-    if (!pw) return setErr('Enter your password.');
-    setBusy(true);
-    setErr('');
-    try {
-      await props.onConfirm(pw);
-    } catch (e) {
-      setErr((e as ApiError).message);
-      setPw('');
-      setBusy(false);
-    }
-  };
-  return (
-    <Dialog
-      title="Confirm it's you"
-      label="Confirm it's you"
-      busy={busy}
-      onClose={props.onClose}
-      onSubmit={submit}
-      footer={
-        <>
-          <Button variant="cancel" onClick={props.onClose} disabled={busy}>
-            Cancel
-          </Button>
-          <Button variant={props.danger ? 'danger' : 'primary'} type="submit" busy={busy}>
-            {props.confirmLabel}
-          </Button>
-        </>
-      }
-    >
-      <p>{props.text}</p>
-      <PasswordInput aria-label="Password" value={pw} onValue={setPw} autocomplete="current-password" mono invalid={!!err} />
-      <ErrorAlert>{err}</ErrorAlert>
-    </Dialog>
   );
 }
 

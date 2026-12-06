@@ -14,8 +14,9 @@ export interface Notice {
   host: string;
   hostName: string;
   at: number;
-  kind: 'unhealthy' | 'oom' | 'crashloop' | 'exited' | 'killed';
-  level: 'error' | 'warn';
+  /** offline and online are about a remote host's agent, not a container. */
+  kind: 'unhealthy' | 'healthy' | 'oom' | 'crashloop' | 'exited' | 'killed' | 'offline' | 'online';
+  level: 'error' | 'warn' | 'info';
   /** The container. */
   id: string;
   name: string;
@@ -25,6 +26,12 @@ export interface Notice {
 
 /** Shows one notice. With several hosts, the body says which. */
 export function showNotice(n: Notice) {
+  // A host's agent going and coming back: the title names the host, and there's no
+  // container to open.
+  if (n.kind === 'offline' || n.kind === 'online') {
+    toast({ kind: n.kind === 'online' ? 'ok' : 'warn', title: n.title, body: n.body });
+    return;
+  }
   const where = (hosts.value?.length ?? 0) > 1 ? `On ${n.hostName}.` : '';
   toast({
     kind: n.level === 'error' ? 'err' : 'warn',

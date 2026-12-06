@@ -1,67 +1,41 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { toasts } from '../components/Toasts';
-import { currentHost, hosts } from './hosts';
-import { location$ } from './router';
-import { type Notice, watchNotices } from './notices';
+import { afterEach, describe, expect, it } from 'vitest';
+import { type Notice, showNotice } from './notices';
+import { dismiss, toasts } from '../components/Toasts';
+import { hosts } from './hosts';
 
-let listener: ((m: { type: string; data?: unknown }) => void) | undefined;
-vi.mock('./stream', () => ({
-  live: {
-    subscribe: (topic: string, fn: typeof listener) => {
-      expect(topic).toBe('notices');
-      listener = fn;
-      return () => (listener = undefined);
-    },
-  },
-}));
+const st = { reachable: true, dockerHost: '', agentVersion: '1.0.0' };
+const base = { n: 1, host: 'h2', hostName: 'nas-02', at: 0, id: '', name: '' };
 
-let kept: Notice[] = [];
-const notice = (n: number, p: Partial<Notice> = {}): Notice => ({
-  n, host: 'local', hostName: 'homelab-01', at: 0, kind: 'unhealthy', level: 'warn', id: 'c1', name: 'nextcloud',
-  title: 'nextcloud became unhealthy', body: 'Health check failed 3 times in a row.', ...p,
+afterEach(() => {
+  toasts.value.forEach((t) => dismiss(t.id));
+  hosts.value = undefined;
 });
-const flush = () => new Promise((r) => setTimeout(r, 0));
-const shown = () => toasts.value.map((t) => `${t.kind}: ${t.title} · ${t.body ?? ''}`).reverse();
-
-beforeEach(() => {
-  kept = [];
-  toasts.value = [];
-  hosts.value = [{ id: 'local', name: 'local', local: true, status: {} } as never];
-  vi.stubGlobal('fetch', async () => new Response(JSON.stringify(kept), { status: 200, headers: { 'Content-Type': 'application/json' } }));
-});
-afterEach(() => vi.unstubAllGlobals());
 
 describe('notices', () => {
-  it("show what's new as warnings and errors with View logs, not what came before the tab", async () => {
-    kept = [notice(1), notice(2)];
-    const stop = watchNotices();
-    await flush();
-    expect(shown()).toEqual([]);
-
-    listener!({ type: 'notice', data: notice(3, { kind: 'oom', level: 'error', name: 'imgproxy', id: 'c2', title: 'imgproxy ran out of memory', body: 'Killed at its 512 MB limit.' }) });
-    expect(shown()).toEqual(['err: imgproxy ran out of memory · Killed at its 512 MB limit.']);
-
-    toasts.value[0].action!.run();
-    expect(location$.value.path).toBe('/containers/c2');
-    expect(currentHost.value).toBe('local');
-
-    // After a reconnect, the ones missed meanwhile, once each.
-    kept = [notice(2), notice(3), notice(4, { title: 'worker keeps crashing', level: 'error', body: 'Restarted 3 times in 2 minutes, exiting with code 1.' })];
-    listener!({ type: 'resync' });
-    await flush();
-    listener!({ type: 'notice', data: notice(4) });
-    expect(shown()).toEqual(['err: imgproxy ran out of memory · Killed at its 512 MB limit.', 'err: worker keeps crashing · Restarted 3 times in 2 minutes, exiting with code 1.']);
-    stop();
-    expect(listener).toBeUndefined();
+  it("say a container's host and open its logs", () => {
+    hosts.value = [
+      { id: 'local', name: 'homelab-01', local: true, state: 'local', status: st },
+      { id: 'h2', name: 'nas-02', local: false, state: 'online', status: st },
+    ];
+    showNotice({ ...base, kind: 'oom', level: 'error', id: 'c1', name: 'imgproxy', title: 'imgproxy ran out of memory' } as Notice);
+    const t = toasts.value[0];
+    expect(t.kind).toBe('err');
+    expect(t.body).toBe('On nas-02.');
+    expect(t.action?.label).toBe('View logs');
   });
 
-  it('say which host when there are several', async () => {
-    hosts.value = [{ id: 'local' }, { id: 'pi' }] as never;
-    watchNotices();
-    await flush();
-    listener!({ type: 'notice', data: notice(1, { host: 'pi', hostName: 'pi-garage' }) });
-    expect(shown()).toEqual(['warn: nextcloud became unhealthy · Health check failed 3 times in a row. On pi-garage.']);
-    toasts.value[0].action!.run();
-    expect(currentHost.value).toBe('pi');
+  it("about a host's agent, name it once and offer no logs", () => {
+    hosts.value = [
+      { id: 'local', name: 'homelab-01', local: true, state: 'local', status: st },
+      { id: 'h2', name: 'nas-02', local: false, state: 'online', status: st },
+    ];
+    showNotice({ ...base, kind: 'offline', level: 'warn', title: 'nas-02 is offline', body: "Its agent hasn't been heard from for 5 minutes." });
+    showNotice({ ...base, n: 2, kind: 'online', level: 'info', title: 'nas-02 is back online' });
+    const [off, on] = [...toasts.value].sort((a, b) => a.id - b.id);
+    expect(off.kind).toBe('warn');
+    expect(off.body).toBe("Its agent hasn't been heard from for 5 minutes.");
+    expect(off.action).toBeUndefined();
+    expect(on.kind).toBe('ok');
+    expect(on.action).toBeUndefined();
   });
 });

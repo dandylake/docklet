@@ -2,7 +2,7 @@
 // Details tabs, and the health check, ports, mounts, networks and labels sidebar.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ApiError, dockerPath, get, hostPath } from '../../lib/api';
-import { containerHref, currentHost, hostById, hostLabel, withHost } from '../../lib/hosts';
+import { containerHref, currentHost, hostById, hostLabel, manyHosts, withHost } from '../../lib/hosts';
 import { live } from '../../lib/stream';
 import { navigate } from '../../lib/router';
 import { copyText, useTick } from '../../lib/hooks';
@@ -156,6 +156,7 @@ export function ContainerDetail(props: { name: string; tab?: string }) {
         <div class="top">
           <div class="who">
             <span class="crumb">
+              {manyHosts() ? <>{hname} / </> : null}
               <a href={withHost('/containers')}>Containers</a>
               {proj ? ` / ${proj}` : ''}
             </span>

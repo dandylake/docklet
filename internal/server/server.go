@@ -20,6 +20,7 @@ import (
 	"docklet/internal/jobs"
 	"docklet/internal/settings"
 	"docklet/internal/stream"
+	"docklet/internal/templates"
 	"docklet/internal/updates"
 	"docklet/internal/version"
 )
@@ -49,6 +50,7 @@ type Server struct {
 	deploying  deploying  // projects being deployed
 	noticeList noticeList // warnings and errors agents noticed
 	hostStore  *hosts.Store
+	templates  *templates.Store
 	remotes    remotes
 	links      sync.WaitGroup // agent links' close watchers
 	now        func() time.Time
@@ -86,6 +88,8 @@ type Options struct {
 	Self string
 	// HostStore keeps remote hosts and join tokens; nil means no remote hosts.
 	HostStore *hosts.Store
+	// Templates keeps Compose templates; nil means none.
+	Templates *templates.Store
 	// Now is the clock; nil means time.Now.
 	Now func() time.Time
 }
@@ -114,6 +118,7 @@ func New(o Options) *Server {
 		logs:      o.Logs,
 		self:      o.Self,
 		hostStore: o.HostStore,
+		templates: o.Templates,
 		now:       o.Now,
 		remotes:   remotes{measured: map[string]time.Time{}, saved: map[string]time.Time{}, state: map[string]string{}, joined: map[string]string{}},
 	}
@@ -149,6 +154,9 @@ func (s *Server) routes() {
 	s.aboutRoutes()
 	s.connectionRoutes()
 	s.agentRoutes()
+	if s.templates != nil {
+		s.templateRoutes()
+	}
 	if s.hosts != nil {
 		if s.hostStore != nil {
 			s.hostAdminRoutes()

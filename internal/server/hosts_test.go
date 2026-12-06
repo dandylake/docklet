@@ -28,6 +28,7 @@ import (
 	"docklet/internal/settings"
 	"docklet/internal/state"
 	"docklet/internal/stream"
+	"docklet/internal/templates"
 )
 
 // fullHarness is a panel with the local agent pointed at the fake engine.
@@ -78,9 +79,13 @@ func fullHarness(t *testing.T) (*harness, *fakedocker.Engine) {
 	hs := hosts.NewStore(store)
 	hs.SetClock(clk.Now)
 	act := activity.Open(dir)
+	tpl, err := templates.Open(filepath.Join(dir, "templates"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	srv := New(Options{Config: cfg, Log: log, UI: fstest.MapFS{"index.html": {Data: []byte("x")}}, Auth: svc, Hub: hub, Hosts: reg, Jobs: mgr, Activity: act, HostNames: names,
 		Settings: settings.NewStore(store), CLI: cli, Logs: testLogs, Environ: func() []string { return testEnv },
-		HostStore: hs, Now: clk.Now})
+		HostStore: hs, Templates: tpl, Now: clk.Now})
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
 	t.Cleanup(srv.CloseLinks) // before the state folder goes

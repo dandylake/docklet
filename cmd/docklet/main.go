@@ -35,6 +35,7 @@ import (
 	"docklet/internal/settings"
 	"docklet/internal/state"
 	"docklet/internal/stream"
+	"docklet/internal/templates"
 	"docklet/internal/updates"
 	"docklet/internal/version"
 	"docklet/web"
@@ -98,6 +99,10 @@ func runPanel() error {
 		return err
 	}
 	act := activity.Open(cfg.StateDir)
+	tpl, err := templates.Open(templatesDir(cfg))
+	if err != nil {
+		return err
+	}
 	authSvc, err := auth.New(auth.Options{Store: store, Secret: cfg.Secret, PresetEmail: cfg.Email,
 		PresetPassword: cfg.Password, Activity: act, Log: log})
 	if err != nil {
@@ -148,7 +153,7 @@ func runPanel() error {
 	go checker.Run(ctx)
 	srv := server.New(server.Options{Config: cfg, Log: log, UI: web.Dist(), Auth: authSvc, Hub: hub, Hosts: registry, Jobs: jobMgr, Activity: act,
 		HostNames: hostNames, HostLabel: hostLabel(local), Settings: settingsStore, Updates: checker,
-		CLI: rc.CLI, Started: started, Logs: logs, Self: rc.Self, HostStore: hosts.NewStore(store)})
+		CLI: rc.CLI, Started: started, Logs: logs, Self: rc.Self, HostStore: hosts.NewStore(store), Templates: tpl})
 	hs := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           srv.Handler(),
@@ -326,8 +331,16 @@ func filesConfig(cfg *config.Config) agent.FilesConfig {
 	fc := agent.FilesConfig{Stacks: cfg.Stacks, MaxEdit: int64(cfg.MaxEditMB) << 20, StateDir: cfg.StateDir,
 		// Outside a container (development), helpers use the base of Docklet's image.
 		HelperImage: "alpine:3.22"}
+	taken := false
 	for _, r := range cfg.Roots {
 		fc.Roots = append(fc.Roots, agent.NamedDir{Name: r.Name, Path: r.Path})
+		taken = taken || r.Name == "templates"
+	}
+	if !taken { // so a template's Edit opens its compose.yaml in the editor
+		fc.Roots = append(fc.Roots, agent.NamedDir{Name: "templates", Path: templatesDir(cfg)})
 	}
 	return fc
 }
+
+// templatesDir is where the panel keeps Compose templates.
+func templatesDir(cfg *config.Config) string { return filepathJoin(cfg.StateDir, "templates") }

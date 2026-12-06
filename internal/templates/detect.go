@@ -451,6 +451,9 @@ func envName(s string) string {
 func Label(name string) string { return label(name) }
 
 func label(name string) string {
+	if l, ok := known[strings.ToUpper(name)]; ok {
+		return l
+	}
 	words := strings.Fields(strings.ReplaceAll(name, "_", " "))
 	if len(words) == 0 {
 		return name
@@ -465,6 +468,9 @@ func label(name string) string {
 	w := strings.Join(words, " ")
 	return strings.ToUpper(w[:1]) + w[1:]
 }
+
+// known are labels for names whose words don't say it.
+var known = map[string]string{"TZ": "Time zone", "PUID": "User ID", "PGID": "Group ID", "UMASK": "File mode mask"}
 
 // acronyms stay in capitals in a label.
 var acronyms = map[string]bool{"API": true, "URL": true, "ID": true, "DB": true, "IP": true, "UI": true,

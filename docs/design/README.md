@@ -16,7 +16,7 @@ Sample data on every board (container names, sizes, IPs, dates) is illustrative.
 | 01-dashboard.png | Main.dc.html | Dashboard | 4 |
 | 02-containers.png | Containers.dc.html | Containers list | 1 |
 | 03-container-detail.png | ContainerDetail.dc.html | Container detail (Logs, Console, Stats, Details tabs) | 1 |
-| 04-run-dialog.png | RunDialog.dc.html | Run dialog (docker run / compose.yaml) | 3 |
+| 04-run-dialog.png | RunDialog.dc.html | Run page: Run and Templates tabs, template values, Save as template. The PNG still shows the earlier Run dialog; the source is current (6 Dec 2026). | 3, templates 6 |
 | 05-images.png | Images.dc.html | Images, inspect panel, pull dialog | 1 |
 | 06-volumes.png | Volumes.dc.html | Volumes, inspect panel, create dialog | 1 |
 | 07-networks.png | Networks.dc.html | Networks, inspect panel, create dialog | 1 |
@@ -39,7 +39,7 @@ The PNGs capture each board's default state. These appear only after a click; fi
 
 - **Containers:** bulk-selection bar, collapsed project groups, filters.
 - **Container detail:** Console, Stats and Details tabs; paused log follow.
-- **Run dialog:** Compose tab; finished-run output.
+- **Run:** docker run mode, the template picker, the Templates tab and its empty state, the Save as template dialog, finished-run output.
 - **Images:** Pull dialog and its progress steps.
 - **Volumes and Networks:** Create dialogs.
 - **Files:** row ⋯ menu, Extract dialog, hidden files, empty selection toolbar.

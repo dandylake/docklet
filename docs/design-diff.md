@@ -5,7 +5,7 @@ Each M1 screen was compared with its board in `docs/design/png/` using screensho
 ## All screens
 
 - **Line height.** The app uses the browser's normal line height, like the boards. Fonts are Inter and JetBrains Mono from `@fontsource`, bundled with the app instead of loaded from Google Fonts, so a LAN-only install works offline. Glyphs can differ slightly from the PNGs because the boards were rendered with Google's builds.
-- **Header items from later milestones.** The search field is shown as designed but disabled and dimmed, with the tooltip "Coming in a later milestone" (plan decision 2). Dashboard works, and the Docklet logo links to it. Files works since M2, and Run… since M3: it opens the Run dialog on the current host.
+- **Header items from later milestones.** The search field is shown as designed but disabled and dimmed, with the tooltip "Coming in a later milestone" (plan decision 2). Dashboard works, and the Docklet logo links to it. Files works since M2, and Run… since M3: it opens the Run page on the current host.
 - **The host switcher (M5, not designed).** With one host, the page header names it as before. Once there are two, that name becomes a menu: each host with its status dot and "Remote · Offline · 6 containers", and on the Dashboard and Containers, All hosts ("2 hosts · 20 containers"). The choice is kept per browser, and links carry `?host=` so a shared link opens the right host.
 - **All hosts (M5, not designed).** The Dashboard shows one host strip per host, each linking to that host's dashboard, over one Needs attention list with a Host column. Containers shows one section per host, each with its own table, project groups and actions. The other pages always show one host. Each section's table sizes its own columns, so State and CPU can sit a few pixels apart from one section to the next.
 - **Lost connection to Docklet** is not designed. When the live stream has been down for 4 seconds, a banner styled like the States board's "remote host offline" bar appears under the header: "Lost the connection to Docklet. Reconnecting; live updates are paused until then."
@@ -356,24 +356,41 @@ Compared with `png/17-dialogs.png` (Delete, Permissions, Move to, New folder, Ne
   - Format is a segmented control: zip, tar.gz or tar. The archive goes into this folder, as the line under it says.
 - **All of them:** jobs (delete, move, copy, extract, compress) close their dialog once started and show progress in a notification, with Cancel where the job can be cancelled. Delete can't be. The folder reloads when the job ends.
 
-## 04 · Run dialog
+## 04 · Run
 
-Compared with `png/04-run-dialog.png` and the board's source, both tabs, the running view and the finished view, against the fake engine with a stand-in Docker CLI (`make dev-fake`).
+The board changed on 6 Dec 2026: Run is a page with Run and Templates tabs instead of a dialog, and Compose templates were added. Compared with the board's source; the PNG still shows the old dialog and needs a fresh export.
 
-- **Position.** The dialog opens 110 px from the top like every other dialog, not 48 px as on the board.
+- **A page at `/run`, with Templates at `/run/templates`.** Run… in the header is a link, outlined in blue while the page is open, and still disabled while the host is offline. Run… on an image row opens `/run?command=…` in docker run mode, and Use on a template opens `/run?template=<id>`. What's typed is kept while you visit other pages, until Cancel, Run another or a reload.
+- **The tab strip** uses the app's underlined tabs. The Templates count appears once the list has loaded.
 - **What will happen comes from the host.** The preview is asked for 400 ms after typing stops. Until the first answer the column reads "Paste a command to see what it will do." (or the compose equivalent), and "Checking…" with a spinner while it waits. Text that can't be parsed shows the reason in red in place of the rows.
-- **Checks have four levels.** As on the board, ✓ is green and ! amber. There are two levels the board doesn't show: an info line in grey (for example "Runs in the background: -d added, -it removed") and an error in red, which disables Run container or Deploy project. The button is also disabled while the preview is for other text than what's typed. The run is checked again on the host when it starts. If something changed in between, the dialog stays open and shows why, as an alert.
+- **Checks have four levels.** As on the board, ✓ is green and ! amber. There are two levels the board doesn't show: an info line in grey (for example "Runs in the background: -d added, -it removed") and an error in red, which disables Run container or Deploy project. The button is also disabled while the preview is for other text than what's typed. The run is checked again on the host when it starts; if something changed in between, the page shows why as an alert.
+- **"All template values are filled in"** is the panel's check, added above the host's checks when the file has fill-ins. While a value with no default is empty it is the only check, in red, naming the missing ones, and the host isn't asked.
+- **Template values.** A field is empty or holds a value; an empty field uses the default, which shows as its placeholder ("Required" when there's none). Picking a template fills the fields with its defaults, as on the board; secrets stay empty. Generate makes 24 letters and digits, which are safe anywhere in YAML. A pasted file with `${…}` gets the same fields, labelled from the names (MEDIA_DIR is "Media dir").
+- **The template picker** lists Blank first, then the templates by name, with "N values" on the right. Arrow keys move through it and Esc closes it.
 - **Saved to** shows the stacks folder's real path. A long path is cut from the left so its end stays visible, with the whole path in the tooltip.
-- **The compose editor** is a plain textarea over the coloured lines, with line numbers. It has no Tab indent, so Tab still moves focus.
-- **Running view** (not designed). It has the finished view's layout, with a spinner, "Running jellyfin…" or "Deploying media…", and a timer. The output streams in as it comes. The footer has Cancel run or Cancel deploy, Run in background (closes the dialog; the job carries on in a notification) and the primary button, busy.
+- **The compose editor** is a plain textarea over the coloured lines, with line numbers. Fill-ins are amber on a faint amber background, as on the board. It has no Tab indent, so Tab still moves focus.
+- **docker run mode** has no Save as template. The board's note says Save as template turns a command into a one-service Compose template; that conversion isn't built yet, so the button only shows in Compose mode.
+- **Running view** (not designed). It has the finished view's layout, with a spinner, "Running jellyfin…" or "Deploying media…", and a timer. The output streams in as it comes. Under it are "Keeps going if you leave this page." and Cancel run or Cancel deploy.
 - **Finished view.**
   - The time reads "finished in 41 s".
   - The output keeps the last 1000 lines, with "… N earlier lines not kept" above them.
   - Open container goes to the new container's page.
   - Open project goes to Containers filtered to the project. The filter shows as a chip, "Project media", with Clear.
   - The Open http://… button appears only when something publishes a port on the local host. It uses the address Docklet was opened with.
-- **Failed and cancelled views** (not designed). These use the finished view with a red or amber status: "Couldn't deploy media" and the last error line from Docker, or "Cancelled the deploy. Some containers may have started." The footer has Close, plus Back to edit when there's typed text to go back to. After a failed deploy, Back to edit may replace the compose.yaml that deploy left.
-- **Notifications.** A deploy finished or failed in the background gets View output in its notification. That reopens the dialog on the job, without the tabs.
+- **Failed and cancelled views** (not designed). These use the finished view with a red or amber status: "Couldn't deploy media" and the last error line from Docker, or "Cancelled the deploy. Some containers may have started." Under it are Run another and, when there's typed text to go back to, Back to edit. After a failed deploy, Back to edit may replace the compose.yaml that deploy left.
+- **Notifications.** A deploy finished or failed in the background gets View output in its notification. That opens `/run?job=<id>`, the job view without Back to edit.
+- **Templates tab.**
+  - The table is the app's table. Updated is relative ("2 days ago") with the time in the tooltip; Used reads "Not used yet", "Used once" or "Used N times". A deploy counts once it succeeds.
+  - Edit opens the template's compose.yaml in the file editor. The panel's templates folder is offered to the local host's Files as a location called "templates".
+  - Duplicate adds "<name> copy", unused. Delete… asks first, in a red confirm dialog that says deployed projects keep running.
+  - Import… picks a .yaml or .yml file on this computer and opens it in the Save dialog, titled Import template, named after the file (left empty for compose.yaml).
+  - New template opens the Save dialog, titled New template, over a one-service skeleton, then opens the new template in the file editor.
+  - "Stored in /state/templates" shows the panel's real folder.
+- **Save as template dialog.**
+  - The values come from the panel, which reads published ports (short and long syntax), bind folders, the time zone, image tags (unticked), and environment values. Secret-looking keys (PASSWORD, SECRET, TOKEN, KEY) are ticked and marked secret, and their value shows as dots. Other environment values are listed unticked. Values the panel can't read can still be made fill-ins by hand in the file.
+  - Two values can't share a fill-in name; the dialog says so and disables Save template.
+  - With nothing found it says so, and that `${NAME:-default}` can be written in the file later.
+  - The name is required; the description is optional.
 
 ## 13 · Settings · General
 

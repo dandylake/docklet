@@ -48,7 +48,7 @@ v1 covers every area below for a single machine; multi-host works through the sa
 | Area | v1 scope | Design status |
 | --- | --- | --- |
 | Dashboard | Host strip, usage chart, top consumers, events, needs attention, reclaimable space | Designed |
-| Containers | List with filters and Compose project grouping; start, stop, restart, remove, bulk actions; detail with overview, logs, stats, command console, files shortcut | Designed (list, detail, Run dialog) |
+| Containers | List with filters and Compose project grouping; start, stop, restart, remove, bulk actions; detail with overview, logs, stats, command console, files shortcut | Designed (list, detail, Run page and templates) |
 | Images | List, pull with progress, remove, prune unused; "used by" count | Designed |
 | Volumes | List, create, remove, prune; Browse opens the file explorer at the volume | Designed |
 | Networks | List, create, remove (not bridge, host, none) | Designed |
@@ -57,7 +57,9 @@ v1 covers every area below for a single machine; multi-host works through the sa
 | Search | One box across containers, images, volumes and files; `/` focuses it | Designed (header) |
 | Auth | Admin password + optional TOTP 2FA, first-run setup code, sessions, activity log | Setup, sign-in and Settings → Security designed |
 
-**Running containers.** A Run… button in every page header opens a dialog with two tabs. **Command** takes a pasted `docker run …` line; **Compose** takes a project name and a `compose.yaml`, saved to `/srv/stacks/<project>/compose.yaml` on the host. Both show a preview (image, name, ports, volumes, restart policy) and pre-flight checks (port free, bind path exists, name unused, risky flags such as `--privileged` or mounting `/`), then stream the CLI output and link to the new container or project. Compose files can be edited later in the file editor and redeployed. There is no custom container form.
+**Running containers.** A Run… button in every page header opens the Run page, which has two tabs, Run and Templates. On Run, **Compose project** takes a project name and a `compose.yaml`, saved to `/srv/stacks/<project>/compose.yaml` on the host; **docker run** takes a pasted `docker run …` line. Both show a preview (image, name, ports, volumes, restart policy) and pre-flight checks (port free, bind path exists, name unused, risky flags such as `--privileged` or mounting `/`), then stream the CLI output and link to the new container or project. Compose files can be edited later in the file editor and redeployed. There is no custom container form.
+
+**Compose templates.** A template is a normal `compose.yaml` kept on the panel (in `DOCKLET_STATE/templates`) whose values to fill in use Compose's own syntax with a default, such as `${MEDIA_DIR:-/srv/media}`. On Run, Compose mode can start from a template: each fill-in gets a field (secrets get a password field and Generate), and the panel writes the values into the file before it reaches the host, so the project's saved `compose.yaml` holds plain values. Save as template turns the file on the page into a template: Docklet suggests the values that usually change between installs (published ports, host folders, the time zone, image tags, secret-looking environment values), and secrets never keep a default. The Templates tab lists templates with their services, values to fill in, how often each was used and when it changed, with Use, Edit (in the file editor), Duplicate, Delete, Import and New template. Deleting a template never touches projects deployed from it.
 
 **Containers page (designed).** Filter by All, Running, Needs attention, Stopped; filter box for name, image or port; group by Compose project (collapsible, with Restart all and Stop all) or flat; bulk select with Start, Stop, Restart, Remove. Columns: name and image, state, CPU, memory with limit, ports, uptime, restarts, actions (Logs, Files, Start or Stop, more). **Container detail (designed):** summary strip, tabs for Logs, Console, Stats, Details, and a sidebar with health check results, ports, mounts (Browse), networks and labels.
 
@@ -177,7 +179,7 @@ The browser only ever talks to the panel. Every host-scoped route carries a host
 | `/fs/download` | GET | One file (Range supported) or many paths as zip, tar.gz or tar |
 | `/fs/extract`, `/fs/compress` | POST | Archive operations |
 
-`POST /run` takes `{mode: "command" | "compose", command | project + yaml}`; `POST /run/preview` returns the parsed preview and pre-flight checks without running anything. Output streams back line by line. `POST /stacks/{project}/redeploy` runs `docker compose up -d` again from the saved file.
+`POST /run` takes `{mode: "run" | "compose", command | project + yaml + pull}`, and for Compose optionally `values` (a fill-in's name to its value) and `template` (the id it came from); `POST /run/preview` takes the same and returns the parsed preview and pre-flight checks without running anything. The panel fills in the values before forwarding either to the host. A deploy runs as a background job whose output streams back line by line. `POST /stacks/{project}/redeploy` runs `docker compose up -d` again from the saved file.
 
 Endpoints added by the later designs:
 
@@ -193,6 +195,9 @@ Endpoints added by the later designs:
 | `/fs/upload/{id}` | POST, PATCH, HEAD | Chunked, resumable uploads (create, send chunk, query offset) |
 | `/volumes/{name}/backup` | GET | Stream a volume as .tar.gz |
 | `/prune` | POST | Prune selected categories as one job |
+| `/api/templates`, `/api/templates/{id}` | GET, POST, DELETE | List templates; get one with its YAML; save one with the chosen fill-ins `{name, description, yaml, fillIns}`; delete one |
+| `/api/templates/detect` | POST | The values in a Compose file worth turning into fill-ins |
+| `/api/templates/{id}/duplicate` | POST | Copy a template as "<name> copy" |
 
 Images, volumes and networks lists, create, remove and inspect use the Docker passthrough directly; size figures come from the cached `/system/df` job.
 
@@ -315,7 +320,7 @@ docker run -d --name docklet-agent --restart unless-stopped \
 | `DOCKLET_STACKS` | `/srv/stacks` | Where Compose projects are saved |
 | `DOCKER_HOST` | `unix:///var/run/docker.sock` | Docker endpoint for the local agent |
 | `DOCKLET_MAX_EDIT_MB` | `5` | Largest file the editor opens |
-| `DOCKLET_STATE` | `/state` | Small state directory: admin credentials (password hash, 2FA secret), sessions, hosts, agent credentials, activity log |
+| `DOCKLET_STATE` | `/state` | Small state directory: admin credentials (password hash, 2FA secret), sessions, hosts, agent credentials, activity log, Compose templates |
 
 The panel can also run without the socket on a separate small server; then every machine, including that one, runs an agent.
 

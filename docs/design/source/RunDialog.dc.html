@@ -11,9 +11,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#050607}
-a{color:#4C82FB;text-decoration:none}a:hover{color:#7FA6FF}
+body{margin:0;background:#0A0B0D}
+a{color:#E8EAED;text-decoration:none}a:hover{color:#FFFFFF}
 button{font:inherit;cursor:pointer}
+input:focus,select:focus{outline:2px solid #4C82FB;outline-offset:1px}
+.tr:hover{background:#1B1D22}
+.opt:hover{background:#26282D}
 ::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
 ::-webkit-scrollbar-thumb{background:#2C2F36;border-radius:999px;border:3px solid transparent;background-clip:padding-box}
@@ -27,104 +30,234 @@ input[type=checkbox]:checked::before{transform:translateY(-1px) rotate(45deg) sc
 input[type=checkbox]:focus{outline:none}input[type=checkbox]:focus-visible{outline:2px solid #4C82FB;outline-offset:2px}
 </style>
 </helmet>
-<div style="min-height: 100vh; background: rgba(5,6,7,0.96); color: #E8EAED; font-family: Inter, system-ui, sans-serif; font-size: 13px; display: flex; justify-content: center; align-items: flex-start; padding: 48px 16px; box-sizing: border-box">
-<div role="dialog" aria-label="Run" style="width: 100%; max-width: 880px; background: #141519; border: 1px solid #26282D; border-radius: 10px; display: flex; flex-direction: column; overflow: hidden">
+<div style="height: 100vh; background: #0A0B0D; color: #E8EAED; font-family: Inter, system-ui, sans-serif; font-size: 13px; display: flex; flex-direction: column; gap: 4px; position: relative">
 
-<div style="display: flex; align-items: center; gap: 16px; padding: 14px 20px; border-bottom: 1px solid #26282D">
-<h1 style="margin: 0; font-size: 16px; font-weight: 600">Run</h1>
-<div role="tablist" style="display: flex; gap: 2px; background: #0A0B0D; padding: 3px; border-radius: 6px"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="2"><button role="tab" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for></div>
-<span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8A919E; margin-left: auto"><span style="width: 6px; height: 6px; border-radius: 50%; background: #2EBD85"></span>on homelab-01</span>
-<a href="Main.dc.html" aria-label="Close" style="width: 32px; height: 32px; border-radius: 6px; display: grid; place-items: center; color: #8A919E"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></a>
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; background: #141519; padding: 0 16px; min-height: 52px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; letter-spacing: -0.02em"><svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 0h36a14 14 0 0 1 14 14v36a14 14 0 0 1-14 14H14A14 14 0 0 1 0 50V14A14 14 0 0 1 14 0z" fill="#0A0B0D"></path><rect x="1" y="1" width="62" height="62" rx="13" fill="none" stroke="#2C2F36" stroke-width="2"></rect><path d="M16 24l9 8-9 8" fill="none" stroke="#4C82FB" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"></path><rect x="30" y="38" width="18" height="4.5" rx="2.25" fill="#FFFFFF"></rect><rect x="36" y="15" width="14" height="11" rx="2.5" fill="#2EBD85"></rect></svg>Docklet</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: stretch; align-self: stretch; gap: 4px; flex: 1 1 400px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="6"><a href="{{n.href}}" style="{{n.style}}">{{n.label}}</a></sc-for>
+</nav>
+<label style="display: flex; align-items: center; gap: 8px; background: #0A0B0D; border-radius: 6px; padding: 0 10px; height: 32px; flex: 0 1 320px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A919E" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input aria-label="Search everything" placeholder="Search containers, images, volumes, files" style="background: none; border: 0; outline: none; color: #E8EAED; font: inherit; width: 100%"></label>
+<a href="RunDialog.dc.html" aria-current="page" style="display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 6px; background: #26282D; color: #E8EAED; font-weight: 500; box-shadow: inset 0 0 0 1px #4C82FB"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Run…</a>
+<a href="Settings.dc.html" aria-label="Settings" style="width: 32px; height: 32px; border-radius: 6px; display: grid; place-items: center; background: #26282D; color: #E8EAED"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></a>
+</header>
+
+<div style="flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 4px">
+
+<section aria-label="Run" style="background: #141519; padding: 0 20px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 16px; border-bottom: 1px solid #26282D">
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 0"><h1 style="margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em">Run</h1></div>
+<div role="tablist" aria-label="Section" style="display: flex; gap: 20px; flex: 1 1 300px"><sc-for list="{{pages}}" as="p" hint-placeholder-count="2"><button role="tab" aria-selected="{{p.on}}" onClick="{{p.pick}}" style="{{p.style}}">{{p.label}} <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E">{{p.count}}</span></button></sc-for></div>
+<span style="align-self: center; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 6px; background: #0A0B0D; font-size: 12px; color: #C4C8CF"><span style="width: 6px; height: 6px; border-radius: 50%; background: #2EBD85"></span>on homelab-01</span>
+</section>
+
+<sc-if value="{{runPage}}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{editing}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1">
+<section aria-label="Input" style="flex: 3 1 560px; min-width: 0; background: #141519; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<div role="group" aria-label="Mode" style="display: flex; gap: 2px; background: #0A0B0D; padding: 3px; border-radius: 6px"><sc-for list="{{modes}}" as="m" hint-placeholder-count="2"><button onClick="{{m.pick}}" style="{{m.style}}">{{m.label}}</button></sc-for></div>
+<span style="flex: 1; font-size: 12px; color: #8A919E">{{modeHint}}</span>
+<button onClick="{{openSave}}" style="height: 34px; padding: 0 12px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-size: 12px; font-weight: 500; white-space: nowrap">Save as template…</button>
 </div>
 
-<sc-if value="{{editing}}" hint-placeholder-val="{{ true }}">
-<div style="display: flex; flex-wrap: wrap; gap: 0">
-<div style="flex: 3 1 460px; min-width: 0; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; border-right: 1px solid #26282D">
+<sc-if value="{{isCompose}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 2 1 280px; position: relative"><span style="font-size: 12px; color: #8A919E">Template</span>
+<button onClick="{{togglePicker}}" aria-haspopup="listbox" style="display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: 6px; border: 1px solid #2C2F36; background: #0A0B0D; color: #E8EAED; font-size: 12px; text-align: left"><span style="flex: 1">{{tplLabel}}</span><span style="color: #8A919E">▾</span></button>
+<sc-if value="{{pickerOpen}}" hint-placeholder-val="{{ false }}">
+<div role="listbox" style="position: absolute; top: 62px; left: 0; right: 0; z-index: 5; padding: 6px; border-radius: 8px; background: #1B1D22; border: 1px solid #2C2F36; box-shadow: 0 12px 32px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{tplOptions}}" as="o" hint-placeholder-count="4"><button role="option" class="opt" aria-selected="{{o.on}}" onClick="{{o.pick}}" style="{{o.style}}"><span style="display: flex; flex-direction: column; gap: 2px; text-align: left; flex: 1"><span style="font-weight: 500">{{o.name}}</span><span style="font-size: 11px; color: #8A919E">{{o.desc}}</span></span><span style="font-size: 11px; color: #8A919E">{{o.meta}}</span></button></sc-for>
+<a href="#" onClick="{{toTemplates}}" style="padding: 8px 10px 4px; font-size: 12px; color: #4C82FB; border-top: 1px solid #2C2F36; margin-top: 4px">Manage templates →</a>
+</div>
+</sc-if>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 160px"><span style="font-size: 12px; color: #8A919E">Project name</span><input value="{{projName}}" aria-label="Project name" style="height: 34px; background: #0A0B0D; border: 1px solid #2C2F36; border-radius: 6px; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 0 10px; box-sizing: border-box; width: 100%"></label>
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 220px"><span style="font-size: 12px; color: #8A919E">Saved to</span><span style="height: 34px; display: flex; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C4C8CF">{{savedTo}}</span></div>
+</div>
+
+<sc-if value="{{hasVars}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 8px; background: #0F1013">
+<span style="display: flex; justify-content: space-between; font-size: 12px"><span style="font-weight: 600">Template values</span><span style="color: #8A919E">Filled in when you deploy · saved as plain values in compose.yaml</span></span>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 14px">
+<sc-for list="{{vars}}" as="v" hint-placeholder-count="5"><label style="display: flex; flex-direction: column; gap: 5px"><span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #C4C8CF">{{v.label}}<span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #5B616B">{{v.name}}</span><sc-if value="{{v.secret}}" hint-placeholder-val="{{ false }}"><span style="padding: 0 5px; border-radius: 3px; background: rgba(245,165,36,0.16); color: #F5A524; font-size: 10px; font-weight: 600">secret</span></sc-if></span><span style="display: flex; gap: 6px"><input type="{{v.type}}" value="{{v.value}}" aria-label="{{v.label}}" style="height: 34px; background: #0A0B0D; border: 1px solid #2C2F36; border-radius: 6px; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 0 10px; box-sizing: border-box; width: 100%"><sc-if value="{{v.secret}}" hint-placeholder-val="{{ false }}"><button style="height: 34px; padding: 0 12px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-size: 12px; font-weight: 500; white-space: nowrap">Generate</button></sc-if></span></label></sc-for>
+</div>
+</div>
+</sc-if>
+
+<div style="display: flex; background: #0A0B0D; border: 1px solid #26282D; border-radius: 6px; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.75; overflow: auto; min-height: 220px">
+<div aria-hidden="true" style="padding: 12px 10px; color: #4A4F59; text-align: right; user-select: none; white-space: pre; border-right: 1px solid #1E2025">{{lineNums}}</div>
+<div style="padding: 12px 14px; white-space: pre; flex: 1"><sc-for list="{{yaml}}" as="y" hint-placeholder-count="17"><div><sc-for list="{{y.parts}}" as="t" hint-placeholder-count="3"><span style="{{t.s}}">{{t.t}}</span></sc-for></div></sc-for></div>
+</div>
+<label style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #C4C8CF"><input type="checkbox" checked>Pull newer images before starting</label>
+</sc-if>
 
 <sc-if value="{{isCommand}}" hint-placeholder-val="{{ true }}">
-<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #8A919E">Paste a docker run command</span>
-<textarea aria-label="docker run command" rows="7" style="background: #0A0B0D; border: 1px solid #26282D; border-radius: 6px; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.7; padding: 10px 12px; resize: vertical">docker run -d --name jellyfin \
+<div style="display: flex; background: #0A0B0D; border: 1px solid #26282D; border-radius: 6px; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.75; min-height: 260px">
+<div aria-hidden="true" style="padding: 12px 10px; color: #4A4F59; text-align: right; user-select: none; white-space: pre; border-right: 1px solid #1E2025">1
+2
+3
+4
+5
+6</div>
+<textarea aria-label="docker run command" spellcheck="false" style="flex: 1; background: none; border: 0; outline: none; resize: vertical; color: #E8EAED; font: inherit; padding: 12px 14px; min-height: 236px">docker run -d --name jellyfin \
   -p 8096:8096 \
   -v jellyfin_config:/config \
   -v /srv/media:/media:ro \
   --restart unless-stopped \
-  jellyfin/jellyfin:10.10</textarea></label>
-<span style="font-size: 11px; color: #8A919E">Runs exactly as typed with the Docker CLI on this host. Multi-line commands with \ are fine.</span>
+  jellyfin/jellyfin:10.10</textarea>
+</div>
+<span style="font-size: 12px; color: #8A919E">Templates are Compose files. Save as template turns this command into a one-service Compose template.</span>
 </sc-if>
+</section>
 
-<sc-if value="{{isCompose}}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; flex-wrap: wrap; gap: 10px">
-<label style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 160px"><span style="font-size: 12px; color: #8A919E">Project name</span><input value="media" aria-label="Project name" style="height: 32px; background: #0A0B0D; border: 1px solid #26282D; border-radius: 6px; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 0 10px"></label>
-<div style="display: flex; flex-direction: column; gap: 6px; flex: 2 1 240px"><span style="font-size: 12px; color: #8A919E">Saved to</span><span style="height: 32px; display: flex; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C4C8CF">/srv/stacks/media/compose.yaml</span></div>
+<aside aria-label="What will happen" style="flex: 2 1 340px; min-width: 0; background: #141519; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 600">What will happen</h2>
+<sc-for list="{{preview}}" as="p" hint-placeholder-count="5"><div style="display: flex; gap: 12px; font-size: 12px; padding-bottom: 8px; border-bottom: 1px solid #1E2025"><span style="width: 76px; flex: none; color: #8A919E">{{p.k}}</span><span style="flex: 1; font-family: 'JetBrains Mono', monospace; overflow-wrap: anywhere; white-space: pre-line">{{p.v}}</span></div></sc-for>
+<div style="display: flex; flex-direction: column; gap: 7px; padding-top: 2px"><sc-for list="{{checks}}" as="c" hint-placeholder-count="3"><div style="display: flex; gap: 8px; font-size: 12px; line-height: 1.45"><span style="{{c.iconStyle}}">{{c.icon}}</span><span style="color: #C4C8CF">{{c.text}}</span></div></sc-for></div>
+</aside>
 </div>
-<div style="display: flex; background: #0A0B0D; border: 1px solid #26282D; border-radius: 6px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.7; overflow: auto; max-height: 300px">
-<div aria-hidden="true" style="padding: 10px 8px; color: #5B616B; text-align: right; user-select: none; white-space: pre; border-right: 1px solid #1E2025">{{lineNums}}</div>
-<div style="padding: 10px 12px; white-space: pre; flex: 1"><sc-for list="{{yaml}}" as="y" hint-placeholder-count="16"><div><span style="color: #8A919E">{{y.indent}}</span><span style="color: #A9C3FF">{{y.key}}</span><span style="color: #C4C8CF">{{y.rest}}</span></div></sc-for></div>
-</div>
-<label style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #C4C8CF"><input type="checkbox" checked style="accent-color: #4C82FB">Pull newer images before starting</label>
-</sc-if>
-</div>
-
-<div style="flex: 2 1 280px; min-width: 0; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; background: #121316">
-<h2 style="margin: 0; font-size: 13px; font-weight: 600">What will happen</h2>
-<sc-for list="{{preview}}" as="p" hint-placeholder-count="5"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; color: #8A919E">{{p.k}}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; overflow-wrap: anywhere; white-space: pre-line">{{p.v}}</span></div></sc-for>
-<div style="display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid #26282D">
-<sc-for list="{{checks}}" as="c" hint-placeholder-count="3"><div style="display: flex; gap: 8px; font-size: 12px; line-height: 1.45"><span style="{{c.iconStyle}}">{{c.icon}}</span><span style="color: #C4C8CF">{{c.text}}</span></div></sc-for>
-</div>
-</div>
-</div>
-<div style="display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-top: 1px solid #26282D">
-<span style="font-size: 12px; color: #8A919E">{{footNote}}</span>
-<a href="Main.dc.html" style="margin-left: auto; height: 32px; padding: 0 14px; border-radius: 6px; display: inline-flex; align-items: center; color: #C4C8CF">Cancel</a>
+<div style="position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 20px; background: #1B1D22; border-top: 1px solid #2C2F36">
+<span style="flex: 1 1 300px; font-size: 12px; color: #8A919E">{{footNote}}</span>
+<a href="Main.dc.html" style="height: 32px; padding: 0 14px; border-radius: 6px; display: inline-flex; align-items: center; color: #C4C8CF">Cancel</a>
 <button onClick="{{run}}" style="height: 32px; padding: 0 16px; border-radius: 6px; border: 0; background: #4C82FB; color: #FFFFFF; font-weight: 600">{{runLabel}}</button>
 </div>
 </sc-if>
 
 <sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
-<div style="padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
-<div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 6px; background: rgba(46,189,133,0.10)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2EBD85" stroke-width="2.5" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg><span style="font-weight: 500">{{doneTitle}}</span><span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8A919E">finished in 41 s</span></div>
-<div role="log" aria-label="Output" style="background: #0A0B0D; border: 1px solid #26282D; border-radius: 6px; padding: 10px 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.7; color: #C4C8CF; max-height: 280px; overflow: auto"><sc-for list="{{output}}" as="o" hint-placeholder-count="8"><div style="{{o.style}}">{{o.text}}</div></sc-for></div>
-</div>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 20px; border-top: 1px solid #26282D">
-<button onClick="{{back}}" style="height: 32px; padding: 0 12px; border-radius: 6px; border: 0; background: none; color: #8A919E">Run another</button>
-<a href="ContainerDetail.dc.html" style="margin-left: auto; height: 32px; padding: 0 14px; border-radius: 6px; background: #26282D; color: #E8EAED; display: inline-flex; align-items: center">{{openLabel}}</a>
-<a href="#" style="height: 32px; padding: 0 14px; border-radius: 6px; background: #26282D; color: #E8EAED; display: inline-flex; align-items: center">Open http://homelab-01:8096</a>
-</div>
+<section aria-label="Result" style="background: #141519; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; flex: 1">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 6px; background: rgba(46,189,133,0.10)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2EBD85" stroke-width="2.5" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg><span style="font-weight: 500">{{doneTitle}}</span><span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8A919E">finished in 41 s</span></div>
+<div role="log" aria-label="Output" style="background: #0A0B0D; border: 1px solid #26282D; border-radius: 6px; padding: 12px 14px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.75; color: #C4C8CF; min-height: 300px; overflow: auto"><sc-for list="{{output}}" as="o" hint-placeholder-count="9"><div style="{{o.style}}">{{o.text}}</div></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><button onClick="{{back}}" style="height: 32px; padding: 0 12px; border-radius: 6px; border: 0; background: none; color: #8A919E">Run another</button><a href="ContainerDetail.dc.html" style="margin-left: auto; height: 32px; padding: 0 14px; border-radius: 6px; background: #26282D; color: #E8EAED; display: inline-flex; align-items: center">{{openLabel}}</a><a href="#" style="height: 32px; padding: 0 14px; border-radius: 6px; background: #26282D; color: #E8EAED; display: inline-flex; align-items: center">Open http://homelab-01:8096</a></div>
+</section>
+</sc-if>
 </sc-if>
 
+<sc-if value="{{tplPage}}" hint-placeholder-val="{{ false }}">
+<section aria-label="Templates" style="background: #141519; flex: 1; display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid #26282D">
+<div style="display: flex; flex-direction: column; gap: 3px; flex: 1 1 320px"><h2 style="margin: 0; font-size: 15px; font-weight: 600">Templates</h2><span style="font-size: 12px; color: #8A919E">Reusable Compose files with fill-in values. Stored in /state/templates.</span></div>
+<button onClick="{{toggleEmpty}}" style="background: none; border: 0; color: #8A919E; font-size: 12px; padding: 0">{{emptyToggle}}</button>
+<button style="height: 34px; padding: 0 12px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-size: 12px; font-weight: 500; white-space: nowrap">Import…</button>
+<button onClick="{{openSave}}" style="height: 34px; padding: 0 12px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-size: 12px; font-weight: 500; white-space: nowrap">New template</button>
+</div>
+<sc-if value="{{noTemplates}}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; padding: 64px 24px">
+<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#4C82FB" stroke-width="1.6" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h6M9 17h4"></path></svg>
+<h3 style="margin: 0; font-size: 16px; font-weight: 600">No templates yet</h3>
+<p style="margin: 0; max-width: 460px; font-size: 13px; color: #8A919E; line-height: 1.55">Save a Compose project you deploy often as a template, and pick which values to fill in each time (ports, folders, passwords). Then choose it on the Run page.</p>
+<div style="display: flex; gap: 8px"><button onClick="{{openSave}}" style="height: 34px; padding: 0 12px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-size: 12px; font-weight: 500; white-space: nowrap">New template</button><button onClick="{{toRun}}" style="height: 34px; padding: 0 12px; border-radius: 6px; border: 0; background: #26282D; color: #E8EAED; font-size: 12px; font-weight: 500; white-space: nowrap">Go to Run</button></div>
+</div>
+</sc-if>
+<sc-if value="{{someTemplates}}" hint-placeholder-val="{{ true }}">
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; min-width: 860px; font-size: 12px">
+<thead><tr style="color: #8A919E; font-size: 11px; text-align: left"><th style="padding: 10px 20px; font-weight: 400">Template</th><th style="padding: 10px 8px; font-weight: 400">Services</th><th style="padding: 10px 8px; font-weight: 400">Values to fill in</th><th style="padding: 10px 8px; font-weight: 400">Used</th><th style="padding: 10px 8px; font-weight: 400">Updated</th><th style="padding: 10px 20px; font-weight: 400; text-align: right">Actions</th></tr></thead>
+<tbody>
+<sc-for list="{{tplRows}}" as="t" hint-placeholder-count="3">
+<tr class="tr" style="height: 58px; border-top: 1px solid #1E2025">
+<td style="padding: 0 20px"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">{{t.name}}</span><span style="color: #8A919E">{{t.desc}}</span></span></td>
+<td style="padding: 0 8px; font-family: 'JetBrains Mono', monospace; color: #C4C8CF">{{t.services}}</td>
+<td style="padding: 0 8px"><span style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{t.vars}}" as="v" hint-placeholder-count="3"><span style="{{v.s}}">{{v.t}}</span></sc-for></span></td>
+<td style="padding: 0 8px; color: #C4C8CF">{{t.used}}</td>
+<td style="padding: 0 8px; color: #C4C8CF">{{t.updated}}</td>
+<td style="padding: 0 20px; text-align: right; white-space: nowrap"><button onClick="{{t.use}}" style="height: 28px; padding: 0 10px; margin-left: 4px; border-radius: 4px; border: 0; background: #26282D; color: #E8EAED; font-size: 12px">Use</button><a href="FileEditor.dc.html" style="display: inline-flex; align-items: center; height: 26px; padding: 0 10px; margin-left: 4px; border-radius: 4px; border: 1px solid #2C2F36; color: #C4C8CF; font-size: 12px">Edit</a><button style="height: 28px; padding: 0 10px; margin-left: 4px; border-radius: 4px; border: 1px solid #2C2F36; background: none; color: #C4C8CF; font-size: 12px">Duplicate</button><button style="height: 28px; padding: 0 10px; margin-left: 4px; border-radius: 4px; border: 1px solid #2C2F36; background: none; color: #F0616D; font-size: 12px">Delete…</button></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<div style="margin: 16px 20px 20px; padding: 14px 16px; border-radius: 8px; background: #0F1013; display: flex; flex-wrap: wrap; gap: 16px; align-items: center"><span style="flex: 1 1 320px; font-size: 12px; color: #C4C8CF; line-height: 1.55">A template is a normal compose.yaml. Values to fill in use Compose's own syntax with a default, for example <span style="font-family: 'JetBrains Mono', monospace; color: #A9C3FF">${MEDIA_DIR:-/srv/media}</span>. Deleting a template never touches projects deployed from it.</span></div>
+</sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{saving}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(5,6,7,0.72); display: flex; align-items: flex-start; justify-content: center; padding: 80px 16px; z-index: 10">
+<div role="dialog" aria-label="Save as template" style="width: 100%; max-width: 600px; background: #141519; border: 1px solid #26282D; border-radius: 10px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; padding: 14px 18px; border-bottom: 1px solid #26282D"><h2 style="margin: 0; font-size: 16px; font-weight: 600; flex: 1">Save as template</h2><button onClick="{{closeSave}}" aria-label="Close" style="width: 28px; height: 28px; border-radius: 6px; border: 0; background: none; color: #8A919E">×</button></div>
+<div style="padding: 16px 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px"><label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #8A919E">Name</span><input value="Media stack" aria-label="Template name" style="height: 34px; background: #0A0B0D; border: 1px solid #2C2F36; border-radius: 6px; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 0 10px; box-sizing: border-box; width: 100%"></label><label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #8A919E">Description</span><input value="Jellyfin with Jellyseerr requests" aria-label="Description" style="height: 34px; background: #0A0B0D; border: 1px solid #2C2F36; border-radius: 6px; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 0 10px; box-sizing: border-box; width: 100%"></label></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600">Turn these values into fill-ins</span><span style="font-size: 12px; color: #8A919E">Docklet found values that usually change between installs. Ticked ones are asked for each time; the current value becomes the default.</span></div>
+<div style="display: flex; flex-direction: column; border-radius: 8px; background: #0F1013; padding: 4px 12px">
+<div style="display: grid; grid-template-columns: 24px minmax(0, 1.2fr) minmax(0, 1fr) 64px; gap: 10px; padding: 8px 0; font-size: 11px; color: #8A919E"><span></span><span>Value found</span><span>Fill-in name</span><span>Secret</span></div>
+<sc-for list="{{candidates}}" as="c" hint-placeholder-count="6"><div style="display: grid; grid-template-columns: 24px minmax(0, 1.2fr) minmax(0, 1fr) 64px; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid #1E2025; font-size: 12px"><input type="checkbox" checked="{{c.on}}" onChange="{{c.flip}}" aria-label="{{c.aria}}"><span style="display: flex; flex-direction: column; gap: 1px; min-width: 0"><span style="font-family: 'JetBrains Mono', monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{c.value}}</span><span style="font-size: 11px; color: #8A919E">{{c.where}}</span></span><input value="{{c.name}}" aria-label="{{c.nameAria}}" style="height: 28px; background: #0A0B0D; border: 1px solid #2C2F36; border-radius: 4px; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 0 8px; min-width: 0"><span style="display: grid; place-items: center"><input type="checkbox" checked="{{c.secret}}" onChange="{{c.flipSecret}}" aria-label="{{c.secretAria}}"></span></div></sc-for>
+</div>
+<span style="font-size: 11px; color: #8A919E; line-height: 1.5">Secret values are never saved in the template: their default is left empty and they are asked for (or generated) on each deploy.</span>
+</div>
+<div style="display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid #26282D"><button onClick="{{closeSave}}" style="height: 32px; padding: 0 14px; border-radius: 6px; border: 0; background: none; color: #C4C8CF">Cancel</button><button onClick="{{saveDone}}" style="height: 32px; padding: 0 16px; border-radius: 6px; border: 0; background: #4C82FB; color: #FFFFFF; font-weight: 600">Save template</button></div>
+</div>
+</div>
+</sc-if>
 </div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { tab: 'Command', step: 'edit' }; }
+  constructor(p) { super(p); this.state = { page: 'run', mode: 'Compose', tpl: 'media', picker: false, step: 'edit', save: false, empty: false, cand: { p1: true, p2: true, dir: true, tz: true, tag: false, pw: true }, sec: { pw: true } }; }
   renderVals() {
-    const G = '#2EBD85', A = '#F5A524', B = '#4C82FB', MUTED = '#8A919E';
-    const seg = (on) => 'border: 0; border-radius: 4px; padding: 5px 12px; font-size: 12px; ' + (on ? 'background: #26282D; color: #E8EAED' : 'background: none; color: ' + MUTED);
-    const tab = this.state.tab, cmd = tab === 'Command';
-    const tabs = [['Command', 'docker run'], ['Compose', 'compose.yaml']].map(([k, label]) => ({ label, style: seg(tab === k), pick: () => this.setState({ tab: k, step: 'edit' }) }));
-    const yamlSrc = ['services:', '  jellyfin:', '    image: jellyfin/jellyfin:10.10', '    restart: unless-stopped', '    ports:', '      - "8096:8096"', '    volumes:', '      - jellyfin_config:/config', '      - /srv/media:/media:ro', '  jellyseerr:', '    image: fallenbagel/jellyseerr:2.1', '    restart: unless-stopped', '    ports:', '      - "5055:5055"', '    depends_on: [jellyfin]', 'volumes:', '  jellyfin_config:'];
-    const yaml = yamlSrc.map((l) => { const m = l.match(/^(\s*)(- )?([A-Za-z_]+:)?(.*)$/); return { indent: m[1] + (m[2] || ''), key: m[3] || '', rest: m[4] }; });
-    const lineNums = yamlSrc.map((_, i) => i + 1).join('\n');
+    const G = '#2EBD85', R = '#F0616D', A = '#F5A524', B = '#4C82FB', MUTED = '#8A919E';
+    const st = this.state;
+    const seg = (on) => 'border: 0; border-radius: 4px; padding: 6px 14px; font-size: 12px; ' + (on ? 'background: #26282D; color: #E8EAED' : 'background: none; color: ' + MUTED);
+    const nav = [['Dashboard', 'Main.dc.html'], ['Containers', 'Containers.dc.html'], ['Images', 'Images.dc.html'], ['Volumes', 'Volumes.dc.html'], ['Networks', 'Networks.dc.html'], ['Files', 'Files.dc.html']].map(([label, href]) => ({ label, href, style: 'display: flex; align-items: center; padding: 0 10px; font-weight: 500; border-bottom: 2px solid transparent; color: ' + MUTED }));
+    const T = {
+      media: { name: 'Media stack', desc: 'Jellyfin with Jellyseerr requests', services: 'jellyfin, jellyseerr', used: 'Used 3 times', updated: '2 days ago', project: 'media',
+        vars: [['Jellyfin port', 'JELLYFIN_PORT', '8096'], ['Jellyseerr port', 'SEERR_PORT', '5055'], ['Media folder', 'MEDIA_DIR', '/srv/media'], ['Time zone', 'TZ', 'America/Toronto']],
+        yaml: ['services:', '  jellyfin:', '    image: jellyfin/jellyfin:10.10', '    restart: unless-stopped', '    ports:', '      - "${JELLYFIN_PORT:-8096}:8096"', '    volumes:', '      - jellyfin_config:/config', '      - ${MEDIA_DIR:-/srv/media}:/media:ro', '  jellyseerr:', '    image: fallenbagel/jellyseerr:2.1', '    restart: unless-stopped', '    environment:', '      - TZ=${TZ:-America/Toronto}', '    ports:', '      - "${SEERR_PORT:-5055}:5055"', 'volumes:', '  jellyfin_config:'] },
+      pg: { name: 'Postgres database', desc: 'Postgres with a named volume and a strong password', services: 'db', used: 'Used 5 times', updated: '3 weeks ago', project: 'billing-db',
+        vars: [['Postgres version', 'PG_VERSION', '16'], ['Database name', 'DB_NAME', 'billing'], ['User', 'DB_USER', 'billing'], ['Password', 'DB_PASSWORD', '', true], ['Host port', 'PORT', '5433']],
+        yaml: ['services:', '  db:', '    image: postgres:${PG_VERSION:-16}', '    restart: unless-stopped', '    environment:', '      - POSTGRES_DB=${DB_NAME}', '      - POSTGRES_USER=${DB_USER}', '      - POSTGRES_PASSWORD=${DB_PASSWORD}', '    ports:', '      - "${PORT:-5432}:5432"', '    volumes:', '      - data:/var/lib/postgresql/data', 'volumes:', '  data:'] },
+      site: { name: 'Static site', desc: 'nginx serving a folder', services: 'web', used: 'Used once', updated: '1 month ago', project: 'docs-site',
+        vars: [['Site folder', 'SITE_DIR', '/srv/www/docs'], ['Host port', 'PORT', '8088']],
+        yaml: ['services:', '  web:', '    image: nginx:1.27-alpine', '    restart: unless-stopped', '    ports:', '      - "${PORT:-8080}:80"', '    volumes:', '      - ${SITE_DIR}:/usr/share/nginx/html:ro'] }
+    };
+    const blank = { name: 'Blank', desc: 'Write or paste your own compose.yaml', project: 'my-project', vars: [], yaml: ['services:', '  app:', '    image: ', '    restart: unless-stopped'] };
+    const empty = st.empty;
+    const pages = [['run', 'Run', ''], ['templates', 'Templates', empty ? '0' : '3']].map(([k, label, count]) => ({ label, count, on: st.page === k ? 'true' : 'false', pick: () => this.setState({ page: k, picker: false }),
+      style: 'background: none; border: 0; padding: 0 2px; font-size: 13px; font-weight: 500; border-bottom: 2px solid ' + (st.page === k ? B + '; color: #E8EAED' : 'transparent; color: ' + MUTED) }));
+    const isCompose = st.mode === 'Compose';
+    const modes = [['Compose', 'Compose project'], ['Command', 'docker run']].map(([k, label]) => ({ label, style: seg(st.mode === k), pick: () => this.setState({ mode: k, step: 'edit' }) }));
+    const cur = empty ? blank : (T[st.tpl] || blank);
+    const tplOptions = [['', blank], ...(empty ? [] : Object.entries(T))].map(([k, t]) => ({ name: t.name, desc: t.desc, meta: t.vars.length ? t.vars.length + ' values' : '', on: (st.tpl || '') === k ? 'true' : 'false',
+      pick: () => this.setState({ tpl: k, picker: false }),
+      style: 'display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 6px; color: #E8EAED; font-size: 12px; background: ' + ((st.tpl || '') === k ? '#26282D' : 'none') }));
+    const vars = cur.vars.map(([label, name, value, secret]) => ({ label, name, value: secret ? 'kX9#p2vQ7mL4zR8w' : value, secret: !!secret, type: secret ? 'password' : 'text' }));
+    const VR = /(\$\{[A-Z_]+(?::-[^}]*)?\})/;
+    const yaml = cur.yaml.map((l) => {
+      const m = l.match(/^(\s*)(- )?([A-Za-z_]+:)?(.*)$/);
+      const parts = [{ t: m[1] + (m[2] || ''), s: 'color: ' + MUTED }];
+      if (m[3]) parts.push({ t: m[3], s: 'color: #A9C3FF' });
+      m[4].split(VR).forEach((seg2) => { if (!seg2) return; const isVar = VR.test(seg2); parts.push({ t: seg2, s: isVar ? 'color: #F2C46D; background: rgba(242,196,109,0.10); border-radius: 3px' : 'color: ' + (/"/.test(seg2) ? '#8FD3A8' : '#D5D8DE') }); });
+      return { parts };
+    });
+    const lineNums = cur.yaml.map((_, i) => i + 1).join('\n');
     const kv = (k, v) => ({ k, v });
-    const preview = cmd
-      ? [kv('Image', 'jellyfin/jellyfin:10.10 · will be pulled'), kv('Container', 'jellyfin'), kv('Ports', '8096 → 8096/tcp'), kv('Volumes', 'jellyfin_config (new) → /config\n/srv/media → /media, read-only'), kv('Restart', 'unless-stopped')]
-      : [kv('Project', 'media · 2 services'), kv('Images', 'jellyfin/jellyfin:10.10, fallenbagel/jellyseerr:2.1'), kv('Ports', '8096, 5055'), kv('Volumes', 'media_jellyfin_config (new)\n/srv/media → /media, read-only'), kv('Network', 'media_default (new)')];
+    const preview = isCompose
+      ? (st.tpl === 'pg' && !empty ? [kv('Project', 'billing-db · 1 service'), kv('Image', 'postgres:16'), kv('Ports', '5433 → 5432'), kv('Volumes', 'billing-db_data (new)'), kv('Saved as', 'compose.yaml with the values filled in')]
+        : [kv('Project', cur.project + ' · ' + (cur.services ? cur.services.split(', ').length + ' services' : 'from your file')), kv('Images', 'jellyfin/jellyfin:10.10\nfallenbagel/jellyseerr:2.1'), kv('Ports', '8096, 5055'), kv('Volumes', 'media_jellyfin_config (new)\n/srv/media → /media, read-only'), kv('Saved as', 'compose.yaml with the values filled in')])
+      : [kv('Image', 'jellyfin/jellyfin:10.10\nwill be pulled (1.21 GB)'), kv('Container', 'jellyfin'), kv('Ports', '8096 → 8096/tcp'), kv('Volumes', 'jellyfin_config (new) → /config\n/srv/media → /media, read-only'), kv('Restart', 'unless-stopped')];
     const ck = (ok, text) => ({ text, icon: ok ? '✓' : '!', iconStyle: 'width: 12px; flex: none; font-weight: 700; color: ' + (ok ? G : A) });
-    const checks = cmd
-      ? [ck(true, 'Port 8096 is free'), ck(true, '/srv/media exists on homelab-01'), ck(true, 'Name jellyfin is not in use')]
-      : [ck(true, 'Ports 8096 and 5055 are free'), ck(true, 'compose.yaml is valid'), ck(false, 'jellyseerr has no memory limit; consider adding mem_limit')];
-    const output = (cmd
-      ? [['$ docker run -d --name jellyfin … jellyfin/jellyfin:10.10', B], ['Unable to find image locally, pulling', null], ['10.10: Pulling from jellyfin/jellyfin', null], ['a2318d6c47ec: Pull complete', null], ['5b1f7c8e0d33: Pull complete', null], ['Digest: sha256:7e4c…91ab', null], ['Status: Downloaded newer image for jellyfin/jellyfin:10.10', null], ['c41d8e0f2a77b9e3… started', G]]
-      : [['$ docker compose -p media -f /srv/stacks/media/compose.yaml up -d', B], ['[+] Pulling 2/2', null], [' ✔ jellyfin Pulled', null], [' ✔ jellyseerr Pulled', null], ['[+] Running 4/4', null], [' ✔ Network media_default        Created', null], [' ✔ Volume "media_jellyfin_config" Created', null], [' ✔ Container media-jellyfin-1   Started', G], [' ✔ Container media-jellyseerr-1 Started', G]])
+    const checks = isCompose ? [ck(true, 'All template values are filled in'), ck(true, 'Ports are free'), ck(true, 'Project name is not in use')] : [ck(true, 'Port 8096 is free'), ck(true, '/srv/media exists on homelab-01'), ck(true, 'Name jellyfin is not in use')];
+    const tplRows = Object.entries(T).map(([k, t]) => ({ name: t.name, desc: t.desc, services: t.services, used: t.used, updated: t.updated,
+      vars: t.vars.map((v) => ({ t: v[1], s: "padding: 1px 6px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 10px; background: #1E2025; color: " + (v[3] ? A : '#C4C8CF') })),
+      use: () => this.setState({ page: 'run', mode: 'Compose', tpl: k, step: 'edit' }) }));
+    const C = [['p1', '8096', 'jellyfin · ports', 'JELLYFIN_PORT'], ['p2', '5055', 'jellyseerr · ports', 'SEERR_PORT'], ['dir', '/srv/media', 'jellyfin · volumes', 'MEDIA_DIR'], ['tz', 'America/Toronto', 'jellyseerr · TZ', 'TZ'], ['tag', '10.10', 'jellyfin · image tag', 'JELLYFIN_TAG'], ['pw', '••••••••', 'jellyseerr · API_KEY', 'SEERR_API_KEY']];
+    const candidates = C.map(([k, value, where, name]) => ({ value, where, name, on: !!st.cand[k], secret: !!st.sec[k], aria: 'Make ' + value + ' a fill-in', nameAria: 'Fill-in name for ' + value, secretAria: 'Treat ' + name + ' as secret',
+      flip: () => this.setState({ cand: { ...st.cand, [k]: !st.cand[k] } }), flipSecret: () => this.setState({ sec: { ...st.sec, [k]: !st.sec[k] } }) }));
+    const output = (isCompose
+      ? [['$ docker compose -p media -f /srv/stacks/media/compose.yaml up -d', B], ['[+] Pulling 2/2', null], [' ✔ jellyfin Pulled', null], [' ✔ jellyseerr Pulled', null], ['[+] Running 4/4', null], [' ✔ Network media_default        Created', null], [' ✔ Volume "media_jellyfin_config" Created', null], [' ✔ Container media-jellyfin-1   Started', G], [' ✔ Container media-jellyseerr-1 Started', G]]
+      : [['$ docker run -d --name jellyfin … jellyfin/jellyfin:10.10', B], ['Unable to find image locally, pulling', null], ['10.10: Pulling from jellyfin/jellyfin', null], ['Status: Downloaded newer image for jellyfin/jellyfin:10.10', null], ['c41d8e0f2a77b9e3… started', G]])
       .map(([text, c]) => ({ text, style: 'white-space: pre' + (c ? '; color: ' + c : '') }));
-    return { tabs, isCommand: cmd, isCompose: !cmd, yaml, lineNums, preview, checks, output,
-      editing: this.state.step === 'edit', done: this.state.step === 'done',
-      runLabel: cmd ? 'Run container' : 'Deploy project',
-      footNote: cmd ? 'Equivalent to running the command on homelab-01.' : 'Runs docker compose up -d. Edit the file later in Files and redeploy.',
-      doneTitle: cmd ? 'jellyfin is running' : 'Project media is up · 2 containers',
-      openLabel: cmd ? 'Open container' : 'Open project',
-      run: () => this.setState({ step: 'done' }), back: () => this.setState({ step: 'edit' }) };
+    return { nav, pages, runPage: st.page === 'run', tplPage: st.page === 'templates', modes, isCompose, isCommand: !isCompose,
+      modeHint: isCompose ? 'Start from a template or paste your own compose.yaml.' : 'Paste a command from a README. Multi-line with \\ is fine.',
+      tplLabel: cur.name + (cur.vars.length ? ' · ' + cur.vars.length + ' values' : ''), pickerOpen: st.picker, togglePicker: () => this.setState({ picker: !st.picker }), tplOptions,
+      toTemplates: () => this.setState({ page: 'templates', picker: false }), toRun: () => this.setState({ page: 'run' }),
+      projName: cur.project, savedTo: '/srv/stacks/' + cur.project + '/compose.yaml', hasVars: isCompose && vars.length > 0, vars, yaml, lineNums, preview, checks,
+      editing: st.step === 'edit', done: st.step === 'done', run: () => this.setState({ step: 'done' }), back: () => this.setState({ step: 'edit' }),
+      runLabel: isCompose ? 'Deploy project' : 'Run container',
+      footNote: isCompose ? 'Runs docker compose up -d. The file is saved with your values filled in; edit it later in Files and redeploy.' : 'Same as running the command on homelab-01. Progress keeps going if you leave this page.',
+      doneTitle: isCompose ? 'Project ' + cur.project + ' is up' : 'jellyfin is running', openLabel: isCompose ? 'Open project' : 'Open container', output,
+      noTemplates: empty, someTemplates: !empty, tplRows, emptyToggle: empty ? 'Show with templates' : 'Preview: no templates yet', toggleEmpty: () => this.setState({ empty: !empty, tpl: empty ? 'media' : '' }),
+      saving: st.save, openSave: () => this.setState({ save: true, picker: false }), closeSave: () => this.setState({ save: false }), saveDone: () => this.setState({ save: false, page: 'templates' }), candidates };
   }
 }
 </script>

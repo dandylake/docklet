@@ -7,8 +7,9 @@ A lightweight, self-hosted web panel for managing Docker on your machine. It run
 - **Images, volumes and networks:** browse them, pull images and remove what you no longer need.
 - **Files:** browse and edit host folders, volumes and container filesystems. Upload, download, move and archive files, and back up volumes.
 - **Sign-in:** a single admin account with optional two-factor codes. There's no default password.
+- **More machines:** add other machines from Settings → Hosts and manage them all from one panel, with a dashboard and container list that cover every host.
 
-Docklet is in early development. It manages one machine for now; managing several machines from one panel is planned.
+Docklet is in early development.
 
 ## Install
 
@@ -103,11 +104,57 @@ On Docker Desktop on Windows, keep the stacks folder inside your WSL distributio
 | `DOCKLET_STACKS` | `/srv/stacks` | The stacks folder inside the container. Mount it at the same path. |
 | `DOCKLET_MAX_EDIT_MB` | not set | Largest file the editor opens, in MB. When set, it overrides the choice in Settings → General (5 MB by default). |
 | `DOCKLET_ADDR` | `:9000` | Address and port Docklet listens on inside the container |
+| `DOCKLET_LOCAL_AGENT` | `on` | `off` leaves out the panel's own machine, for a panel that only manages other machines |
+| `DOCKLET_AGENT_IMAGE` | the panel's own image | The image Settings → Hosts puts in the command for new machines |
 | `DOCKLET_SECRET` | generated and kept in state | Key for signing cookies and encrypting the two-factor secret; at least 16 characters |
 | `DOCKLET_STATE` | `/state` | State folder inside the container |
 | `DOCKER_HOST` | `unix:///var/run/docker.sock` | Docker endpoint (`unix://` or `tcp://`) |
 
 After changing `docker-compose.yml`, apply it with `docker compose up -d`.
+
+## Add more machines
+
+Docklet manages the machine it runs on. To manage another machine from the same panel, run Docklet's agent there. The agent connects out to the panel, so the new machine opens no port. It needs Docker and a way to reach the panel's address.
+
+1. In Settings → Hosts, choose **Add host**, give the machine a name and tick what the agent may see (the mounts below).
+2. Copy the `docker run` command it shows and run it on the new machine. The token in it works once and expires after 30 minutes.
+3. The machine appears in Settings → Hosts within a few seconds. The host name at the top of each page now switches between machines, and the dashboard and Containers can show all of them at once.
+
+The command uses the address in your browser to reach the panel. If the panel sits behind a domain or a reverse proxy, set **Public URL** in Settings → General first, so the command uses that instead. Another machine can't reach an address such as `localhost` or `127.0.0.1`; Add host warns when the command would use one.
+
+The panel's own machine is already a host, through Docklet's built-in agent, so it can't join a second time.
+
+### What the agent may see
+
+| Mount | Why |
+| --- | --- |
+| `/var/run/docker.sock` | Lets the agent control Docker. Required. |
+| `/var/lib/docker/volumes` | Opens volumes in Files directly. Without it, the agent reaches volumes through a short-lived helper container. |
+| `/srv` | Shown in Files as `srv`, and holds the stacks folder, `/srv/stacks`. |
+| `/proc`, `/var/lib/docker` | Read-only, for the dashboard's network and free disk figures. |
+| `docklet-agent:/state` | Keeps the agent's credential. Always included. |
+
+### Keeping the agent connected
+
+- The agent keeps its credential in the `docklet-agent` volume, so a recreated agent container reconnects without a new token.
+- If the link drops, the host shows as reconnecting, then offline after 5 minutes. Its pages keep the last lists they showed, dimmed, and actions wait until it's back. The agent reconnects on its own. If it doesn't, check that `docker ps` on that machine lists `docklet-agent`, and read `docker logs docklet-agent`.
+- **Revoke…** in Settings → Hosts disconnects a machine and deletes its credential. To add it again, use a new token.
+- A panel on HTTPS with a certificate from a private CA (Caddy's local one, for example): mount the CA certificate into the agent and point `DOCKLET_PANEL_CA` at it, for example `-v /path/to/root.crt:/panel-ca.crt:ro -e DOCKLET_PANEL_CA=/panel-ca.crt`.
+
+### Upgrading an agent
+
+The command runs the panel's own version of the image, for example `ghcr.io/dandylake/docklet:0.5.0`. After you upgrade the panel, Settings → Hosts shows "Update available" next to older agents. On each of those machines, remove the agent and start it again with the same command, changing only the image tag to the panel's new version and leaving out `--token`:
+
+```bash
+docker rm -f docklet-agent
+docker run -d --name docklet-agent ...   # as before, with the new tag and without --token
+```
+
+The credential in the `docklet-agent` volume reconnects it.
+
+### A panel that only manages other machines
+
+Set `DOCKLET_LOCAL_AGENT=off` and the panel leaves out its own machine. You can then also remove the Docker socket and the other machine mounts from its `docker-compose.yml`.
 
 ## Lost your authenticator and recovery codes?
 

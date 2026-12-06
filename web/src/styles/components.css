@@ -1007,15 +1007,27 @@ a.btn.row { height: 26px; }
 .cbrow { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-2); }
 .cbrow > span:first-child { flex: 1; }
 
-/* Run dialog (board 04) */
+/* Run page (board 04) */
+.runpage { flex: 1 0 auto; display: flex; flex-direction: column; gap: var(--gap); }
+.runhead { display: flex; flex-wrap: wrap; align-items: stretch; gap: 16px; padding: 0 20px; border-bottom: 1px solid var(--control); flex: none; }
+.runhead > h1 { align-self: center; padding: 14px 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+.runhead > .tabs { flex: 1 1 300px; gap: 20px; }
+.runhead > .tabs a { height: auto; padding: 0 2px; }
+.runhead > .host-dot { align-self: center; height: 32px; padding: 0 12px; border-radius: var(--radius); background: var(--base); color: var(--text-2); }
+.runcols { display: flex; flex-wrap: wrap; gap: var(--gap); flex: 1 0 auto; }
+.runleft { flex: 3 1 560px; min-width: 0; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+.runright { flex: 2 1 340px; min-width: 0; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.runright > h2 { font-size: 14px; font-weight: 600; }
+.runmodes { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.runmodes > .runhint { flex: 1 1 200px; font-size: 12px; }
+.runleft .yamled { max-height: none; min-height: 220px; }
+.runfoot { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 20px; background: #1B1D22; border-top: 1px solid var(--border); }
+.runfoot > .note, .runnext > .note { flex: 1 1 300px; font-size: 12px; color: var(--muted); }
+.runresult { flex: 1 0 auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+.runresult .runlog { max-height: 60vh; min-height: 300px; }
+.runnext { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.btn.cancel.runanother { color: var(--muted); padding: 0 12px; }
 .dialog.xl { max-width: 880px; }
-.dialog.rundlg > header { gap: 16px; }
-.dialog.rundlg > header h2 { flex: none; }
-.dialog.rundlg > header .host-dot { margin-left: auto; }
-.dialog > .body.runcols { padding: 0; gap: 0; flex-direction: row; flex-wrap: wrap; align-items: stretch; }
-.runleft { flex: 3 1 460px; min-width: 0; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; border-right: 1px solid var(--control); }
-.runright { flex: 2 1 280px; min-width: 0; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; background: #121316; }
-.runright > h3 { font-size: 13px; font-weight: 600; }
 .runfield { display: flex; flex-direction: column; gap: 6px; }
 .runfield > span:first-child { font-size: 12px; color: var(--muted); }
 .runcmd { background: var(--base); border: 1px solid var(--control); border-radius: var(--radius); color: var(--text); font-family: var(--mono); font-size: 12px; line-height: 1.7; padding: 10px 12px; resize: vertical; white-space: pre; overflow: auto; }
@@ -1051,7 +1063,6 @@ a.btn.row { height: 26px; }
 .pvcheck.error > i { color: var(--red); }
 .pvcheck.error > span { color: var(--text); }
 .pvcheck.info > i { color: var(--muted); }
-.dialog > .body.runbody { padding: 18px 20px; }
 .runstatus { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--radius); background: var(--raised); }
 .runstatus > svg { flex: none; width: 18px; height: 18px; }
 .runstatus.ok { background: rgba(46, 189, 133, 0.10); }
@@ -1068,7 +1079,6 @@ a.btn.row { height: 26px; }
 .runlog .blue { color: var(--blue); }
 .runlog .green { color: var(--green); }
 .runlog .muted { color: var(--muted); }
-.dialog .btn.cancel.runanother { color: var(--muted); padding: 0 12px; }
 /* A filter set from elsewhere (Open project), with its way out. */
 .fchip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 4px 0 10px; border-radius: var(--radius); background: var(--control); font-size: 12px; color: var(--text-2); white-space: nowrap; }
 .fchip .mono { font-family: var(--mono); color: var(--text); }

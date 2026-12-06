@@ -5,7 +5,7 @@ import { installRouter, match, navigate, path, query } from './lib/router';
 import { loadSession, session } from './lib/session';
 import { loadSettings } from './lib/settings';
 import { live } from './lib/stream';
-import { awayHost, hostFromQuery, loadHosts, watchHosts } from './lib/hosts';
+import { awayHost, hostFromQuery, loadHosts, watchHosts, withHost } from './lib/hosts';
 import { jobViewers, watchJobs } from './lib/jobs';
 import { watchNotices } from './lib/notices';
 import { Header } from './components/Header';
@@ -25,10 +25,10 @@ import { Settings } from './pages/settings/Settings';
 import { Setup } from './pages/Setup';
 import { DialogHost } from './components/Dialog';
 import { Toasts } from './components/Toasts';
-import { openRun } from './pages/run/RunDialog';
+import { RunPage } from './pages/run/RunPage';
 
-// A deploy's notification reopens its output in the Run dialog.
-jobViewers.deploy = (j) => openRun({ host: j.host, jobId: j.id });
+// A deploy's notification reopens its output on the Run page.
+jobViewers.deploy = (j) => navigate(withHost(`/run?job=${encodeURIComponent(j.id)}`, j.host));
 
 const PUBLIC = ['/setup', '/signin'];
 
@@ -135,6 +135,7 @@ function Route() {
   if (match('/networks', p)) return <Networks />;
   if (match('/files/edit', p)) return <Editor />;
   if (match('/files', p)) return <Files />;
+  if ((m = match('/run/:section?', p))) return <RunPage section={m.section} />;
   if ((m = match('/settings/:section?', p))) return <Settings section={m.section} />;
   return <NotFound />;
 }

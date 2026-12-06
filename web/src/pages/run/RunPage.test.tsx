@@ -3,7 +3,8 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { type Job, jobs } from '../../lib/jobs';
 import type { Preview } from '../../lib/run';
-import { RunDialog } from './RunDialog';
+import { RunView } from './RunPage';
+import { clearDraft, draft, setDraft } from './draft';
 
 type Call = { method: string; path: string; body?: any };
 let calls: Call[] = [];
@@ -61,17 +62,19 @@ function job(id: string, patch: Partial<Job>): Job {
 afterEach(() => {
   document.body.innerHTML = '';
   jobs.value = {};
+  clearDraft();
   vi.unstubAllGlobals();
 });
 
-describe('Run dialog', () => {
+describe('Run page', () => {
   it('previews a command after typing stops, runs it and shows the result', async () => {
     serve({
       'POST /run/preview': (c) => [200, c.body.command.includes('postgres') ? { ...ready, checks: [{ level: 'error', text: 'Name postgres is used by another container' }], ready: false } : ready],
       'POST /run': () => [202, job('j1', {})],
       'GET /api/jobs/j1': () => [200, { job: job('j1', {}), lines: [{ n: 0, s: 'cmd', t: '$ docker run -d --name web … nginx:alpine' }] }],
     });
-    const root = mount(<RunDialog host="local" onClose={() => {}} />);
+    const root = mount(<RunView host="local" />);
+    act(() => button(root, 'docker run').click());
     const run = () => button(root, 'Run container');
     expect(root.textContent).toContain('Paste a command to see what it will do.');
     expect(run().disabled).toBe(true);
@@ -95,7 +98,8 @@ describe('Run dialog', () => {
     expect(calls.find((c) => c.path === '/run')?.body).toEqual({ mode: 'run', command: 'docker run --name web -p 18090:80 nginx:alpine' });
     expect(root.textContent).toContain('Running web…');
     expect(root.querySelector('[role=log]')?.textContent).toContain('$ docker run -d --name web … nginx:alpine');
-    expect(button(root, 'Run in background')).toBeTruthy();
+    expect(root.textContent).toContain('Keeps going if you leave this page.');
+    expect(button(root, 'Cancel run')).toBeTruthy();
 
     const id = 'a'.repeat(64);
     act(() => {
@@ -107,6 +111,7 @@ describe('Run dialog', () => {
     expect(link(root, `Open http://${location.hostname}:18090`)).toBeTruthy();
 
     act(() => button(root, 'Run another').click());
+    expect(draft.value.command).toBe('');
     expect((root.querySelector('textarea') as HTMLTextAreaElement).value).toBe('');
   });
 
@@ -115,7 +120,8 @@ describe('Run dialog', () => {
       'POST /run/preview': () => [200, ready],
       'POST /run': () => [409, { code: 'not_ready', error: 'Port 18090 is used by sonarr.' }],
     });
-    const root = mount(<RunDialog host="local" onClose={() => {}} command="docker run --name web nginx:alpine" />);
+    setDraft({ mode: 'run', command: 'docker run --name web nginx:alpine' });
+    const root = mount(<RunView host="local" />);
     await settle();
     act(() => button(root, 'Run container').click());
     await wait();
@@ -131,8 +137,8 @@ describe('Run dialog', () => {
       'GET /api/jobs/j1': () => [200, { job: job('j1', {}), lines: [] }],
       'GET /api/jobs/j2': () => [200, { job: job('j2', {}), lines: [] }],
     });
-    const root = mount(<RunDialog host="local" onClose={() => {}} />);
-    act(() => button(root, 'compose.yaml').click());
+    const root = mount(<RunView host="local" />);
+    expect(button(root, 'Compose project').getAttribute('aria-pressed')).toBe('true'); // the default
     type(root.querySelector('input[aria-label="Project name"]'), 'tv');
     type(root.querySelector('textarea[aria-label="compose.yaml"]'), 'services:\n  web:\n    image: nginx:alpine\n');
     await settle();
@@ -162,13 +168,14 @@ describe('Run dialog', () => {
   it('opens on a job from its notification, without editing', async () => {
     jobs.value = { j9: job('j9', { title: 'Redeploying media', state: 'done', message: 'Redeployed media · 2 containers', finished: Date.now(), result: { mode: 'redeploy', name: 'media', code: 0, containers: 2 } }) };
     serve({ 'GET /api/jobs/j9': () => [200, { job: jobs.value.j9, lines: [{ n: 4, s: 'out', t: ' Container media-worker-1 Started' }] }] });
-    const root = mount(<RunDialog host="local" onClose={() => {}} jobId="j9" />);
+    setDraft({ mode: 'compose', project: 'tv', yaml: 'services: {}\n' }); // typed earlier: still no Back to edit
+    const root = mount(<RunView host="local" jobId="j9" />);
     await wait();
-    expect(root.querySelector('h2')?.textContent).toBe('Redeploy');
     expect(root.textContent).toContain('Redeployed media · 2 containers');
     expect(root.textContent).toContain('… 4 earlier lines not kept');
     expect(root.querySelector('.runlog .green')?.textContent).toBe(' Container media-worker-1 Started');
     expect(link(root, 'Open project').getAttribute('href')).toBe('/containers?project=media');
-    expect(root.querySelector('[role=group]')).toBeNull(); // no tabs
+    expect(root.querySelector('[role=group]')).toBeNull(); // no form
+    expect(button(root, 'Back to edit')).toBeUndefined();
   });
 });

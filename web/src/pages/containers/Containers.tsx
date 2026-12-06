@@ -5,7 +5,6 @@ import { type Signal, useSignal } from '@preact/signals';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { hostPath } from '../../lib/api';
 import { type Host, containerHref, currentHost, hostLabel, hosts, isAway, showingAll, withHost } from '../../lib/hosts';
-import { openRun } from '../run/RunDialog';
 import { query, setQuery } from '../../lib/router';
 import { live } from '../../lib/stream';
 import { type HostList, useEachHost, useHostList } from '../../lib/useHostList';
@@ -427,7 +426,7 @@ function HostContainers() {
           loadingLabel="Loading containers…"
           empty={
             all && all.length === 0 ? (
-              <EmptyState title="No containers yet" action={<button type="button" class="btn" onClick={() => openRun({ host })}>Run…</button>}>
+              <EmptyState title="No containers yet" action={<a class="btn" href={withHost('/run', host)}>Run…</a>}>
                 Paste a <span class="mono">docker run</span> command or a Compose file to start one.
               </EmptyState>
             ) : (

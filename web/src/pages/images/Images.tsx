@@ -4,7 +4,7 @@ import { HostSub } from '../../components/HostSwitcher';
 import { useSignal } from '@preact/signals';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { type ApiError, dockerPath, get, hostPath, request } from '../../lib/api';
-import { containerHref, currentHost, hostLabel } from '../../lib/hosts';
+import { containerHref, currentHost, hostLabel, withHost } from '../../lib/hosts';
 import { PagePrune } from '../dashboard/PruneDialog';
 import { query, setQuery } from '../../lib/router';
 import { useHostList } from '../../lib/useHostList';
@@ -21,7 +21,6 @@ import { DockerUnreachable, EmptyState, LoadError, NoMatch } from '../../compone
 import { Fact, Facts, Section, SidePanel } from '../../components/SidePanel';
 import { LayersIcon } from '../../components/icons';
 import { PullDialog } from './PullDialog';
-import { openRun } from '../run/RunDialog';
 import { runCommandFor } from '../../lib/run';
 
 type Filter = 'all' | 'inuse' | 'unused' | 'dangling';
@@ -117,9 +116,9 @@ export function Images() {
         const us = usedBy.get(r.id) ?? [];
         return (
           <>
-            <button type="button" class="btn row" onClick={() => openRun({ host, command: runCommandFor(r.key) })}>
+            <a class="btn row" href={withHost(`/run?command=${encodeURIComponent(runCommandFor(r.key))}`, host)}>
               Run…
-            </button>
+            </a>
             <button type="button" class="btn row" onClick={() => setQuery({ inspect: r.key })}>
               Inspect
             </button>

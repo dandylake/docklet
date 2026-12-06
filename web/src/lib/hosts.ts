@@ -93,7 +93,7 @@ export function containerHref(name: string, tab?: string, host?: string) {
 }
 
 /** Pages whose ?host= picks the host (Activity's names a filter). */
-export const HOST_SCOPED = /^\/(containers|images|volumes|networks|files)?(\/|$)/;
+export const HOST_SCOPED = /^\/(containers|images|volumes|networks|files|run)?(\/|$)/;
 
 /** Follows a link's ?host=: the host it names becomes the current one. */
 export function hostFromQuery(path: string, q: URLSearchParams) {

@@ -73,4 +73,35 @@ describe('Settings · Hosts', () => {
     await act(async () => cancel.click());
     expect(calls).toContain('DELETE /api/hosts/joins/j1');
   });
+
+  it('shows the join and no name problem once the agent connects', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let joined = false;
+    const after = [...list, { ...list[1], id: 'n2', name: 'nas-02' }];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'Content-Type': 'application/json' } });
+      if (url === '/api/hosts' && init?.method === 'POST')
+        return json({ id: 'j1', token: 'djt_abc', expiresAt: new Date(Date.now() + 30 * 60e3).toISOString(), panel: 'https://docklet.example.com', panelFrom: 'settings', image: 'i' }, 201);
+      if (url === '/api/hosts') return json(joined ? after : list);
+      if (url.startsWith('/api/hosts/joins/')) return json(joined ? { state: 'joined', host: { id: 'n2', name: 'nas-02' } } : { state: 'waiting' });
+      return json({});
+    });
+    hosts.value = list;
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    await act(async () => render(<HostsSettings />, root));
+    await act(async () => [...root.querySelectorAll('button')].find((b) => b.textContent?.includes('Add host'))!.click());
+    await act(async () => new Promise((r) => setTimeout(r, 0)));
+    const input = root.querySelector<HTMLInputElement>('.addhost input.input')!;
+    await act(async () => {
+      input.value = 'nas-02';
+      input.dispatchEvent(new Event('input'));
+    });
+    joined = true;
+    await act(async () => void vi.advanceTimersByTime(5000));
+    await act(async () => new Promise((r) => setTimeout(r, 10)));
+    expect(root.textContent).toContain("nas-02 joined. It's in the list below.");
+    expect(root.textContent).not.toContain("There's already a host called nas-02");
+  });
 });
+

@@ -135,7 +135,8 @@ function AddHost(props: { onClose: () => void }) {
     return () => (off(), clearInterval(t));
   }, [join?.id]);
 
-  const problem = nameProblem(name, taken);
+  // Once it has joined, its name is the new host's: nothing left to check.
+  const problem = joined ? null : nameProblem(name, taken);
   const left = join ? new Date(join.expiresAt).getTime() - Date.now() : 0;
   const expired = !!join && left <= 0 && !joined;
   const cmd = join ? joinCommand({ image: join.image, panel: join.panel, name, token: join.token, mounts }) : '';

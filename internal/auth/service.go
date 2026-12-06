@@ -754,6 +754,12 @@ func (s *Service) Status() Status {
 	return out
 }
 
+// ConfirmPassword is "Confirm it's you": the admin password again before a sensitive
+// change, such as revoking a host. Throttled like sign-in.
+func (s *Service) ConfirmPassword(c Client, password string) error {
+	return s.checkPassword(c, password)
+}
+
 // checkPassword re-checks the admin password for sensitive changes, throttled.
 func (s *Service) checkPassword(c Client, password string) error {
 	if err := s.throttled(c); err != nil {

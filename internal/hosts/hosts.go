@@ -210,3 +210,9 @@ func (r *Registry) List() []*Host {
 	})
 	return out
 }
+
+// Has reports whether a host is registered.
+func (r *Registry) Has(id string) bool {
+	_, ok := r.Get(id)
+	return ok
+}

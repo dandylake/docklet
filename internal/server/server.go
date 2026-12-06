@@ -115,7 +115,7 @@ func New(o Options) *Server {
 		self:      o.Self,
 		hostStore: o.HostStore,
 		now:       o.Now,
-		remotes:   remotes{measured: map[string]time.Time{}, saved: map[string]time.Time{}, state: map[string]string{}},
+		remotes:   remotes{measured: map[string]time.Time{}, saved: map[string]time.Time{}, state: map[string]string{}, joined: map[string]string{}},
 	}
 	if s.now == nil {
 		s.now = time.Now
@@ -150,6 +150,9 @@ func (s *Server) routes() {
 	s.connectionRoutes()
 	s.agentRoutes()
 	if s.hosts != nil {
+		if s.hostStore != nil {
+			s.hostAdminRoutes()
+		}
 		s.hostRoutes()
 		if s.jobs != nil {
 			s.jobRoutes()

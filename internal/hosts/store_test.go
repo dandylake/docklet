@@ -45,17 +45,17 @@ func TestJoinTokensAreSingleUse(t *testing.T) {
 	if strings.Contains(stateFile(t, dir), token) {
 		t.Fatal("the state file holds the token itself")
 	}
-	got, err := s.Redeem(token, "ENGINE-2")
+	got, err := s.Redeem(token, "ENGINE-2", "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got.Host.Name != "nas-02" || got.JoinID != j.ID || len(got.Host.Mounts) != 2 {
 		t.Fatalf("joined %+v", got)
 	}
-	if _, err := s.Redeem(token, "ENGINE-3"); !errors.Is(err, ErrJoinInvalid) {
+	if _, err := s.Redeem(token, "ENGINE-3", "", nil); !errors.Is(err, ErrJoinInvalid) {
 		t.Fatalf("second use: %v", err)
 	}
-	if _, err := s.Redeem("djt_wrongwrongwrongwrongwr", "ENGINE-3"); !errors.Is(err, ErrJoinInvalid) {
+	if _, err := s.Redeem("djt_wrongwrongwrongwrongwr", "ENGINE-3", "", nil); !errors.Is(err, ErrJoinInvalid) {
 		t.Fatalf("wrong token: %v", err)
 	}
 }
@@ -71,10 +71,10 @@ func TestJoinTokensExpireAfter30Minutes(t *testing.T) {
 	if _, ok := s.Join(j.ID); ok {
 		t.Fatal("still waiting at 30 minutes")
 	}
-	if _, err := s.Redeem(token, "E"); !errors.Is(err, ErrJoinExpired) {
+	if _, err := s.Redeem(token, "E", "", nil); !errors.Is(err, ErrJoinExpired) {
 		t.Fatalf("err = %v", err)
 	}
-	if _, err := s.Redeem(token, "E"); !errors.Is(err, ErrJoinInvalid) {
+	if _, err := s.Redeem(token, "E", "", nil); !errors.Is(err, ErrJoinInvalid) {
 		t.Fatalf("an expired token should be gone after it's tried: %v", err)
 	}
 }
@@ -85,7 +85,7 @@ func TestCancelledJoinIsInvalid(t *testing.T) {
 	if !s.CancelJoin(j.ID) {
 		t.Fatal("cancel found nothing")
 	}
-	if _, err := s.Redeem(token, "E"); !errors.Is(err, ErrJoinInvalid) {
+	if _, err := s.Redeem(token, "E", "", nil); !errors.Is(err, ErrJoinInvalid) {
 		t.Fatalf("err = %v", err)
 	}
 }
@@ -93,11 +93,11 @@ func TestCancelledJoinIsInvalid(t *testing.T) {
 func TestSameEngineJoinsOnce(t *testing.T) {
 	s, _, _ := newStore(t)
 	t1, _, _ := s.CreateJoin("nas-02", nil)
-	if _, err := s.Redeem(t1, "ENGINE-2"); err != nil {
+	if _, err := s.Redeem(t1, "ENGINE-2", "", nil); err != nil {
 		t.Fatal(err)
 	}
 	t2, _, _ := s.CreateJoin("nas-02b", nil)
-	_, err := s.Redeem(t2, "ENGINE-2")
+	_, err := s.Redeem(t2, "ENGINE-2", "", nil)
 	var ah *AlreadyHostError
 	if !errors.As(err, &ah) || ah.Name != "nas-02" {
 		t.Fatalf("err = %v", err)
@@ -105,7 +105,7 @@ func TestSameEngineJoinsOnce(t *testing.T) {
 	if err.Error() != "This machine is already a host: nas-02." {
 		t.Fatalf("message %q", err)
 	}
-	if _, err := s.Redeem(t2, "ENGINE-3"); err != nil {
+	if _, err := s.Redeem(t2, "ENGINE-3", "", nil); err != nil {
 		t.Fatalf("a refused machine burnt the token: %v", err)
 	}
 }
@@ -113,7 +113,7 @@ func TestSameEngineJoinsOnce(t *testing.T) {
 func TestCredentialsAreHashedAndCheck(t *testing.T) {
 	s, _, dir := newStore(t)
 	token, _, _ := s.CreateJoin("nas-02", nil)
-	j, _ := s.Redeem(token, "E2")
+	j, _ := s.Redeem(token, "E2", "", nil)
 	if !strings.HasPrefix(j.Credential, "dac_"+j.Host.ID+".") {
 		t.Fatalf("credential %q", j.Credential)
 	}
@@ -134,7 +134,7 @@ func TestCredentialsAreHashedAndCheck(t *testing.T) {
 func TestRevokeRemovesEverything(t *testing.T) {
 	s, _, dir := newStore(t)
 	token, _, _ := s.CreateJoin("nas-02", nil)
-	j, _ := s.Redeem(token, "E2")
+	j, _ := s.Redeem(token, "E2", "", nil)
 	if _, err := s.Revoke(j.Host.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -146,7 +146,7 @@ func TestRevokeRemovesEverything(t *testing.T) {
 	}
 	// The machine can join again.
 	t2, _, _ := s.CreateJoin("nas-02", nil)
-	if _, err := s.Redeem(t2, "E2"); err != nil {
+	if _, err := s.Redeem(t2, "E2", "", nil); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -185,5 +185,18 @@ func TestRegistryTellsWatchers(t *testing.T) {
 	want := "added nas,renamed nas-02,status nas-02,removed nas-02"
 	if strings.Join(got, ",") != want {
 		t.Fatalf("got %v", got)
+	}
+}
+
+func TestTheAgentsNameWinsAndStaysUnique(t *testing.T) {
+	s, _, _ := newStore(t)
+	t1, _, _ := s.CreateJoin("typed", nil)
+	j1, _ := s.Redeem(t1, "E1", "nas-02", nil)
+	t2, _, _ := s.CreateJoin("typed", nil)
+	j2, _ := s.Redeem(t2, "E2", "NAS-02", nil)
+	t3, _, _ := s.CreateJoin("typed", nil)
+	j3, _ := s.Redeem(t3, "E3", "bad name!", []string{"typed"})
+	if j1.Host.Name != "nas-02" || j2.Host.Name != "NAS-02-2" || j3.Host.Name != "typed-2" {
+		t.Fatalf("names %q %q %q", j1.Host.Name, j2.Host.Name, j3.Host.Name)
 	}
 }

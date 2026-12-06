@@ -72,6 +72,15 @@ func (h *harness) join(name string, a http.Handler, engineID string) (string, st
 		h.t.Fatalf("join answer: id %q credential %q", id, cred)
 	}
 	h.waitState(id, hosts.StateOnline)
+	for i := 0; ; i++ { // and its first status read
+		if host, _ := h.reg.Get(id); host.Remote.Info(h.clock.Now()).Status != nil {
+			break
+		}
+		if i > 300 {
+			h.t.Fatal("no status read")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
 	return id, cred, ws
 }
 
@@ -276,9 +285,18 @@ func TestReconnectingThenOffline(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.waitState(id, hosts.StateOnline)
+	for i := 0; i < 100 && hostEntries(h)[0].Action != "Agent back online"; i++ {
+		time.Sleep(10 * time.Millisecond)
+	}
 	es = hostEntries(h)
 	if es[0].Action != "Agent back online" || es[0].Result != "ok" {
 		t.Fatalf("back online: %+v", es[0])
+	}
+	for i := 0; i < 100; i++ {
+		if rec, _ := h.hs.Host(id); !rec.Offline {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 	if rec, _ := h.hs.Host(id); rec.Offline {
 		t.Fatal("still marked offline")

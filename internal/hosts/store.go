@@ -135,8 +135,11 @@ type Joined struct {
 
 // Redeem uses a join token: it checks and burns the token and creates the host record
 // and its credential. A machine whose Docker engine already joined is refused, and
-// keeps its token.
-func (s *Store) Redeem(token, engineID string) (Joined, error) {
+// keeps its token. The host is called name, the --name the agent was started with,
+// when that's a valid name; otherwise what the join was made for. A name another
+// host has (in the records, or in taken: names in use elsewhere, such as the local
+// host's) gets a number added.
+func (s *Store) Redeem(token, engineID, name string, taken []string) (Joined, error) {
 	var out Joined
 	now := s.now()
 	err := s.st.Update(func(st *state.State) error {
@@ -160,9 +163,13 @@ func (s *Store) Redeem(token, engineID string) (Joined, error) {
 			}
 		}
 		st.Joins = slices.Delete(st.Joins, i, i+1)
+		if ValidName(name) != nil {
+			name = j.Name
+		}
+		name = uniqueName(name, st, taken)
 		id := newHostID(st)
 		cred := CredentialPrefix + id + "." + base64.RawURLEncoding.EncodeToString(randomBytes(32))
-		rec := &state.Host{ID: id, Name: j.Name, CredentialHash: hash(cred), EngineID: engineID, Mounts: j.Mounts,
+		rec := &state.Host{ID: id, Name: name, CredentialHash: hash(cred), EngineID: engineID, Mounts: j.Mounts,
 			JoinedAt: now, LastSeen: now}
 		st.Hosts = append(st.Hosts, rec)
 		st.Joins = live(st.Joins, now)
@@ -275,6 +282,22 @@ func (s *Store) Seen(id string, at time.Time) {
 		}
 		return nil
 	})
+}
+
+// uniqueName is name, or name-2, name-3… when another host has it.
+func uniqueName(name string, st *state.State, taken []string) string {
+	inUse := func(n string) bool {
+		if slices.ContainsFunc(taken, func(t string) bool { return strings.EqualFold(t, n) }) {
+			return true
+		}
+		return slices.ContainsFunc(st.Hosts, func(h *state.Host) bool { return strings.EqualFold(h.Name, n) })
+	}
+	try := name
+	for i := 2; inUse(try); i++ {
+		suffix := fmt.Sprintf("-%d", i)
+		try = name[:min(len(name), 63-len(suffix))] + suffix
+	}
+	return try
 }
 
 func newHostID(st *state.State) string {

@@ -111,18 +111,23 @@ func runPanel() error {
 	if err != nil {
 		return err
 	}
-	local := agent.New(dc, log)
-	local.EnableFiles(filesConfig(cfg))
 	rc := runConfig(cfg)
-	local.EnableRun(rc)
 	registry := hosts.NewRegistry()
-	registry.Add(&hosts.Host{ID: hosts.LocalID, Name: "local", Local: true, Transport: hosts.InProcess(local)})
-	if st := local.Status(ctx); st.Reachable {
-		log.Info("docker reachable", "host", cfg.DockerHost, "version", st.DockerVersion, "name", st.Name)
+	var local *agent.Agent
+	if cfg.LocalAgent {
+		local = agent.New(dc, log)
+		local.EnableFiles(filesConfig(cfg))
+		local.EnableRun(rc)
+		registry.Add(&hosts.Host{ID: hosts.LocalID, Name: "local", Local: true, Transport: hosts.InProcess(local)})
+		if st := local.Status(ctx); st.Reachable {
+			log.Info("docker reachable", "host", cfg.DockerHost, "version", st.DockerVersion, "name", st.Name)
+		} else {
+			log.Warn("can't reach docker yet; pages will show the problem until it comes back", "host", cfg.DockerHost, "err", st.Error)
+		}
+		local.Start(ctx, metricSources(cfg, local))
 	} else {
-		log.Warn("can't reach docker yet; pages will show the problem until it comes back", "host", cfg.DockerHost, "err", st.Error)
+		log.Info("no built-in agent (DOCKLET_LOCAL_AGENT=off): only remote hosts")
 	}
-	local.Start(ctx, metricSources(cfg, local))
 	producers := &live.Producers{Hosts: registry, Log: log}
 	hub := stream.New(stream.Options{Router: func(topic string) (stream.RunFunc, error) {
 		if server.PublishedTopic(topic) { // published by the jobs manager; nothing to run
@@ -300,6 +305,10 @@ func hostLabel(a *agent.Agent) func() string {
 		defer mu.Unlock()
 		if name != "" && time.Since(at) < 5*time.Minute {
 			return name
+		}
+		if a == nil { // no built-in agent
+			h, _ := os.Hostname()
+			return h
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()

@@ -44,6 +44,7 @@ type remotes struct {
 	measured map[string]time.Time // last status read started
 	saved    map[string]time.Time // last-seen last saved
 	state    map[string]string    // state last told to tabs
+	joined   map[string]string    // join id → the host it became, for Add host's waiting line
 }
 
 // addRemotes puts every joined host in the registry, not yet connected.
@@ -91,7 +92,7 @@ func (s *Server) handleAgentConnect(w http.ResponseWriter, r *http.Request) {
 	}
 	cred := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 	var rec state.Host
-	var newCred string
+	var newCred, joinID string
 	refuse := func(status int, code string, err error) {
 		s.auth.Throttle.Fail(c.IP)
 		s.log.Warn("refused an agent", "ip", hello.Addr, "reason", code)
@@ -109,7 +110,7 @@ func (s *Server) handleAgentConnect(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		j, err := s.hostStore.Redeem(cred, hello.EngineID)
+		j, err := s.hostStore.Redeem(cred, hello.EngineID, r.Header.Get(hosts.HeaderAgentName), s.namesInUse())
 		var ah *hosts.AlreadyHostError
 		switch {
 		case errors.As(err, &ah):
@@ -125,7 +126,7 @@ func (s *Server) handleAgentConnect(w http.ResponseWriter, r *http.Request) {
 			httpx.Fail(w, err)
 			return
 		}
-		rec, newCred = j.Host, j.Credential
+		rec, newCred, joinID = j.Host, j.Credential, j.JoinID
 	case strings.HasPrefix(cred, hosts.CredentialPrefix):
 		var err error
 		if rec, err = s.hostStore.Authenticate(cred); err != nil {
@@ -144,7 +145,7 @@ func (s *Server) handleAgentConnect(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		var l *tunnel.Link
 		if l, err = tunnel.NewLink(ws); err == nil {
-			s.attach(rec, l, hello, newCred != "")
+			s.attach(rec, l, hello, joinID)
 			return
 		}
 	}
@@ -155,24 +156,30 @@ func (s *Server) handleAgentConnect(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// attach makes l the host's link, adding a newly joined host to the registry.
-func (s *Server) attach(rec state.Host, l *tunnel.Link, hello hosts.Hello, joined bool) {
+// attach makes l the host's link, adding a newly joined host (joinID set) to the
+// registry.
+func (s *Server) attach(rec state.Host, l *tunnel.Link, hello hosts.Hello, joinID string) {
+	joined := joinID != ""
 	now := s.now()
 	h, ok := s.hosts.Get(rec.ID)
 	if !ok {
 		rm := hosts.NewRemote(rec.ID, rec.LastSeen, now, rec.Offline)
 		h = &hosts.Host{ID: rec.ID, Name: rec.Name, Transport: rm, Remote: rm}
 	}
-	h.Remote.Attach(l, hello, now)
 	s.hostStore.Seen(rec.ID, now)
 	s.remotes.mu.Lock()
 	s.remotes.saved[rec.ID] = now
+	if joined {
+		s.remotes.joined[joinID] = rec.ID
+	}
 	s.remotes.mu.Unlock()
 	s.log.Info("agent connected", "host", rec.ID, "name", rec.Name, "ip", hello.Addr, "version", hello.AgentVersion)
 	if joined {
 		s.act.Add(activity.Entry{Who: "admin", Type: "hosts", Action: "Added host", Result: "ok", Target: rec.Name, Host: rec.Name,
 			IP: hello.Addr, Detail: "Joined from " + hello.Addr + "."})
 	}
+	// Online only now, with the join and its entry recorded.
+	h.Remote.Attach(l, hello, now)
 	if ok {
 		s.hosts.Changed(rec.ID)
 	} else {

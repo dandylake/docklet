@@ -5,11 +5,12 @@ import { installRouter, match, navigate, path, query } from './lib/router';
 import { loadSession, session } from './lib/session';
 import { loadSettings } from './lib/settings';
 import { live } from './lib/stream';
-import { hostFromQuery, loadHosts, watchHosts } from './lib/hosts';
+import { awayHost, hostFromQuery, loadHosts, watchHosts } from './lib/hosts';
 import { jobViewers, watchJobs } from './lib/jobs';
 import { watchNotices } from './lib/notices';
 import { Header } from './components/Header';
 import { ExposureBar } from './components/ExposureBar';
+import { OfflineBanner, pauseActions } from './components/OfflineBanner';
 import { NotFound } from './pages/NotFound';
 import { SignIn } from './pages/SignIn';
 import { Dashboard } from './pages/dashboard/Dashboard';
@@ -111,7 +112,10 @@ function SignedIn() {
       <Header />
       <ConnectionBanner />
       <ExposureBar />
-      <main class="content">{ready.value ? <Route /> : null}</main>
+      {ready.value ? <OfflineBanner /> : null}
+      <main class={awayHost.value ? 'content away' : 'content'} onClickCapture={awayHost.value ? pauseActions : undefined}>
+        {ready.value ? <Route /> : null}
+      </main>
       <DialogHost />
       <Toasts />
     </div>

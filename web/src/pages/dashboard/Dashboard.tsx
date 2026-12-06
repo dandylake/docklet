@@ -4,7 +4,7 @@
 import { HostSwitcher } from '../../components/HostSwitcher';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ApiError, get, hostPath, post } from '../../lib/api';
-import { containerHref, currentHost, hostById, hostLabel } from '../../lib/hosts';
+import { containerHref, currentHost, dotTone, hostById, hostLabel } from '../../lib/hosts';
 import { live } from '../../lib/stream';
 import { useHostList } from '../../lib/useHostList';
 import { useTick } from '../../lib/hooks';
@@ -151,7 +151,7 @@ function HostStrip(props: { host: string; list: Container[] | undefined; now: Me
             <HostSwitcher host={props.host} />
           </b>
           <span>
-            <span class="dot" style={`background: ${st?.reachable === false ? 'var(--red)' : 'var(--green)'}`} />
+            <span class="dot" style={`background: var(--${h ? dotTone(h) : 'green'})`} />
             {h?.local === false ? 'Remote' : 'Local'}
             {st?.dockerVersion ? ` · Docker ${st.dockerVersion}` : ''}
           </span>

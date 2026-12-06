@@ -1,10 +1,12 @@
 // Loads a host list (containers, images, volumes, networks) and keeps it fresh:
 // Docker events on events/{host} trigger a debounced refetch, and so does a
-// stream resync or Docker coming back after being unreachable.
+// stream resync, Docker coming back after being unreachable, or a remote host's
+// agent linking up again (while it's away the panel answers with the last known list).
+import { effect } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ApiError, get } from './api';
 import { live } from './stream';
-import { hostById } from './hosts';
+import { hostById, isAway } from './hosts';
 
 export interface HostList<T> {
   data: T | undefined;
@@ -52,15 +54,23 @@ export function useHostList<T>(host: string, path: string, eventTypes: string[],
       if (now && !wasReachable) reload();
       wasReachable = now;
     });
+    let wasAway = isAway(hostById(host));
+    const offLink = effect(() => {
+      const away = isAway(hostById(host));
+      if (wasAway && !away) reload();
+      wasAway = away;
+    });
     return () => {
       clearTimeout(timer.current);
       seq.current++;
       offEvents();
       offHost();
+      offLink();
     };
   }, [host, path]);
 
-  const status = hostById(host)?.status;
-  const unreachable = !!error?.unreachable || status?.reachable === false;
+  const h = hostById(host);
+  // An away host shows its last known list under the offline banner instead.
+  const unreachable = !isAway(h) && (!!error?.unreachable || h?.status.reachable === false);
   return { data, error, reload, unreachable };
 }

@@ -2,9 +2,10 @@
 // joined. The list comes from GET /api/hosts and is kept current from the `hosts`
 // topic (joins, revokes, renames, links opening and dropping) and each host's
 // host/{id} topic (its agent's status).
-import { effect, signal } from '@preact/signals';
+import { computed, effect, signal } from '@preact/signals';
 import { get } from './api';
 import { live } from './stream';
+import { path } from './router';
 
 export interface HostStatus {
   reachable: boolean;
@@ -159,6 +160,18 @@ export function hostStatus(h: Host): { tone: 'green' | 'amber' | 'red' | 'gray';
       return h.status.reachable ? { tone: 'green', word: 'Online' } : { tone: 'red', word: 'Docker unreachable' };
   }
 }
+
+/** The CSS colour name for a host's status dot. */
+export function dotTone(h: Host) {
+  const t = hostStatus(h).tone;
+  return t === 'gray' ? 'muted' : t;
+}
+
+/** The current host when it's a remote host without its link, on a host-scoped page. */
+export const awayHost = computed(() => {
+  const h = hosts.value?.find((x) => x.id === currentHost.value);
+  return isAway(h) && HOST_SCOPED.test(path.value) ? h : undefined;
+});
 
 /** What the Add host panel's mounts give the agent. */
 export const MOUNTS = [

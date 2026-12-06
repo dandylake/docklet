@@ -4,7 +4,7 @@
 import type { ComponentChildren } from 'preact';
 import { ChevronDown } from './icons';
 import { MenuButton, type MenuItem } from './Menu';
-import { type Host, currentHost, hostLabel, hostStatus, hosts, manyHosts } from '../lib/hosts';
+import { type Host, currentHost, dotTone, hostLabel, hostStatus, hosts, manyHosts } from '../lib/hosts';
 import { navigate, path, query, setQuery } from '../lib/router';
 import { plural } from '../lib/format';
 
@@ -37,7 +37,7 @@ export function HostSwitcher(props: { host: string; class?: string }) {
     label: h.name,
     meta: hostMeta(h),
     checked: h.id === props.host,
-    before: <span class="dot" style={`background: var(--${hostStatus(h).tone === 'gray' ? 'muted' : hostStatus(h).tone})`} />,
+    before: <span class="dot" style={`background: var(--${dotTone(h)})`} />,
     onSelect: () => switchHost(h.id),
   }));
   return (

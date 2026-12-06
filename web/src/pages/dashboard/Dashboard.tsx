@@ -4,7 +4,8 @@
 import { HostSwitcher } from '../../components/HostSwitcher';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ApiError, get, hostPath, post } from '../../lib/api';
-import { containerHref, currentHost, dotTone, hostById, hostLabel } from '../../lib/hosts';
+import { containerHref, currentHost, dotTone, hostById, hostLabel, isAway, showingAll } from '../../lib/hosts';
+import { AllHostsDashboard } from './AllHosts';
 import { live } from '../../lib/stream';
 import { useHostList } from '../../lib/useHostList';
 import { useTick } from '../../lib/hooks';
@@ -38,6 +39,10 @@ import { PruneDialog } from './PruneDialog';
 import { settings } from '../../lib/settings';
 
 export function Dashboard() {
+  return showingAll() ? <AllHostsDashboard /> : <HostDashboard />;
+}
+
+function HostDashboard() {
   const host = currentHost.value;
   const list = useHostList<Container[]>(host, hostPath(host, 'containers'), ['container']);
   const [metric, setMetric] = useState<Metric>('cpu');
@@ -121,8 +126,13 @@ function useMetrics(host: string, range: Range) {
 
 // ---- host strip ----
 
-function HostStrip(props: { host: string; list: Container[] | undefined; now: MetricsNow | null; diskHint?: string }) {
+/**
+ * The host's name and figures. link: one of All hosts' strips, which opens that
+ * host's dashboard; an away host's is dimmed, with when it was last seen.
+ */
+export function HostStrip(props: { host: string; list: Container[] | undefined; now: MetricsNow | null; diskHint?: string; link?: boolean }) {
   const h = hostById(props.host);
+  const away = isAway(h);
   const st = h?.status;
   const c = props.list ? counts(props.list) : undefined;
   const n = props.now;
@@ -136,8 +146,9 @@ function HostStrip(props: { host: string; list: Container[] | undefined; now: Me
     ['Memory', n ? memOf(n.mem, n.memTotal) : '—', undefined],
     ['Disk free', disk ? `${bytes(disk.free, 0)} of ${bytes(disk.total, 0)}` : '—', tone ? `var(--${tone})` : undefined, disk ? undefined : props.diskHint],
   ];
-  return (
-    <section class="hoststrip" aria-label="Host summary">
+  const sub = h?.local === false ? (away ? `Remote · last seen ${ago(h.lastSeen)}` : 'Remote') : 'Local';
+  const body = (
+    <>
       <div class="hostid">
         <span class="havatar" aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
@@ -147,13 +158,11 @@ function HostStrip(props: { host: string; list: Container[] | undefined; now: Me
           </svg>
         </span>
         <span class="hname">
-          <b>
-            <HostSwitcher host={props.host} />
-          </b>
+          <b>{props.link ? hostLabel(props.host) : <HostSwitcher host={props.host} all />}</b>
           <span>
             <span class="dot" style={`background: var(--${h ? dotTone(h) : 'green'})`} />
-            {h?.local === false ? 'Remote' : 'Local'}
-            {st?.dockerVersion ? ` · Docker ${st.dockerVersion}` : ''}
+            {sub}
+            {st?.dockerVersion && !away ? ` · Docker ${st.dockerVersion}` : ''}
           </span>
         </span>
       </div>
@@ -163,6 +172,18 @@ function HostStrip(props: { host: string; list: Container[] | undefined; now: Me
           <span style={color ? `color: ${color}` : undefined}>{value}</span>
         </div>
       ))}
+    </>
+  );
+  if (props.link) {
+    return (
+      <a class={'hoststrip link' + (away ? ' away' : '')} href={`/?host=${encodeURIComponent(props.host)}`} aria-label={`${hostLabel(props.host)}: open its dashboard`}>
+        {body}
+      </a>
+    );
+  }
+  return (
+    <section class="hoststrip" aria-label="Host summary">
+      {body}
     </section>
   );
 }
@@ -275,13 +296,19 @@ function NeedsAttention(props: { host: string; containers: Container[] | undefin
     setBusy((b) => ({ ...b, [is.id]: false }));
     list.reload();
   };
+  return <AttentionPanel items={issues?.map((is) => ({ host: props.host, is }))} busy={busy} onAct={(_, is) => act(is)} />;
+}
+
+/** Needs attention's table. showHost: All hosts' merged list, with a Host column. */
+export function AttentionPanel(props: { items: { host: string; is: Issue }[] | undefined; showHost?: boolean; busy: Record<string, boolean>; onAct: (host: string, is: Issue) => void }) {
+  const { items, busy } = props;
   return (
     <section class="dpanel attention" aria-label="Needs attention">
       <div class="dhead tall start">
         <h2>Needs attention</h2>
-        {issues?.length ? <span class="count">{int(issues.length)}</span> : null}
+        {items?.length ? <span class="count">{int(items.length)}</span> : null}
       </div>
-      {issues && !issues.length ? (
+      {items && !items.length ? (
         <p class="dnote pad">Nothing needs attention. Crash loops, out-of-memory kills, failing health checks and non-zero exits show up here.</p>
       ) : (
         <div class="ascroll">
@@ -289,6 +316,7 @@ function NeedsAttention(props: { host: string; containers: Container[] | undefin
             <thead>
               <tr>
                 <th>Container</th>
+                {props.showHost ? <th>Host</th> : null}
                 <th>Problem</th>
                 <th>Detail</th>
                 <th class="r">Restarts</th>
@@ -297,12 +325,13 @@ function NeedsAttention(props: { host: string; containers: Container[] | undefin
               </tr>
             </thead>
             <tbody>
-              {issues?.map((is) => (
-                <tr key={is.id}>
+              {items?.map(({ host, is }) => (
+                <tr key={host + '/' + is.id} class={props.showHost && isAway(hostById(host)) ? 'away' : undefined}>
                   <td class="aname">
-                    <a href={containerHref(is.name)}>{is.name}</a>
+                    <a href={containerHref(is.name, undefined, host)}>{is.name}</a>
                     <div>{is.image}</div>
                   </td>
+                  {props.showHost ? <td class="nowrap">{hostLabel(host)}</td> : null}
                   <td>
                     <Pill tone={is.tone}>{is.problem}</Pill>
                   </td>
@@ -312,10 +341,10 @@ function NeedsAttention(props: { host: string; containers: Container[] | undefin
                     {sinceShort(is.since)}
                   </td>
                   <td class="r nowrap">
-                    <a class="btn xs" href={containerHref(is.name, 'logs')}>
+                    <a class="btn xs" href={containerHref(is.name, 'logs', host)}>
                       Logs
                     </a>
-                    <button type="button" class="btn xs solid" disabled={busy[is.id]} onClick={() => act(is)}>
+                    <button type="button" class="btn xs solid" disabled={busy[is.id] || (props.showHost && isAway(hostById(host)))} onClick={() => props.onAct(host, is)}>
                       {busy[is.id] ? <span class="spinner" aria-hidden="true" /> : null}
                       {ACTION_LABEL[is.action]}
                     </button>

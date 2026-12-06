@@ -46,9 +46,23 @@ const CURRENT = 'docklet.host';
 export const currentHost = signal(localStorage.getItem(CURRENT) || 'local');
 export const hosts = signal<Host[] | undefined>(undefined);
 
+const ALL = 'docklet.allHosts';
+
+/** The dashboard and Containers show every host at once (with more than one). */
+export const allHostsChosen = signal(localStorage.getItem(ALL) === '1');
+
 effect(() => {
   localStorage.setItem(CURRENT, currentHost.value);
+  localStorage.setItem(ALL, allHostsChosen.value ? '1' : '0');
 });
+
+/** Pages that have an All hosts view. */
+export const ALL_PAGES = ['/', '/containers'];
+
+/** Whether the page at p shows every host now. */
+export function showingAll(p = path.value) {
+  return allHostsChosen.value && manyHosts() && ALL_PAGES.includes(p);
+}
 
 /** More than one host: pages say which one they show and links carry ?host=. */
 export function manyHosts() {
@@ -85,7 +99,10 @@ export const HOST_SCOPED = /^\/(containers|images|volumes|networks|files)?(\/|$)
 export function hostFromQuery(path: string, q: URLSearchParams) {
   const id = q.get('host');
   if (!id || !HOST_SCOPED.test(path)) return;
-  if (hosts.peek()?.some((h) => h.id === id) && currentHost.peek() !== id) currentHost.value = id;
+  if (!hosts.peek()?.some((h) => h.id === id)) return;
+  if (currentHost.peek() !== id) currentHost.value = id;
+  // A link to one host's dashboard or containers means that host, not all of them.
+  if (ALL_PAGES.includes(path) && allHostsChosen.peek()) allHostsChosen.value = false;
 }
 
 export async function loadHosts() {
@@ -170,7 +187,7 @@ export function dotTone(h: Host) {
 /** The current host when it's a remote host without its link, on a host-scoped page. */
 export const awayHost = computed(() => {
   const h = hosts.value?.find((x) => x.id === currentHost.value);
-  return isAway(h) && HOST_SCOPED.test(path.value) ? h : undefined;
+  return isAway(h) && HOST_SCOPED.test(path.value) && !showingAll() ? h : undefined;
 });
 
 /** What the Add host panel's mounts give the agent. */

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { HostSub, HostSwitcher, switchHost } from './HostSwitcher';
-import { type Host, checkCurrentHost, containerHref, currentHost, hostFromQuery, hosts, withHost } from '../lib/hosts';
+import { type Host, allHostsChosen, awayHost, checkCurrentHost, containerHref, currentHost, hostFromQuery, hosts, showingAll, withHost } from '../lib/hosts';
 import { editorHref, locationHref } from '../lib/files';
 import { navigate, path, query } from '../lib/router';
 
@@ -27,6 +27,7 @@ function mount(node: preact.VNode) {
 
 beforeEach(() => {
   currentHost.value = 'local';
+  allHostsChosen.value = false;
   navigate('/');
 });
 
@@ -111,5 +112,53 @@ describe('HostSwitcher', () => {
     switchHost('h2');
     expect(query.value.get('host')).toBeNull();
     expect(query.value.get('q')).toBe('x');
+  });
+});
+
+describe('All hosts', () => {
+  it('is offered where the page has it, remembered, and left by choosing a host', () => {
+    hosts.value = two;
+    navigate('/containers');
+    const plain = mount(<HostSwitcher host="local" />);
+    act(() => plain.querySelector('button')!.click());
+    expect(document.body.textContent).not.toContain('All hosts');
+    document.body.innerHTML = '';
+
+    const root = mount(<HostSwitcher host="local" all />);
+    act(() => root.querySelector('button')!.click());
+    const all = [...document.querySelectorAll<HTMLButtonElement>('[role=menuitemradio]')][0];
+    expect(all.textContent).toBe('All hosts2 hosts · 15 containers');
+    act(() => all.click());
+    expect(allHostsChosen.value).toBe(true);
+    expect(showingAll()).toBe(true);
+    expect(localStorage.getItem('docklet.allHosts')).toBe('1');
+    expect(root.textContent).toBe('All hosts');
+    // Images has no All hosts view: it shows the current host.
+    act(() => navigate('/images'));
+    expect(showingAll()).toBe(false);
+    act(() => navigate('/containers'));
+    act(() => root.querySelector('button')!.click());
+    act(() => document.querySelectorAll<HTMLButtonElement>('[role=menuitemradio]')[2].click());
+    expect(allHostsChosen.value).toBe(false);
+    expect(currentHost.value).toBe('h2');
+  });
+
+  it("gives way to a link to one host's dashboard, not to a container's page", () => {
+    hosts.value = two;
+    allHostsChosen.value = true;
+    hostFromQuery('/containers/web', new URLSearchParams('host=h2'));
+    expect(allHostsChosen.value).toBe(true);
+    hostFromQuery('/', new URLSearchParams('host=h2'));
+    expect(allHostsChosen.value).toBe(false);
+  });
+
+  it('hides the offline banner, since each host shows its own state', () => {
+    hosts.value = [two[0], { ...two[1], state: 'offline' }];
+    currentHost.value = 'h2';
+    navigate('/');
+    expect(awayHost.value?.id).toBe('h2');
+    allHostsChosen.value = true;
+    expect(awayHost.value).toBeUndefined();
+    allHostsChosen.value = false;
   });
 });

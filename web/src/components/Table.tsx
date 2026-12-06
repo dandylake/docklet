@@ -102,14 +102,25 @@ export function Table<T>(p: TableProps<T>) {
         else next.delete(g.key);
         p.collapsed.value = next;
       };
+      const chev = (
+        <button type="button" class="chev" onClick={flip} aria-expanded={open} aria-label={(open ? 'Collapse ' : 'Expand ') + g.label}>
+          {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+        </button>
+      );
       return [
         <tr key={'g:' + g.key} class="group">
-          <td class={sel ? 'sel' : undefined}>
-            <button type="button" class="chev" onClick={flip} aria-expanded={open} aria-label={(open ? 'Collapse ' : 'Expand ') + g.label}>
-              {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-            </button>
-          </td>
-          <td colSpan={ncols - 2}>{g.header}</td>
+          {sel ? (
+            <>
+              <td class="sel">{chev}</td>
+              <td colSpan={ncols - 2}>{g.header}</td>
+            </>
+          ) : (
+            // No checkbox column: the chevron sits before the header.
+            <td colSpan={ncols - 1}>
+              {chev}
+              {g.header}
+            </td>
+          )}
           <td class="actions">{g.actions}</td>
         </tr>,
         ...(open ? g.rows.map(renderRow) : []),

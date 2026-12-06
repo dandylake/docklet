@@ -1,16 +1,16 @@
 // Containers list (board 02): state filters with counts, text filter, grouping by
 // Compose project, live CPU and memory, bulk actions, and per-row actions.
 import { HostSwitcher } from '../../components/HostSwitcher';
-import { useSignal } from '@preact/signals';
+import { type Signal, useSignal } from '@preact/signals';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { hostPath } from '../../lib/api';
-import { containerHref, currentHost, hostLabel } from '../../lib/hosts';
+import { type Host, containerHref, currentHost, hostLabel, hosts, isAway, showingAll, withHost } from '../../lib/hosts';
 import { openRun } from '../run/RunDialog';
 import { query, setQuery } from '../../lib/router';
 import { live } from '../../lib/stream';
-import { useHostList } from '../../lib/useHostList';
+import { type HostList, useEachHost, useHostList } from '../../lib/useHostList';
 import { useTick } from '../../lib/hooks';
-import { bytes, duration, plural } from '../../lib/format';
+import { ago, bytes, duration, plural } from '../../lib/format';
 import {
   type Action,
   type Container,
@@ -37,6 +37,7 @@ import { DockerUnreachable, EmptyState, LoadError, NoMatch } from '../../compone
 import { locationHref } from '../../lib/files';
 import { navigate } from '../../lib/router';
 import { RemoveDialog } from './RemoveDialog';
+import { pauseActions } from '../../components/OfflineBanner';
 
 interface Brief {
   cpu: number;
@@ -63,21 +64,18 @@ export async function runAction(host: string, c: Pick<Container, 'id' | 'name'>,
   }
 }
 
-export function Containers() {
-  const host = currentHost.value;
-  const q = query.value;
-  const filter = (q.get('state') as StateFilter) || 'all';
-  const text = q.get('q') ?? '';
-  const grouped = q.get('group') !== 'none';
-  // One Compose project, from Open project in the Run dialog.
-  const project = q.get('project') ?? '';
-  const list = useHostList<Container[]>(host, hostPath(host, 'containers'), ['container']);
-  const stats = useSignal<Record<string, Brief>>({});
-  const selection = useSignal(new Set<string>());
-  const collapsed = useSignal(new Set<string>());
-  const [busy, setBusy] = useState<Record<string, Action>>({});
-  useTick(30000); // uptimes
+/** What a host's rows need: live CPU and memory, which rows are busy, and actions. */
+interface RowTools {
+  stats: Signal<Record<string, Brief>>;
+  busy: Record<string, Action>;
+  setBusy: (f: (b: Record<string, Action>) => Record<string, Action>) => void;
+  act: (c: Container, a: Action) => Promise<void>;
+  groupAct: (items: Container[], a: Action, label: string) => Promise<void>;
+}
 
+function useRowTools(host: string, reload: () => Promise<void>): RowTools {
+  const stats = useSignal<Record<string, Brief>>({});
+  const [busy, setBusy] = useState<Record<string, Action>>({});
   useEffect(
     () =>
       live.subscribe(`stats/${host}`, (m) => {
@@ -85,27 +83,6 @@ export function Containers() {
       }),
     [host],
   );
-
-  const all = list.data;
-  // Drop selections that no longer exist.
-  useEffect(() => {
-    if (!all || !selection.value.size) return;
-    const ids = new Set(all.map((c) => c.id));
-    const kept = [...selection.value].filter((id) => ids.has(id));
-    if (kept.length !== selection.value.size) selection.value = new Set(kept);
-  }, [all]);
-
-  const counts = useMemo(() => {
-    const c = { all: 0, running: 0, attention: 0, stopped: 0 };
-    for (const x of all ?? []) for (const f of FILTERS) if ((!project || x.project === project) && passes(x, f.value)) c[f.value]++;
-    return c;
-  }, [all, project]);
-
-  const visible = useMemo(
-    () => (all ? all.filter((c) => (!project || c.project === project) && passes(c, filter) && matchesText(c, text)).sort(byStateThenName) : undefined),
-    [all, filter, text, project],
-  );
-
   const act = async (c: Container, a: Action) => {
     setBusy((b) => ({ ...b, [c.id]: a }));
     await runAction(host, c, a);
@@ -114,60 +91,35 @@ export function Containers() {
       delete n[c.id];
       return n;
     });
-    list.reload();
+    reload();
   };
-
-  const bulk = async (a: Action) => {
-    const chosen = (all ?? []).filter((c) => selection.value.has(c.id));
-    const todo = chosen.filter((c) => (a === 'start' ? !isUp(c.kind) : a === 'stop' ? isUp(c.kind) || c.kind === 'crashloop' : true));
+  const groupAct = async (items: Container[], a: Action, label: string) => {
+    const todo = items.filter((c) => (a === 'stop' ? isUp(c.kind) || c.kind === 'crashloop' : true));
     if (!todo.length) {
-      notify.info(a === 'start' ? 'Already running' : a === 'stop' ? 'Already stopped' : 'Nothing to do');
+      notify.info(`Nothing running in ${label}`);
       return;
     }
     setBusy((b) => ({ ...b, ...Object.fromEntries(todo.map((c) => [c.id, a])) }));
     const failed: string[] = [];
     await Promise.all(todo.map((c) => containerAction(host, c.id, a).catch((e: Error) => failed.push(`${c.name}: ${e.message}`))));
-    setBusy({});
-    list.reload();
-    if (failed.length) notify.err(`Couldn't ${a} ${plural(failed.length, 'container')}`, failed.join('\n'));
-    else notify.ok(`${PAST[a]} ${plural(todo.length, 'container')}`);
-  };
-
-  const remove = (cs: Container[]) =>
-    openDialog((close) => (
-      <RemoveDialog
-        host={host}
-        containers={cs}
-        onClose={close}
-        onRemoved={() => {
-          const s = new Set(selection.value);
-          cs.forEach((c) => s.delete(c.id));
-          selection.value = s;
-          list.reload();
-        }}
-      />
-    ));
-
-  const groupAct = async (items: Container[], a: Action, label: string) => {
-    const todo = items.filter((c) => (a === 'stop' ? isUp(c.kind) || c.kind === 'crashloop' : true));
-    if (!todo.length) return notify.info(`Nothing running in ${label}`);
-    setBusy((b) => ({ ...b, ...Object.fromEntries(todo.map((c) => [c.id, a])) }));
-    const failed: string[] = [];
-    await Promise.all(todo.map((c) => containerAction(host, c.id, a).catch((e: Error) => failed.push(`${c.name}: ${e.message}`))));
-    setBusy({});
-    list.reload();
+    setBusy(() => ({}));
+    reload();
     if (failed.length) notify.err(`Couldn't ${a} everything in ${label}`, failed.join('\n'));
     else notify.ok(`${PAST[a]} ${label}`, plural(todo.length, 'container'));
   };
+  return { stats, busy, setBusy, act, groupAct };
+}
 
-  const columns: Column<Container>[] = [
+/** The list's columns for one host's containers. */
+function containerColumns(host: string, t: RowTools, remove: (cs: Container[]) => void): Column<Container>[] {
+  return [
     {
       key: 'name',
       header: 'Name',
       class: 'nowrap',
       cell: (c) => (
         <>
-          <a href={containerHref(c.name)} style="font-weight: 500">
+          <a href={containerHref(c.name, undefined, host)} style="font-weight: 500">
             {c.name}
           </a>
           <div class="sub">{c.image}</div>
@@ -182,7 +134,7 @@ export function Containers() {
         const k = kindLabel(c);
         return (
           <StatusDot tone={k.tone} strong={k.strong}>
-            {busy[c.id] ? ING[busy[c.id]] + '…' : k.word}
+            {t.busy[c.id] ? ING[t.busy[c.id]] + '…' : k.word}
           </StatusDot>
         );
       },
@@ -192,7 +144,7 @@ export function Containers() {
       header: 'CPU',
       class: 'r mono',
       cell: (c) => {
-        const s = stats.value[c.id];
+        const s = t.stats.value[c.id];
         return isUp(c.kind) && s ? `${s.cpu.toFixed(1)}%` : '—';
       },
     },
@@ -201,7 +153,7 @@ export function Containers() {
       header: 'Memory',
       class: 'r mono nowrap',
       cell: (c) => {
-        const s = stats.value[c.id];
+        const s = t.stats.value[c.id];
         if (!isUp(c.kind)) return c.memLimit ? `limit ${bytes(c.memLimit)}` : '—';
         if (!s) return '—';
         const near = c.memLimit > 0 && s.mem / c.memLimit >= 0.8;
@@ -250,11 +202,11 @@ export function Containers() {
         const a: Action = up ? 'stop' : 'start';
         return (
           <>
-            <a class="btn row" href={containerHref(c.name, 'logs')}>
+            <a class="btn row" href={containerHref(c.name, 'logs', host)}>
               Logs
             </a>
             {c.state === 'running' ? (
-              <a class="btn row" href={locationHref('ctr:' + c.id)}>
+              <a class="btn row" href={locationHref('ctr:' + c.id, '/', host)}>
                 Files
               </a>
             ) : (
@@ -262,14 +214,14 @@ export function Containers() {
                 Files
               </button>
             )}
-            <button type="button" class="btn row" style="min-width: 54px" disabled={!!busy[c.id]} onClick={() => act(c, a)}>
-              {busy[c.id] === a ? <span class="spinner" aria-label={ING[a]} /> : up ? 'Stop' : 'Start'}
+            <button type="button" class="btn row" style="min-width: 54px" disabled={!!t.busy[c.id]} onClick={() => t.act(c, a)}>
+              {t.busy[c.id] === a ? <span class="spinner" aria-label={ING[a]} /> : up ? 'Stop' : 'Start'}
             </button>
             <MenuButton
               label={`More actions for ${c.name}`}
               items={[
-                { label: 'Restart', onSelect: () => act(c, 'restart'), disabled: !!busy[c.id] },
-                { label: 'Details', onSelect: () => navigate(containerHref(c.name, 'details')) },
+                { label: 'Restart', onSelect: () => t.act(c, 'restart'), disabled: !!t.busy[c.id] },
+                { label: 'Details', onSelect: () => navigate(containerHref(c.name, 'details', host)) },
                 'sep',
                 { label: 'Remove…', danger: true, onSelect: () => remove([c]) },
               ]}
@@ -279,50 +231,125 @@ export function Containers() {
       },
     },
   ];
+}
 
-  let groups: Group<Container>[] | undefined;
-  if (grouped && visible && all) {
-    const by = new Map<string, Container[]>();
-    for (const c of visible) {
-      const k = c.project ?? '';
-      by.set(k, [...(by.get(k) ?? []), c]);
-    }
-    const keys = [...by.keys()].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b)));
-    groups = keys.map((k) => {
-      const total = all.filter((c) => (c.project ?? '') === k);
-      const running = total.filter((c) => isUp(c.kind)).length;
-      const bad = total.filter((c) => c.attention).length;
-      const label = k || 'standalone';
-      return {
-        key: k || '\u0000standalone',
-        label,
-        rows: by.get(k)!,
-        header: (
-          <>
-            <span style="font-weight: 600">{k || 'Standalone'}</span>
-            <span class="muted" style="margin-left: 10px">
-              {k ? 'Compose project' : 'No project'} · {running} of {total.length} running
-            </span>
-            {bad ? (
-              <span class="amber" style="margin-left: 10px">
-                {bad} {bad === 1 ? 'needs' : 'need'} attention
-              </span>
-            ) : null}
-          </>
-        ),
-        actions: (
-          <>
-            <button type="button" class="btn ghost sm" style="height: 24px; padding: 0 8px" onClick={() => groupAct(total, 'restart', k || 'standalone containers')}>
-              Restart all
-            </button>
-            <button type="button" class="btn ghost sm" style="height: 24px; padding: 0 8px" onClick={() => groupAct(total, 'stop', k || 'standalone containers')}>
-              Stop all
-            </button>
-          </>
-        ),
-      };
-    });
+/** Rows grouped by Compose project, standalone containers last. */
+function projectGroups(visible: Container[], all: Container[], t: RowTools): Group<Container>[] {
+  const by = new Map<string, Container[]>();
+  for (const c of visible) {
+    const k = c.project ?? '';
+    by.set(k, [...(by.get(k) ?? []), c]);
   }
+  const keys = [...by.keys()].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b)));
+return keys.map((k) => {
+    const total = all.filter((c) => (c.project ?? '') === k);
+    const running = total.filter((c) => isUp(c.kind)).length;
+    const bad = total.filter((c) => c.attention).length;
+    const label = k || 'standalone';
+    return {
+      key: k || '\u0000standalone',
+      label,
+      rows: by.get(k)!,
+      header: (
+        <>
+          <span style="font-weight: 600">{k || 'Standalone'}</span>
+          <span class="muted" style="margin-left: 10px">
+            {k ? 'Compose project' : 'No project'} · {running} of {total.length} running
+          </span>
+          {bad ? (
+            <span class="amber" style="margin-left: 10px">
+              {bad} {bad === 1 ? 'needs' : 'need'} attention
+            </span>
+          ) : null}
+        </>
+      ),
+      actions: (
+        <>
+          <button type="button" class="btn ghost sm" style="height: 24px; padding: 0 8px" onClick={() => t.groupAct(total, 'restart', k || 'standalone containers')}>
+            Restart all
+          </button>
+          <button type="button" class="btn ghost sm" style="height: 24px; padding: 0 8px" onClick={() => t.groupAct(total, 'stop', k || 'standalone containers')}>
+            Stop all
+          </button>
+        </>
+      ),
+    };
+  });
+}
+
+export function Containers() {
+  return showingAll() ? <AllContainers /> : <HostContainers />;
+}
+
+function HostContainers() {
+  const host = currentHost.value;
+  const q = query.value;
+  const filter = (q.get('state') as StateFilter) || 'all';
+  const text = q.get('q') ?? '';
+  const grouped = q.get('group') !== 'none';
+  // One Compose project, from Open project in the Run dialog.
+  const project = q.get('project') ?? '';
+  const list = useHostList<Container[]>(host, hostPath(host, 'containers'), ['container']);
+  const selection = useSignal(new Set<string>());
+  const collapsed = useSignal(new Set<string>());
+  const tools = useRowTools(host, list.reload);
+  const { setBusy } = tools;
+  useTick(30000); // uptimes
+
+  const all = list.data;
+  // Drop selections that no longer exist.
+  useEffect(() => {
+    if (!all || !selection.value.size) return;
+    const ids = new Set(all.map((c) => c.id));
+    const kept = [...selection.value].filter((id) => ids.has(id));
+    if (kept.length !== selection.value.size) selection.value = new Set(kept);
+  }, [all]);
+
+  const counts = useMemo(() => {
+    const c = { all: 0, running: 0, attention: 0, stopped: 0 };
+    for (const x of all ?? []) for (const f of FILTERS) if ((!project || x.project === project) && passes(x, f.value)) c[f.value]++;
+    return c;
+  }, [all, project]);
+
+  const visible = useMemo(
+    () => (all ? all.filter((c) => (!project || c.project === project) && passes(c, filter) && matchesText(c, text)).sort(byStateThenName) : undefined),
+    [all, filter, text, project],
+  );
+
+  const bulk = async (a: Action) => {
+    const chosen = (all ?? []).filter((c) => selection.value.has(c.id));
+    const todo = chosen.filter((c) => (a === 'start' ? !isUp(c.kind) : a === 'stop' ? isUp(c.kind) || c.kind === 'crashloop' : true));
+    if (!todo.length) {
+      notify.info(a === 'start' ? 'Already running' : a === 'stop' ? 'Already stopped' : 'Nothing to do');
+      return;
+    }
+    setBusy((b) => ({ ...b, ...Object.fromEntries(todo.map((c) => [c.id, a])) }));
+    const failed: string[] = [];
+    await Promise.all(todo.map((c) => containerAction(host, c.id, a).catch((e: Error) => failed.push(`${c.name}: ${e.message}`))));
+    setBusy(() => ({}));
+    list.reload();
+    if (failed.length) notify.err(`Couldn't ${a} ${plural(failed.length, 'container')}`, failed.join('\n'));
+    else notify.ok(`${PAST[a]} ${plural(todo.length, 'container')}`);
+  };
+
+  const remove = (cs: Container[]) =>
+    openDialog((close) => (
+      <RemoveDialog
+        host={host}
+        containers={cs}
+        onClose={close}
+        onRemoved={() => {
+          const s = new Set(selection.value);
+          cs.forEach((c) => s.delete(c.id));
+          selection.value = s;
+          list.reload();
+        }}
+      />
+    ));
+
+  const columns = containerColumns(host, tools, remove);
+
+  const groups = grouped && visible && all ? projectGroups(visible, all, tools) : undefined;
 
   const projects = new Set((all ?? []).map((c) => c.project).filter(Boolean)).size;
   const name = hostLabel(host);
@@ -344,7 +371,7 @@ export function Containers() {
         <div class="title">
           <h1>Containers</h1>
           <span class="sub">
-            <HostSwitcher host={host} />
+            <HostSwitcher host={host} all />
             {all ? ` · ${plural(all.length, 'container')}${projects ? ` in ${plural(projects, 'project')}` : ''}` : ''}
           </span>
         </div>
@@ -415,6 +442,116 @@ export function Containers() {
         <span>{all ? `Showing ${visible?.length ?? 0} of ${plural(all.length, 'container')}` : ' '}</span>
         <span>CPU is a share of the whole machine · stats refresh every 2 s while this page is open</span>
       </div>
+    </section>
+  );
+}
+
+/** Containers on every host: a section per host, grouped by Compose project inside. */
+function AllContainers() {
+  const q = query.value;
+  const filter = (q.get('state') as StateFilter) || 'all';
+  const text = q.get('q') ?? '';
+  const project = q.get('project') ?? '';
+  const list = hosts.value ?? [];
+  const lists = useEachHost<Container[]>(
+    list.map((h) => h.id),
+    'containers',
+    ['container'],
+  );
+  useTick(30000); // uptimes
+
+  const counts = { all: 0, running: 0, attention: 0, stopped: 0 };
+  let total = 0;
+  for (const h of list) {
+    for (const x of lists[h.id].data ?? []) {
+      total++;
+      for (const f of FILTERS) if ((!project || x.project === project) && passes(x, f.value)) counts[f.value]++;
+    }
+  }
+  const clear = () => setQuery({ state: null, q: null, project: null });
+
+  return (
+    <section class="page" aria-label="Containers">
+      <div class="toolbar">
+        <div class="title">
+          <h1>Containers</h1>
+          <span class="sub">
+            <HostSwitcher host={currentHost.value} all /> · {plural(total, 'container')} on {plural(list.length, 'host')}
+          </span>
+        </div>
+        <Segmented
+          label="Filter by state"
+          value={filter}
+          onChange={(v) => setQuery({ state: v === 'all' ? null : v })}
+          options={FILTERS.map((f) => ({ value: f.value, label: f.label, count: counts[f.value], countClass: f.value === 'attention' && counts.attention ? 'amber' : undefined }))}
+        />
+        <FilterBox label="Filter containers" placeholder="Filter by name, image or port" value={text} onValue={(v) => setQuery({ q: v || null })} />
+        {project ? (
+          <span class="fchip">
+            Project <span class="mono">{project}</span>
+            <button type="button" onClick={() => setQuery({ project: null })} aria-label={`Show all projects, not only ${project}`}>
+              Clear
+            </button>
+          </span>
+        ) : null}
+      </div>
+      <div class="hsections">
+        {list.map((h) => (
+          <HostSection key={h.id} h={h} list={lists[h.id]} filter={filter} text={text} project={project} onClear={clear} />
+        ))}
+      </div>
+      <div class="pagefoot">
+        <span> </span>
+        <span>CPU is a share of each machine · stats refresh every 2 s while this page is open</span>
+      </div>
+    </section>
+  );
+}
+
+/** One host's part of All hosts: its name and counts, then its containers by project. */
+function HostSection(props: { h: Host; list: HostList<Container[]>; filter: StateFilter; text: string; project: string; onClear: () => void }) {
+  const { h, list, filter, text, project } = props;
+  const tools = useRowTools(h.id, list.reload);
+  const collapsed = useSignal(new Set<string>());
+  const all = list.data;
+  const away = isAway(h);
+  const visible = useMemo(
+    () => (all ? all.filter((c) => (!project || c.project === project) && passes(c, filter) && matchesText(c, text)).sort(byStateThenName) : undefined),
+    [all, filter, text, project],
+  );
+  const remove = (cs: Container[]) => openDialog((close) => <RemoveDialog host={h.id} containers={cs} onClose={close} onRemoved={() => list.reload()} />);
+  const running = all?.filter((c) => isUp(c.kind)).length ?? 0;
+  const what = list.unreachable
+    ? "Can't reach Docker"
+    : all
+      ? `${running} of ${plural(all.length, 'container')} running`
+      : list.error
+        ? list.error.message
+        : 'Loading…';
+  return (
+    <section class={'hsection' + (away ? ' away' : '')} aria-label={hostLabel(h.id)} onClickCapture={away ? pauseActions : undefined}>
+      <div class="hshead">
+        <StatusDot tone={away ? 'gray' : list.unreachable ? 'red' : 'green'}>
+          <a href={withHost('/containers', h.id)}>{h.name}</a>
+        </StatusDot>
+        <span class="muted">
+          {h.local ? 'Local' : 'Remote'} · {what}
+          {away ? ` · ${h.state === 'offline' ? 'offline' : 'reconnecting'}, last seen ${ago(h.lastSeen)}` : ''}
+        </span>
+      </div>
+      {list.unreachable || (list.error && !all) ? null : (
+        <Table
+          label={`Containers on ${h.name}`}
+          columns={containerColumns(h.id, tools, remove)}
+          rows={visible}
+          groups={visible && all ? projectGroups(visible, all, tools) : undefined}
+          collapsed={collapsed}
+          rowKey={(c) => c.id}
+          minWidth={1080}
+          loadingLabel={`Loading containers on ${h.name}…`}
+          empty={all && all.length === 0 ? <p class="dnote pad">No containers on {h.name}.</p> : <NoMatch query={text || undefined} onClear={props.onClear}>Nothing on {h.name} matches.</NoMatch>}
+        />
+      )}
     </section>
   );
 }

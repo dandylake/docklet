@@ -4,7 +4,7 @@
 import type { ComponentChildren } from 'preact';
 import { ChevronDown } from './icons';
 import { MenuButton, type MenuItem } from './Menu';
-import { type Host, currentHost, dotTone, hostLabel, hostStatus, hosts, manyHosts } from '../lib/hosts';
+import { type Host, allHostsChosen, currentHost, dotTone, hostLabel, hostStatus, hosts, manyHosts, showingAll } from '../lib/hosts';
 import { navigate, path, query, setQuery } from '../lib/router';
 import { plural } from '../lib/format';
 
@@ -22,6 +22,7 @@ export function hostMeta(h: Host) {
  * belong to the host they came from, so those go to the list or Files' top.
  */
 export function switchHost(id: string) {
+  allHostsChosen.value = false;
   if (id === currentHost.peek()) return;
   const p = path.peek();
   if (p.startsWith('/containers/')) navigate('/containers');
@@ -30,13 +31,30 @@ export function switchHost(id: string) {
   currentHost.value = id;
 }
 
-export function HostSwitcher(props: { host: string; class?: string }) {
-  const name = hostLabel(props.host);
+/** Shows every host on the dashboard and Containers. */
+export function showAllHosts() {
+  if (query.peek().has('host')) setQuery({ host: null });
+  allHostsChosen.value = true;
+}
+
+/** all: the page has an All hosts view (the dashboard and Containers). */
+export function HostSwitcher(props: { host: string; class?: string; all?: boolean }) {
+  const showing = !!props.all && showingAll();
+  const name = showing ? 'All hosts' : hostLabel(props.host);
   if (!manyHosts()) return <span class={props.class}>{name}</span>;
-  const items: MenuItem[] = (hosts.value ?? []).map((h) => ({
+  const list = hosts.value ?? [];
+  const items: MenuItem[] = [];
+  if (props.all) {
+    const n = list.reduce((sum, h) => sum + (h.status.containers ?? 0), 0);
+    items.push(
+      { label: 'All hosts', meta: `${plural(list.length, 'host')} · ${plural(n, 'container')}`, checked: showing, onSelect: showAllHosts, before: <span class="dot" style="background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted)" /> },
+      'sep',
+    );
+  }
+  list.forEach((h) => items.push({
     label: h.name,
     meta: hostMeta(h),
-    checked: h.id === props.host,
+    checked: !showing && h.id === props.host,
     before: <span class="dot" style={`background: var(--${dotTone(h)})`} />,
     onSelect: () => switchHost(h.id),
   }));

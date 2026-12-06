@@ -195,7 +195,8 @@ func (s *Service) throttled(c Client) error {
 }
 
 // fail records a failure for c and returns base, extended with the attempts left.
-func (s *Service) fail(c Client, base *httpx.Error, action, detail string) error {
+// who is "unknown" for someone signing in and "admin" for a check made while signed in.
+func (s *Service) fail(c Client, who string, base *httpx.Error, action, detail string) error {
 	remaining, locked := s.Throttle.Fail(c.IP)
 	result := "failed"
 	if locked {
@@ -203,7 +204,7 @@ func (s *Service) fail(c Client, base *httpx.Error, action, detail string) error
 		detail += fmt.Sprintf(" (%dth attempt) · locked for %d minutes", LockAttempts, int(LockFor.Minutes()))
 		s.log.Warn("sign-in locked for IP", "ip", c.ip(), "minutes", int(LockFor.Minutes()))
 	}
-	s.record(c, action, result, detail)
+	s.add(activity.Entry{Who: who, Type: "signin", Action: action, Result: result, IP: c.ip(), Detail: detail})
 	if locked {
 		return s.throttled(c)
 	}
@@ -229,12 +230,9 @@ func (s *Service) add(e activity.Entry) {
 	s.act.Add(e)
 }
 
+// record writes a successful sign-in step.
 func (s *Service) record(c Client, action, result, detail string) {
-	who := "admin"
-	if result != "ok" {
-		who = "unknown"
-	}
-	s.add(activity.Entry{Who: who, Type: "signin", Action: action, Result: result, IP: c.ip(), Detail: detail})
+	s.add(activity.Entry{Who: "admin", Type: "signin", Action: action, Result: result, IP: c.ip(), Detail: detail})
 }
 
 // ---- setup ----
@@ -254,7 +252,7 @@ func (s *Service) CheckSetupCode(c Client, code string) error {
 		return errSetupExpired
 	}
 	if !codesEqual(code, want) {
-		return s.fail(c, errWrongSetup, "Failed setup", "Wrong setup code")
+		return s.fail(c, "unknown", errWrongSetup, "Failed setup", "Wrong setup code")
 	}
 	return nil
 }
@@ -334,7 +332,7 @@ func (s *Service) Login(c Client, email, password, deviceToken string) (LoginRes
 		hash = dummyHash
 	}
 	if !CheckPassword(hash, password) || !emailOK {
-		return LoginResult{}, s.fail(c, errWrongLogin, "Failed sign-in", "Wrong email or password")
+		return LoginResult{}, s.fail(c, "unknown", errWrongLogin, "Failed sign-in", "Wrong email or password")
 	}
 
 	if admin.TOTP == nil {
@@ -445,7 +443,7 @@ func (s *Service) Verify2FA(c Client, pending, code, recovery string, remember b
 		if recovery != "" {
 			what = "Wrong recovery code"
 		}
-		return VerifyResult{}, s.fail(c, failure.(*httpx.Error), "Failed sign-in", what)
+		return VerifyResult{}, s.fail(c, "unknown", failure.(*httpx.Error), "Failed sign-in", what)
 	}
 	if err != nil {
 		return VerifyResult{}, err
@@ -772,7 +770,7 @@ func (s *Service) checkPassword(c Client, password string) error {
 		}
 	})
 	if !CheckPassword(hash, password) {
-		return s.fail(c, errWrongPassword, "Failed password check", "Wrong password when confirming a change")
+		return s.fail(c, "admin", errWrongPassword, "Failed password check", "Wrong password when confirming a change")
 	}
 	s.Throttle.Succeed(c.IP)
 	return nil
@@ -868,7 +866,7 @@ func (s *Service) ConfirmTOTP(c Client, sessionID, code string) ([]string, error
 		return nil
 	})
 	if wrong {
-		return nil, s.fail(c, errWrongCode, "Failed 2FA setup", "Wrong code while turning on 2FA")
+		return nil, s.fail(c, "admin", errWrongCode, "Failed 2FA setup", "Wrong code while turning on 2FA")
 	}
 	if err != nil {
 		return nil, err

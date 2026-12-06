@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"docklet/internal/activity"
 	"docklet/internal/hosts"
 )
 
@@ -110,6 +111,10 @@ func TestRenameAndRevokeAreLogged(t *testing.T) {
 	}
 	if !h.reg.Has(id) {
 		t.Fatal("revoked without the password")
+	}
+	// The signed-in admin got it wrong, not a stranger.
+	if es := activity.Open(h.dir).Recent(1, func(e activity.Entry) bool { return e.Type == "signin" }); len(es) != 1 || es[0].Who != "admin" || es[0].Action != "Failed password check" {
+		t.Fatalf("the failed check: %+v", es)
 	}
 	if r := b.do("DELETE", "/api/hosts/"+id, map[string]string{"password": password}); r.status != 204 {
 		t.Fatalf("revoke: %d %v", r.status, r.body)

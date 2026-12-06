@@ -390,7 +390,12 @@ func TestAgentModeJoinsAndServesThroughTheLink(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 	h.waitState(id, hosts.StateOnline)
+	// The panel sees the link before the agent has written down its credential.
 	saved, err := agentmode.Load(stateDir)
+	for i := 0; err != nil && i < 300; i++ {
+		time.Sleep(10 * time.Millisecond)
+		saved, err = agentmode.Load(stateDir)
+	}
 	if err != nil || saved.HostID != id || saved.Name != "nas-02" || saved.Panel != h.ts.URL {
 		t.Fatalf("saved credential: %+v %v", saved, err)
 	}

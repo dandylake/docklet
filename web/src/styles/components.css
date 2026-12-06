@@ -1045,6 +1045,32 @@ a.btn.row { height: 26px; }
 .tplvname > .mono { font-family: var(--mono); font-size: 10px; color: #5B616B; }
 .tplvname > .tag { padding: 0 5px; border-radius: 3px; font-size: 10px; font-weight: 600; }
 .tag.amber { background: rgba(245, 165, 36, 0.16); color: var(--amber); }
+.tabcount { margin-left: 6px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.tplpage .toolbar h2 { font-size: 15px; font-weight: 600; }
+.tplpage .empty .buttons { display: flex; gap: 8px; }
+.tplname { display: flex; flex-direction: column; gap: 2px; }
+.tplname > span:first-child { font-weight: 500; color: var(--text); }
+.tplname > span:last-child:not(:first-child) { color: var(--muted); }
+.vchips { display: flex; flex-wrap: wrap; gap: 4px; }
+.vchip { padding: 1px 6px; border-radius: 4px; font-family: var(--mono); font-size: 10px; background: var(--raised); color: var(--text-2); }
+.vchip.secret { color: var(--amber); }
+.tplhint { margin: 16px 20px 20px; padding: 14px 16px; border-radius: 8px; background: #0F1013; font-size: 12px; line-height: 1.55; color: var(--text-2); }
+.tplhint .mono { font-family: var(--mono); color: #A9C3FF; }
+.tplsave { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tplsave .input { height: 32px; font-size: 12px; }
+.tplsavehead { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.tplsavehead > b { font-weight: 600; }
+.tplsavehead > span { color: var(--muted); }
+.tplcands { display: flex; flex-direction: column; border-radius: 8px; background: #0F1013; padding: 4px 12px; }
+.tplcand { display: grid; grid-template-columns: 24px minmax(0, 1.2fr) minmax(0, 1fr) 64px; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--raised); font-size: 12px; }
+.tplcand.head { border-top: 0; padding: 8px 0; font-size: 11px; color: var(--muted); }
+.tplcand .tplval { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.tplcand .tplval > .mono { font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tplcand .tplval > span:last-child { font-size: 11px; color: var(--muted); }
+.tplcand .input { height: 28px; font-size: 11px; min-width: 0; padding: 0 8px; }
+.tplcand .tplsec { display: grid; place-items: center; }
+.tplnote { font-size: 11px; color: var(--muted); line-height: 1.5; }
+@media (max-width: 560px) { .tplsave { grid-template-columns: minmax(0, 1fr); } }
 .tplvinput { display: flex; gap: 6px; }
 .tplvinput > .input { height: 32px; min-width: 0; flex: 1; font-size: 12px; }
 .runfoot { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 20px; background: #1B1D22; border-top: 1px solid var(--border); }

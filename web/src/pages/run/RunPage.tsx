@@ -17,13 +17,11 @@ import { NotFound } from '../NotFound';
 import { fillIns, loadTemplates, templates } from '../../lib/templates';
 import { clearDraft, draft, pickTemplate, setDraft } from './draft';
 import { TemplatePicker, TemplateValues } from './TemplateFields';
+import { openSaveTemplate, Templates } from './Templates';
 import { JobView } from './JobView';
 import { YamlEditor } from './YamlEditor';
 
-const SECTIONS = [
-  { key: 'run', label: 'Run', href: '/run' },
-  { key: 'templates', label: 'Templates', href: '/run/templates' },
-];
+const SECTIONS = ['run', 'templates'];
 
 export function RunPage({ section = 'run' }: { section?: string }) {
   const host = currentHost.value;
@@ -43,18 +41,34 @@ export function RunPage({ section = 'run' }: { section?: string }) {
     setQuery({ template: null });
     pickTemplate(template).then(setTplErr);
   }, [template]);
-  if (!SECTIONS.some((s) => s.key === section)) return <NotFound />;
+  if (!SECTIONS.includes(section)) return <NotFound />;
+  const count = templates.value?.length;
   return (
     <div class="runpage">
       <section class="panel runhead" aria-label="Run">
         <h1>Run</h1>
-        <Tabs label="Section" current={section} items={SECTIONS} />
+        <Tabs
+          label="Section"
+          current={section}
+          items={[
+            { key: 'run', label: 'Run', href: '/run' },
+            {
+              key: 'templates',
+              label: (
+                <>
+                  Templates{count !== undefined ? <span class="tabcount">{count}</span> : null}
+                </>
+              ),
+              href: '/run/templates',
+            },
+          ]}
+        />
         <span class="host-dot">
           <span class="dot" style="width: 6px; height: 6px; background: var(--green)" />
           on {hostLabel(host)}
         </span>
       </section>
-      {section === 'run' ? <RunView key={host} host={host} jobId={q.get('job') ?? undefined} loadErr={tplErr} /> : null}
+      {section === 'run' ? <RunView key={host} host={host} jobId={q.get('job') ?? undefined} loadErr={tplErr} /> : <Templates />}
     </div>
   );
 }
@@ -172,6 +186,11 @@ export function RunView(props: { host: string; jobId?: string; loadErr?: string 
               ]}
             />
             <span class="runhint">{compose ? 'Start from a template or paste your own compose.yaml.' : 'Paste a command from a README. Multi-line with \\ is fine.'}</span>
+            {compose ? (
+              <Button disabled={!d.yaml.trim()} title={d.yaml.trim() ? undefined : 'Write or paste a compose.yaml first'} onClick={() => openSaveTemplate(d.yaml, { name: tpl?.name ?? d.project })}>
+                Save as template…
+              </Button>
+            ) : null}
           </div>
           {compose ? (
             <>

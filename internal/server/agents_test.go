@@ -347,12 +347,13 @@ func TestAgentModeJoinsAndServesThroughTheLink(t *testing.T) {
 	a, _ := remoteAgent(t, h, "nas-box", agent.FilesConfig{Roots: []agent.NamedDir{{Name: "srv", Path: root}}, StateDir: t.TempDir()})
 	token, _, _ := h.hs.CreateJoin("nas-02", []string{"docker.sock", "srv"})
 	stateDir := t.TempDir()
+	health := filepath.Join(t.TempDir(), "alive")
 	run := func(token string) (stop func()) {
 		ctx, cancel := context.WithCancel(h.ctx)
 		done := make(chan error, 1)
 		go func() {
 			done <- agentmode.Run(ctx, agentmode.Options{Panel: h.ts.URL, Token: token, Name: "nas-02", StateDir: stateDir, Version: "dev",
-				Handler: a, Log: h.log, EngineID: func(ctx context.Context) string { return a.Status(ctx).EngineID },
+				Handler: a, Log: h.log, EngineID: func(ctx context.Context) string { return a.Status(ctx).EngineID }, HealthFile: health,
 				Backoff: &tunnel.Backoff{Min: 10 * time.Millisecond, Max: 50 * time.Millisecond}, RefusedWait: time.Hour})
 		}()
 		return func() {
@@ -377,6 +378,10 @@ func TestAgentModeJoinsAndServesThroughTheLink(t *testing.T) {
 	}
 	if fi, _ := os.Stat(filepath.Join(stateDir, agentmode.CredentialFile)); fi.Mode().Perm() != 0o600 {
 		t.Fatalf("credential file mode %v", fi.Mode().Perm())
+	}
+	// The image's health check reads this: fresh while connected.
+	if fi, err := os.Stat(health); err != nil || time.Since(fi.ModTime()) > time.Minute {
+		t.Fatalf("health file: %v %v", fi, err)
 	}
 
 	if r := b.do("GET", "/api/hosts/"+id+"/status", nil); r.status != 200 || r.body["name"] != "nas-box" {

@@ -88,7 +88,7 @@ func runAgent(args []string) error {
 	log.Info("docklet agent starting", "panel", *panel, "version", version.Version, "roots", strings.Join(roots, ","), "stacks", fc.Stacks)
 	err = agentmode.Run(ctx, agentmode.Options{
 		Panel: strings.TrimSpace(*panel), Token: *token, Name: *name, StateDir: cfg.StateDir, Version: version.Version,
-		Handler: a, TLS: tlsConf, Log: log,
+		Handler: a, TLS: tlsConf, Log: log, HealthFile: agentmode.HealthFile,
 		EngineID: func(ctx context.Context) string { return a.Status(ctx).EngineID },
 	})
 	if errors.Is(err, agentmode.ErrNoCredential) {

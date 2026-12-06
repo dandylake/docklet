@@ -39,6 +39,10 @@ ENV DOCKLET_ADDR=:9000 \
 VOLUME /state
 EXPOSE 9000
 # Runs as root: it needs the Docker socket, whose group differs from host to host.
+# The panel answers /api/health. An agent (`docklet agent`) serves no port: it keeps
+# /tmp/docklet-agent-alive fresh while connected to its panel, and is unhealthy once
+# that's two minutes old.
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \
-  CMD wget -qO- "http://127.0.0.1:${DOCKLET_ADDR##*:}/api/health" >/dev/null || exit 1
+  CMD if [ -e /tmp/docklet-agent-alive ]; then test -n "$(find /tmp/docklet-agent-alive -mmin -2)"; \
+      else wget -qO- "http://127.0.0.1:${DOCKLET_ADDR##*:}/api/health" >/dev/null; fi || exit 1
 ENTRYPOINT ["docklet"]

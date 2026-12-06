@@ -43,9 +43,33 @@ type Options struct {
 	EngineID func(context.Context) string
 	TLS      *tls.Config // nil means the system's trusted roots
 	Log      *slog.Logger
+	// HealthFile, when set, is kept fresh while the agent is connected, for the
+	// image's health check: an agent that can't reach its panel turns unhealthy.
+	HealthFile string
 	// RefusedWait and Backoff override the waits, for tests.
 	RefusedWait time.Duration
 	Backoff     *tunnel.Backoff
+}
+
+// HealthFile is where the image's health check looks in agent mode. Its being there
+// says the container is an agent; it's touched every HealthEvery while connected,
+// and the check fails once it's two minutes old.
+const (
+	HealthFile  = "/tmp/docklet-agent-alive"
+	HealthEvery = 30 * time.Second
+)
+
+// touch marks the agent alive now.
+func (o *Options) touch() {
+	if o.HealthFile == "" {
+		return
+	}
+	now := time.Now()
+	if err := os.Chtimes(o.HealthFile, now, now); err != nil {
+		if f, err := os.Create(o.HealthFile); err == nil {
+			f.Close()
+		}
+	}
 }
 
 // Saved is the credential file.
@@ -92,6 +116,8 @@ func Run(ctx context.Context, o Options) error {
 		o.Backoff = &tunnel.Backoff{}
 	}
 	token := strings.TrimSpace(o.Token)
+	// Starting counts as alive: the health check allows the first connection two minutes.
+	o.touch()
 	for ctx.Err() == nil {
 		saved, _ := Load(o.StateDir)
 		if saved != nil && saved.Panel != "" && saved.Panel != o.Panel {
@@ -163,7 +189,22 @@ func (o *Options) connect(ctx context.Context, connect, cred string, saved bool)
 		o.Log.Info("connected to the panel", "panel", o.Panel, "name", res.Header.Get(hosts.HeaderHostName))
 	}
 	o.Backoff.Reset()
+	o.touch()
+	alive := time.NewTicker(HealthEvery)
+	served := make(chan struct{})
+	go func() {
+		for {
+			select {
+			case <-served:
+				return
+			case <-alive.C:
+				o.touch()
+			}
+		}
+	}()
 	err = tunnel.Serve(ctx, ws, o.Handler)
+	alive.Stop()
+	close(served)
 	if ctx.Err() != nil {
 		return 0, nil
 	}

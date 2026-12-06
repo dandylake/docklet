@@ -2,7 +2,7 @@
 
 Scope: milestone 5 ("Multi-host") from the spec's Handoff section: agent mode, join tokens, the Hosts page, the host switcher and the All hosts view. Boards: Settings · Hosts (14), plus the parts of Dialogs (17, Revoke host), States (18, Remote host offline), Files (08, remote hosts in Locations) and Activity log (15, Hosts entries) that wait for it. The switcher and All hosts have no board (the spec says "switcher still to design").
 
-Status: draft, 5 Dec 2026. Section 7 has the open questions, each with the default I'll use unless you say otherwise.
+Status: built, 6 Dec 2026, with the defaults in section 7. All 12 steps are committed; see "Run of the done criteria" at the end of section 6.
 
 **Done when** (from the spec): a second machine joins with the generated command, and its files can be browsed.
 
@@ -245,6 +245,36 @@ On your Docker, with the `docklet:m5` image and throwaway `docklet-test-*` names
 7. **Behind HTTPS:** with `deploy/compose.https.yml`, the agent connects over `wss://` through Caddy. Logs and an upload still stream.
 8. **Revoke:** Revoke… with the password. The row goes, the agent logs that it was revoked, and its containers keep running. The old token doesn't work again.
 9. Clean up every `docklet-test-*` container, volume, network and image, and the Docker-in-Docker image.
+
+**Run of the done criteria, 5–6 Dec 2026**, on Docker Desktop (Engine 29.4) with the `docklet:m5` image. The panel ran as `docklet-test-panel`. The second machine was `docklet-test-nas`, a `docker:29-dind` engine (29.10) with its own containers, a Compose project and a volume.
+- **Join:** the command from Add host, run on the second engine, joined in 0.6 s. The row showed Online with Docker 29.10.1, the agent's version and 5 containers.
+  - The first try used `127.0.0.1` because Public URL wasn't set. Add host had warned, as designed.
+  - The agent container showed unhealthy: the image's health check asked for `/api/health`, which an agent doesn't serve. Fixed in 7b08e49, with a heartbeat file while connected.
+  - Once the host had joined, the name field said "There's already a host called docklet-test-nas". Fixed in ad982a1.
+- **Files** (the done criterion): listed `/srv` and the volume, edited and saved a file, uploaded 200 MB with a matching checksum, and downloaded a folder as .tar.
+- **Using the host:** logs, a console, stats, a Compose deploy and a prune all worked there. Its dashboard matched `docker stats` on that engine.
+- **Across hosts:**
+  - Copied a folder from the local host to the remote one and back. Copying again asked about the names already there (409), and Replace overwrote them.
+  - Moved a file each way, and copied from a remote volume into a local folder.
+- **All hosts:** both hosts on the dashboard and Containers. A notification's View logs opened the remote container with `?host=`.
+  - Host notices had View logs and "On nas-02.", and "back online" was a warning. Fixed in ead7769 and 23ab717: offline offers Troubleshoot, and back online is a success.
+  - The Activity log has no links (see design-diff), so there was nothing to follow there.
+- **Offline:**
+  - Stopped the agent: reconnecting after 1 s, offline at 5 min 9 s, with "Agent offline" ("No heartbeat for 5 min.") in the activity log, the notification, the banner, dimmed lists, and 503 for actions.
+  - Started it again: online in 1 s, with "Agent back online".
+  - Restarted the panel: the agent was back in about 3 s.
+  - Recreated the agent without `--token`: it reconnected with its saved credential and showed healthy.
+- **Behind HTTPS:** Caddy with the repository's `deploy/Caddyfile` and `tls internal`, `DOCKLET_TRUSTED_PROXIES` set to Caddy, and Public URL `https://panel.docklet.test`.
+  - The agent connected over `wss://` with Caddy's root certificate in `DOCKLET_PANEL_CA`. It joined in 0.6 s, and the panel logged it as joined from the second machine's own address, passed on by the trusted proxy.
+  - Through Caddy, a container's logs followed live (tick 10 to tick 14 in 4 s), and a 200 MB upload arrived with a matching checksum.
+  - An agent only sends its credential to the address it joined, so moving the panel means adding each host again. The README now says so, and how to copy out Caddy's CA certificate (4f6f985).
+- **Revoke:**
+  - A wrong password was refused, both in the dialog and on the API (401). The right one removed the row. The agent logged "This agent was revoked from the panel", and the second engine's containers kept running.
+  - The saved credential, put back, was refused as revoked. The join token, tried again, was refused as not valid.
+  - The failed password check was logged as "unknown"; it's now `admin` (996cbf0).
+  - A revoked agent that restarted said it had never joined and exited over and over; with the join command's spent token it blamed the token. It now says it was revoked and waits (7185e7b).
+  - A clean close from the panel had logged `err=<nil>` (83506d8).
+- Cleanup: every `docklet-test-*` container and volume (with the containers' anonymous ones), the network and the `docker:29-dind` image were removed. `docklet:m5` stays, like the earlier milestones' images, and so does `caddy:2-alpine`, which was there before the run.
 
 ## 7. Open questions
 

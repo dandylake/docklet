@@ -6,6 +6,8 @@ Each M1 screen was compared with its board in `docs/design/png/` using screensho
 
 - **Line height.** The app uses the browser's normal line height, like the boards. Fonts are Inter and JetBrains Mono from `@fontsource`, bundled with the app instead of loaded from Google Fonts, so a LAN-only install works offline. Glyphs can differ slightly from the PNGs because the boards were rendered with Google's builds.
 - **Header items from later milestones.** The search field is shown as designed but disabled and dimmed, with the tooltip "Coming in a later milestone" (plan decision 2). Dashboard works, and the Docklet logo links to it. Files works since M2, and Run… since M3: it opens the Run dialog on the current host.
+- **The host switcher (M5, not designed).** With one host, the page header names it as before. Once there are two, that name becomes a menu: each host with its status dot and "Remote · Offline · 6 containers", and on the Dashboard and Containers, All hosts ("2 hosts · 20 containers"). The choice is kept per browser, and links carry `?host=` so a shared link opens the right host.
+- **All hosts (M5, not designed).** The Dashboard shows one host strip per host, each linking to that host's dashboard, over one Needs attention list with a Host column. Containers shows one section per host, each with its own table, project groups and actions. The other pages always show one host. Each section's table sizes its own columns, so State and CPU can sit a few pixels apart from one section to the next.
 - **Lost connection to Docklet** is not designed. When the live stream has been down for 4 seconds, a banner styled like the States board's "remote host offline" bar appears under the header: "Lost the connection to Docklet. Reconnecting; live updates are paused until then."
 
 ## 01 · Dashboard
@@ -182,7 +184,7 @@ Compared with `png/07-networks.png` (list, inspect panel, Create network dialog)
 
 Compared with `png/12-settings-security.png`. M1 built Password, Two-factor authentication and Active sessions (plan decision 3). M4 adds the connection checks and sign-in activity.
 
-- **Not in M1:** General, Hosts and About were shown in the Settings menu but dimmed. Activity log arrived in M3 (board 15, below), General and About in M4. Hosts stays dimmed with "Coming in a later milestone" until M5.
+- **Not in M1:** General, Hosts and About were shown in the Settings menu but dimmed. Activity log arrived in M3 (board 15, below), General and About in M4. Hosts arrived in M5 (board 14, below).
 - **How you're connected (M4):**
   - The header reads "<the address you opened> · from <your IP>", plus "via trusted proxy <peer>" when a trusted proxy forwarded the request.
   - The four checks come from `GET /api/connection`, worked out for the request itself:
@@ -250,14 +252,19 @@ Compared with `png/08-files.png`. Step 7 of M2 builds the explorer: locations, p
 - **Drag to move** (no design):
   - Rows can be dragged onto a folder row or onto any part of the path above. They move there, or are copied with Ctrl or ⌥ held.
   - The target is outlined in blue. Dragging a row that's selected takes the whole selection.
-  - The Locations panel isn't a drop target. Paste covers moving to another location.
+  - The Locations panel isn't a drop target. Paste covers moving to another location or another host.
+- **Across hosts (M5, no design):**
+  - Copy or cut on one host, then paste in another host's Files: the label reads "Paste 2 items copied from nas-01:/srv/media". A cut moves them.
+  - The panel streams the items from one agent to the other as a tar. The job shows bytes against the total, its notification and activity entry read "files:/ → nas-02 · srv:/", and both hosts' folders reload when it ends.
+  - A move deletes from the first host only what fully arrived. Anything else stays, and the notification says what.
+  - Names already there get the same Skip / Replace question as on one host.
 - **Locations panel:**
   - Folders show their real path on the right, cut short with … when long. The board shows `/data`.
   - Volumes:
     - Volumes no container uses say "unused", as on the board.
     - Volumes in use show a size only when it's known. Docklet keeps sizes for unused volumes only (from Calculate on the dashboard), so in-use volumes show none, where the board shows 2.4G and 1.9G. Working those out would mean a slow `system df` call on every visit.
   - Containers lists running containers only. One without `find` or `stat` is dimmed, and its tooltip says why.
-  - The "nas-01 · Remote · 6 locations" row isn't shown: M2 has the local host only. The host line says Local or Remote from the host itself.
+  - Since M5, each other host has a "nas-01 · Remote · 6 locations ›" row, as on the board, which opens that host's Files. An offline host's row reads "offline". The host line says Local or Remote from the host itself.
 - **Table:**
   - Column headers sort the table: click again to reverse. Folders always come first, and names sort naturally (file2 before file10).
   - The name links into folders. For files it opens a preview, where there is one.
@@ -328,6 +335,7 @@ Compared with `png/17-dialogs.png` (Delete, Permissions, Move to, New folder, Ne
   - Known issue 2 fixed: the destination line is the real path the agent reports (`→ /data/www/archive/`), never `/data/files/…`. A long path loses its start.
   - The tree starts open down to the current folder. "current" can be opened but not picked; folders being moved say "selected" and can be neither picked nor opened.
   - Volumes are in the tree, with "volume" on the right, as on the board. Containers aren't.
+  - Since M5, other hosts follow as roots ("nas-01 · 6 locations"). Opening one lists its folders and volumes, and picking a folder there copies or moves across hosts.
   - New folder makes the folder inside the picked one, then picks it. It's disabled until a folder is picked.
   - Arrow keys move through the tree, → and ← open and close, and Enter or Space picks.
   - Items already at the destination: the dialog lists them with "Skip them" and "Replace them" (in red), as Extract's Ask does.
@@ -416,6 +424,7 @@ Compared with `png/15-settings-activity-log.png`. Built in M3.
 - **Not live.** The list doesn't update while it's open; changing a filter or reloading shows new entries.
 - **Narrow windows:** the filters wrap and the table scrolls sideways below 1000 px.
 - **Footer** shows the real file: its path in the state folder, its size of the 50 MB cap, and the oldest entry's date.
+- **No links.** Entries aren't links, as on the board, so nothing opens a host from here. The Host column and the host filter say where each happened. A failed password check while signed in (confirming a revoke, say) is `admin`, not "—".
 
 ## 18 · States · Notifications
 
@@ -424,6 +433,31 @@ Compared with the notifications part of `png/18-states.png`. Since M3, problems 
 - **Which problems.** A container that becomes unhealthy (warning, "Health check failed 3 times in a row."), runs out of memory (error, "Killed at its 512 MB limit."), keeps crashing (error, "worker keeps crashing", restarted 3 times after failed exits within 10 minutes), exits with an error code (warning, "worker exited with code 1", "After running 5 minutes.") or is killed (warning, "grafana was killed", "Exit code 137 after running 1 hour."). Each change raises one notice.
 - **Exits wait 10 seconds.** An exit becomes a notice only if no restart follows within 10 seconds, so a crash loop is one "keeps crashing" notice, not one per exit. Exits that keep coming after it, more than 10 seconds apart, stay quiet for 10 minutes.
 - **Not raised:** stops and restarts people ask for, the 24 hours of events replayed when Docklet starts, and clean exits and recoveries ("backup-job exited", "nextcloud is healthy again"). Those go only to the activity log.
-- **View logs** on every notice opens the container's page, on its host. With more than one host the body ends with "On pi-garage.".
+- **View logs** on every container notice opens the container's page, on its host. With more than one host the body ends with "On pi-garage.".
+- **A host's agent (M5).** "nas-01 is offline" (warning, after 5 minutes without its agent) offers Troubleshoot, which opens the same checklist as the banner, the board's "link to the thing affected". "nas-01 is back online" is a success notice that closes by itself. Neither has View logs, and their title already names the host.
 - **In every open tab.** They stay until dismissed in each tab. A tab that loses its connection shows the ones it missed when it's back; a tab opened later doesn't show earlier ones.
-- **The activity log** gets each one as `system`, Containers, with the container as the target: "Became unhealthy", "Out of memory", "Crash loop", "Container exited", "Container killed", "Healthy again".
+- **The activity log** gets each one as `system`, Containers, with the container as the target: "Became unhealthy", "Out of memory", "Crash loop", "Container exited", "Container killed", "Healthy again". Host notices are Hosts entries: "Agent offline" (failed, "No heartbeat for 5 min.") and "Agent back online".
+
+## 18 · States · Remote host offline
+
+Compared with the "remote host offline" part of `png/18-states.png`. Built in M5.
+
+- **The banner** is the board's: "pi-garage is offline. Last seen 3 days ago. Showing its last known state; actions are paused." with Troubleshoot. It spans the window under the header on every page of that host, as the Docker-unreachable card does, rather than sitting above one list.
+- **Reconnecting first.** For the first 5 minutes without its agent, the banner reads "pi-garage is reconnecting." The notification and activity entry come only once it's offline, so a brief drop raises nothing.
+- **Last known state.** Lists show what the panel last had (containers, images, volumes, networks, status and needs attention), dimmed. They're kept in memory (plan decision 4), so after a panel restart an offline host has none to show until its agent is back. Buttons in the page are paused: clicks do nothing, and the header's Run… is disabled.
+- **Troubleshoot** opens a dialog in place of the board's note under the list: the agent reconnects on its own; if it doesn't, check the machine is on and `docker ps` shows `docklet-agent` running; `docker logs docklet-agent` says why it can't connect. A link to Settings › Hosts shows when it was last seen.
+
+## 14 · Settings · Hosts
+
+Compared with `png/14-settings-hosts.png`. Built in M5.
+
+- **The list** is the board's: Host, Status, Connection, Docker, Agent, Containers, CPU · Mem, then Rename and Revoke…. The local host has no Revoke. Connection reads "Local", "Connected 6d · 18 ms" or "Last seen 3 days ago". An agent older than the panel shows "Update available". Rename edits the name in its row and checks it as you type.
+- **Give the agent access to:**
+  - `/var/run/docker.sock` is ticked and disabled. The board shows it ticked, with "required".
+  - A fourth row, ticked, is not on the board: "/proc, /var/lib/docker (read-only): machine CPU, network and disk figures" (plan decision 6).
+- **The command** follows the ticks, the name and the token as they change. It adds `-v docklet-agent:/state`, so a recreated agent keeps its credential (decision 2), and names the image, which the board leaves out: the panel's own version tag (decision 7).
+- **The host name** is checked as you type ("There's already a host called nas-01."). A name that's taken or empty when Add host is pressed is replaced with the next free "host-N". Once the host joins, the check stops, since the name is then its own.
+- **The address in the command** is General's Public URL, else the address in your browser. When that's `localhost` or a loopback IP, a warning says another machine can't reach it, with a link to General.
+- **Under the command,** a line the board doesn't have: "The agent controls Docker on that machine, which means root there. So does anyone who can sign in to this panel."
+- **Waiting and done.** "Waiting for nas-02 to connect…" with an amber dot, as on the board. Then "nas-02 joined. It's in the list below." in green, and the token line reads "Token used". After 30 minutes it reads "Token expired", the command dims, and New token makes another.
+- **Revoke…** opens the board's dialog, then Confirm it's you for the password (decision 12). The row goes, the agent logs that it was revoked and waits, and its containers keep running.

@@ -11,6 +11,7 @@ import { MenuButton } from '../../components/Menu';
 import { SearchIcon, CloseIcon } from '../../components/icons';
 import { JumpToLatest } from '../../components/JumpToLatest';
 import { settings } from '../../lib/settings';
+import { lineLevel } from '../../lib/loglevel';
 
 interface Line {
   s: 'out' | 'err' | 'mark';
@@ -75,7 +76,7 @@ class Block extends Component<BlockProps> {
               <span class="x">— {l.x} —</span>
             </div>
           ) : (
-            <div key={i} class={l.s === 'err' ? 'l err' : 'l'}>
+            <div key={i} class={rowClass(l)}>
               {ts ? <span class="ts">{logTime(l.t)}</span> : null}
               <span class="x">{q ? highlight(l.x, q) : l.x}</span>
             </div>
@@ -84,6 +85,12 @@ class Block extends Component<BlockProps> {
       </>
     );
   }
+}
+
+/** Red for errors and amber for warnings, read from the text; stderr gets a mark of its own. */
+export function rowClass(l: Line) {
+  const lvl = lineLevel(l.x);
+  return 'l' + (lvl ? ' ' + lvl : '') + (l.s === 'err' ? ' se' : '');
 }
 
 function highlight(text: string, q: string) {

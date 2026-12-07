@@ -524,9 +524,11 @@ func (e *Engine) logLines(c *ctr) [][2]string {
 	return out
 }
 
+// As in the real image, Apache's own messages (notices too) go to stderr and the
+// access log to stdout.
 var nextcloudLogs = [][2]string{
-	{"out", "[Thu Dec 03 10:01:12 2026] [mpm_prefork:notice] AH00163: Apache/2.4.62 configured -- resuming normal operations"},
-	{"out", "[core:notice] AH00094: Command line: 'apache2 -D FOREGROUND'"},
+	{"err", "[Thu Dec 03 10:01:12 2026] [mpm_prefork:notice] AH00163: Apache/2.4.62 configured -- resuming normal operations"},
+	{"err", "[core:notice] AH00094: Command line: 'apache2 -D FOREGROUND'"},
 	{"out", `172.18.0.4 - - "GET /index.php/apps/files/ HTTP/1.1" 200 6114`},
 	{"out", `172.18.0.4 - - "PROPFIND /remote.php/dav/files/admin/ HTTP/1.1" 207 1840`},
 	{"err", "[php:error] PHP Fatal error: Allowed memory size of 536870912 bytes exhausted (tried to allocate 20480 bytes) in /var/www/html/lib/private/Files/View.php on line 1347"},

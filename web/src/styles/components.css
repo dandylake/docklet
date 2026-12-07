@@ -369,11 +369,16 @@ a.btn.row { height: 26px; }
 .follow[aria-pressed=true] .dot { background: var(--green); }
 .logbox { flex: 1; min-height: 0; overflow: auto; padding: 10px 0; font-family: var(--mono); font-size: 12px; line-height: 1.7; background: #0E0F12; }
 .logbox .l { display: flex; gap: 12px; padding: 1px 16px; }
+.logbox .l.se { box-shadow: inset 2px 0 0 var(--control); } /* stderr */
 .logbox .l.err { background: rgba(240, 97, 109, 0.07); }
+.logbox .l.warn { background: rgba(245, 165, 36, 0.05); }
 .logbox .l .ts { color: var(--muted); flex: none; width: 168px; white-space: nowrap; }
 .logbox.h12 .l .ts { width: 196px; }
 .logbox .l .x { color: var(--text-2); white-space: pre; }
 .logbox .l.err .x { color: var(--red); }
+.logbox .l.warn .x { color: var(--amber); }
+.logbox .l.err.se { box-shadow: inset 2px 0 0 rgba(240, 97, 109, 0.5); }
+.logbox .l.warn.se { box-shadow: inset 2px 0 0 rgba(245, 165, 36, 0.5); }
 .logbox.wrap .l .x { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
 .logbox .l.mark .x { color: var(--muted); font-family: var(--sans); }
 .logbox .note { padding: 8px 16px; color: var(--muted); font-family: var(--sans); }

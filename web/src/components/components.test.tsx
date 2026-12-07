@@ -4,7 +4,7 @@ import { act } from 'preact/test-utils';
 import { signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
 import { Dialog, ConfirmDialog } from './Dialog';
-import { Toasts, toast, toasts, dismiss } from './Toasts';
+import { Toasts, toast, toasts, toastsLift, dismiss } from './Toasts';
 import { CodeInput } from './form';
 import { Table } from './Table';
 
@@ -109,6 +109,19 @@ describe('Toasts', () => {
       vi.advanceTimersByTime(5000);
     });
     expect(root.querySelectorAll('.toast').length).toBe(0);
+  });
+
+  it('starts above a panel that holds the corner', () => {
+    const root = mount(<Toasts />);
+    act(() => {
+      toast({ kind: 'ok', title: 'Copied' });
+    });
+    const stack = root.querySelector<HTMLElement>('.toasts')!;
+    expect(stack.style.getPropertyValue('--toasts-bottom')).toBe('');
+    act(() => void (toastsLift.value = 300));
+    expect(stack.style.getPropertyValue('--toasts-bottom')).toBe('300px');
+    act(() => void (toastsLift.value = 0));
+    expect(stack.style.getPropertyValue('--toasts-bottom')).toBe('');
   });
 });
 

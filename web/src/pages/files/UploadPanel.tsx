@@ -1,7 +1,7 @@
 // The upload panel (board 08): "Uploading 3 files · 61%" with Cancel all, then a row
 // per file with its progress, chunk and what it's waiting for. A name that's
 // already there waits here with Replace and Skip; a paused one offers Resume.
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { fileSize, plural } from '../../lib/format';
 import {
   answer,
@@ -17,6 +17,7 @@ import {
   uploads,
 } from '../../lib/uploads';
 import { ChevronDown, ChevronRight, CloseIcon } from '../../components/icons';
+import { toastsLift } from '../../components/Toasts';
 
 const COLOR: Record<Upload['state'], string> = {
   waiting: 'var(--muted)',
@@ -63,11 +64,28 @@ function detail(u: Upload) {
 export function UploadPanel() {
   const list = uploads.value;
   const [small, setSmall] = useState(false);
+  const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     panelsShown.value++;
     return () => void panelsShown.value--;
   }, []);
-  if (!list.length) return null;
+  // The panel holds the bottom right corner: notifications stack above it, not over it.
+  const open = list.length > 0;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const place = () => (toastsLift.value = Math.max(0, Math.round(window.innerHeight - el.getBoundingClientRect().top)) + 10);
+    place();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
+    ro?.observe(el);
+    window.addEventListener('resize', place);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', place);
+      toastsLift.value = 0;
+    };
+  }, [open]);
+  if (!open) return null;
 
   const active = list.filter(isActive);
   const t = totals(list);
@@ -79,7 +97,7 @@ export function UploadPanel() {
     : [`Uploaded ${plural(done, 'file')}`, skipped ? `${skipped} skipped` : '', failed ? `${failed} not uploaded` : ''].filter(Boolean).join(' · ');
 
   return (
-    <section class="uppanel" aria-label="Uploads">
+    <section class="uppanel" aria-label="Uploads" ref={ref}>
       <header>
         <button type="button" class="upmin" aria-expanded={!small} aria-label={small ? 'Show uploads' : 'Hide the list'} onClick={() => setSmall(!small)}>
           {small ? <ChevronRight size={12} /> : <ChevronDown size={12} />}

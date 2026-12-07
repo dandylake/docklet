@@ -482,3 +482,16 @@ Compared with `png/14-settings-hosts.png`. Built in M5.
 - **Under the command,** a line the board doesn't have: "The agent controls Docker on that machine, which means root there. So does anyone who can sign in to this panel."
 - **Waiting and done.** "Waiting for nas-02 to connect…" with an amber dot, as on the board. Then "nas-02 joined. It's in the list below." in green, and the token line reads "Token used". After 30 minutes it reads "Token expired", the command dims, and New token makes another.
 - **Revoke…** opens the board's dialog, then Confirm it's you for the password (decision 12). The row goes, the agent logs that it was revoked and waits, and its containers keep running.
+
+## Mobile · Home and Quick actions sheet
+
+Compared at 390 × 844 against the fake Docker engine. Up to 640 px wide, the app uses the mobile shell on every page: the board's top bar and tab bar replace the header. Only Home has a mobile layout so far; the other pages show their desktop layout under the mobile bars.
+
+- **Host and its line.** The top bar's second line reads "Online · Local" (or "Remote", or "Offline · last seen …" for a host that's away) where the board says "Online · updated just now": the figures are live, so there's no last update to report. With two hosts or more the name opens the host menu, without All hosts: Home shows one host at a time.
+- **Search** (not designed) opens the header's search in the top bar, with Cancel; results drop down full width. Opening one puts the host back.
+- **Notifications** (not designed beyond the bell). The bell lists the warnings and errors the panel keeps (its last 50), newest first; a container's opens its page. The amber dot means some arrived since the list was last opened in this browser.
+- **More** opens a sheet with Images, Volumes, Networks and Settings, where the board links to Settings alone, so every page is reachable on a phone.
+- **Resource tiles.** CPU and Memory switch the chart; Disk free is a figure only, because Docklet keeps no history for disk. Memory reads "5.1 GB" where the board says "6.1G".
+- **Attention cards.** The card opens the quick actions sheet; its button runs the action straight away, as on the desktop dashboard (Remove still asks). The sheet's big button says "Stop restarting" for a crash loop, otherwise the action's name. Its log lines are the container's last three, live.
+- **Space to free.** Before a calculation the card says "Space to free · Not calculated yet" with Calculate; after one, "2.9 GB can be freed" with Review, which opens Review and prune.
+- **Footer.** "Figures update live while this page is open." There is no pull to refresh, because nothing needs it.

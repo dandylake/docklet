@@ -134,6 +134,30 @@ export function counts(list: Container[]): Counts {
   };
 }
 
+/**
+ * The mobile Home's bar: every container in one of four. Healthy runs with nothing
+ * wrong; unhealthy runs but needs attention; down needs attention and isn't running
+ * (crash loop, out of memory, crashed); stopped is the rest.
+ */
+export interface Breakdown {
+  healthy: number;
+  unhealthy: number;
+  down: number;
+  stopped: number;
+}
+
+export function breakdown(list: Container[]): Breakdown {
+  const b: Breakdown = { healthy: 0, unhealthy: 0, down: 0, stopped: 0 };
+  for (const c of list) {
+    const up = isUp(c.kind);
+    if (up && !c.attention) b.healthy++;
+    else if (up) b.unhealthy++;
+    else if (c.attention) b.down++;
+    else b.stopped++;
+  }
+  return b;
+}
+
 // ---- top consumers ----
 
 export interface Brief {

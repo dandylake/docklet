@@ -15,10 +15,15 @@ const NOTE: Partial<Record<HostSearchState, (name: string) => string>> = {
   error: (n) => `Couldn't search files on ${n}`,
 };
 
-export function GlobalSearch() {
+/** autoFocus: the phone's search, opened from its button. onLeave: Esc in an empty box, there. */
+export function GlobalSearch(props: { autoFocus?: boolean; onLeave?: () => void } = {}) {
   const s = useGlobalSearch();
   const box = useRef<HTMLInputElement>(null);
   const [focused, setFocused] = useState(false);
+
+  useEffect(() => {
+    if (props.autoFocus) box.current?.focus();
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -50,6 +55,7 @@ export function GlobalSearch() {
     } else if (e.key === 'Escape') {
       e.preventDefault();
       if (s.query.value) s.query.value = '';
+      else if (props.onLeave) props.onLeave();
       else box.current?.blur();
     }
   };

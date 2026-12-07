@@ -65,3 +65,9 @@ export const HostsIcon = stroke(<path d="M3 5h18v6H3zM3 13h18v6H3zM7 8h.01M7 16h
 export const ClockIcon = stroke(<path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" />, 1.8);
 export const LaptopIcon = stroke(<path d="M4 5h16v11H4zM2 19h20" />, 1.8);
 export const PhoneIcon = stroke(<path d="M7 2h10v20H7zM11 18h2" />, 1.8);
+// The mobile shell's tab bar, bell and Home.
+export const HomeIcon = stroke(<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />, 1.8);
+export const FolderIcon = stroke(<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />, 1.8);
+export const MoreIcon = stroke(<path d="M5 12h.01M12 12h.01M19 12h.01" />, 2.6);
+export const BellIcon = stroke(<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0" />);
+export const TrashIcon = stroke(<path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3" />);

@@ -37,8 +37,12 @@ import { RemoveDialog } from '../containers/RemoveDialog';
 import { Segs, UsageChart } from './UsageChart';
 import { PruneDialog } from './PruneDialog';
 import { settings } from '../../lib/settings';
+import { narrow } from '../../lib/viewport';
+import { MobileHome } from './MobileHome';
 
 export function Dashboard() {
+  // A phone shows one host: All hosts' strips and table don't fit on it.
+  if (narrow.value) return <MobileHome />;
   return showingAll() ? <AllHostsDashboard /> : <HostDashboard />;
 }
 
@@ -76,7 +80,7 @@ function HostDashboard() {
 // ---- metrics ----
 
 /** The history for a range, kept current from the metrics/{host} topic. */
-function useMetrics(host: string, range: Range) {
+export function useMetrics(host: string, range: Range) {
   const [series, setSeries] = useState<Series | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
   const minute = useRef(0);
@@ -197,15 +201,21 @@ function memOf(used: number, total: number) {
 
 // ---- top consumers ----
 
-function TopConsumers(props: { host: string; list: Container[] | undefined; ncpu?: number }) {
-  const [by, setBy] = useState<'cpu' | 'memory'>('memory');
+/** Every container's CPU and memory now, from the stats/{host} topic; undefined until the first. */
+export function useBriefs(host: string) {
   const [stats, setStats] = useState<Record<string, Brief> | undefined>(undefined);
   useEffect(() => {
     setStats(undefined);
-    return live.subscribe(`stats/${props.host}`, (m) => {
+    return live.subscribe(`stats/${host}`, (m) => {
       if (m.type === 'stats') setStats(m.data ?? {});
     });
-  }, [props.host]);
+  }, [host]);
+  return stats;
+}
+
+function TopConsumers(props: { host: string; list: Container[] | undefined; ncpu?: number }) {
+  const [by, setBy] = useState<'cpu' | 'memory'>('memory');
+  const stats = useBriefs(props.host);
   const rows = props.list && stats ? topConsumers(props.list, stats, by) : undefined;
   return (
     <section class="dpanel top" aria-label="Top consumers">
@@ -279,7 +289,7 @@ function Events(props: { host: string }) {
 
 // ---- needs attention ----
 
-const ACTION_LABEL: Record<Issue['action'], string> = { stop: 'Stop', restart: 'Restart', remove: 'Remove…' };
+export const ACTION_LABEL: Record<Issue['action'], string> = { stop: 'Stop', restart: 'Restart', remove: 'Remove…' };
 
 function NeedsAttention(props: { host: string; containers: Container[] | undefined }) {
   const list = useHostList<Issue[]>(props.host, hostPath(props.host, 'attention'), ['container'], 1000);
@@ -361,10 +371,10 @@ export function AttentionPanel(props: { items: { host: string; is: Issue }[] | u
 
 // ---- reclaimable space ----
 
-function Reclaimable(props: { host: string }) {
+/** The host's reclaimable space: the last calculation, whether one is running, and starting one. */
+export function useDiskUsage(host: string) {
   const [u, setU] = useState<DiskUsage | undefined>(undefined);
   const [err, setErr] = useState('');
-  const host = props.host;
   const load = () =>
     get<DiskUsage>(hostPath(host, 'diskusage'))
       .then((x) => (setU(x), setErr('')))
@@ -379,7 +389,18 @@ function Reclaimable(props: { host: string }) {
     setErr('');
     post(hostPath(host, 'diskusage')).catch((e) => setErr((e as ApiError).message));
   };
-  const has = !!u && u.at > 0;
+  return { u: u && u.at > 0 ? u : undefined, err, calculating, recalc };
+}
+
+/** Opens Review and prune for the host's last calculation. */
+export function openPrune(host: string, u: DiskUsage) {
+  openDialog((close) => <PruneDialog host={host} hostName={hostById(host)?.status.name || hostLabel(host)} usage={u} onClose={close} />);
+}
+
+function Reclaimable(props: { host: string }) {
+  const host = props.host;
+  const { u, err, calculating, recalc } = useDiskUsage(host);
+  const has = !!u;
   const rows: [string, number | null, number][] = has
     ? [
         ['Unused images', u.images.count, u.images.size],
@@ -425,7 +446,7 @@ function Reclaimable(props: { host: string }) {
           class="btn"
           disabled={!has || calculating}
           title={!has ? 'Calculate first' : undefined}
-          onClick={() => openDialog((close) => <PruneDialog host={host} hostName={hostById(host)?.status.name || hostLabel(host)} usage={u!} onClose={close} />)}
+          onClick={() => openPrune(host, u!)}
         >
           Review and prune…
         </button>

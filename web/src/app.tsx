@@ -9,6 +9,8 @@ import { awayHost, hostFromQuery, loadHosts, watchHosts, withHost } from './lib/
 import { jobViewers, watchJobs } from './lib/jobs';
 import { watchNotices } from './lib/notices';
 import { Header } from './components/Header';
+import { MobileHeader, TabBar } from './components/MobileShell';
+import { narrow } from './lib/viewport';
 import { ExposureBar } from './components/ExposureBar';
 import { OfflineBanner, pauseActions } from './components/OfflineBanner';
 import { NotFound } from './pages/NotFound';
@@ -107,15 +109,17 @@ function SignedIn() {
     };
   }, []);
 
+  const phone = narrow.value;
   return (
-    <div class="shell">
-      <Header />
+    <div class={phone ? 'shell phone' : 'shell'}>
+      {phone ? <MobileHeader /> : <Header />}
       <ConnectionBanner />
       <ExposureBar />
       {ready.value ? <OfflineBanner /> : null}
       <main class={awayHost.value ? 'content away' : 'content'} onClickCapture={awayHost.value ? pauseActions : undefined}>
         {ready.value ? <Route /> : null}
       </main>
+      {phone ? <TabBar /> : null}
       <DialogHost />
       <Toasts />
     </div>

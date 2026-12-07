@@ -31,55 +31,12 @@ export interface DialogProps {
 
 export function Dialog(p: DialogProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const busy = useRef(p.busy);
-  busy.current = p.busy;
-  const close = useRef(p.onClose);
-  close.current = p.onClose;
-
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
-    const el = ref.current!;
-    const first =
-      (p.initialFocus && el.querySelector<HTMLElement>(p.initialFocus)) ||
-      el.querySelector<HTMLElement>('.body input:not([type=checkbox]):not([disabled]), .body textarea, .body select') ||
-      [...el.querySelectorAll<HTMLElement>('footer button:not([disabled])')].pop() ||
-      el;
-    first.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        if (!busy.current) close.current();
-        return;
-      }
-      if (e.key !== 'Tab') return;
-      const items = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((x) => !x.closest('[hidden]'));
-      if (!items.length) return;
-      const a = items[0];
-      const z = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === a) {
-        e.preventDefault();
-        z.focus();
-      } else if (!e.shiftKey && document.activeElement === z) {
-        e.preventDefault();
-        a.focus();
-      }
-    };
-    // A control that gets disabled while focused (a submit button turning into
-    // "Pulling…") drops focus to the page; Escape then goes to the topmost dialog.
-    const onStray = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || (document.activeElement && document.activeElement !== document.body)) return;
-      const dialogs = document.querySelectorAll('[role=dialog]');
-      if (dialogs[dialogs.length - 1] !== el) return;
-      if (!busy.current) close.current();
-    };
-    el.addEventListener('keydown', onKey);
-    document.addEventListener('keydown', onStray);
-    return () => {
-      el.removeEventListener('keydown', onKey);
-      document.removeEventListener('keydown', onStray);
-      if (before && document.contains(before)) before.focus();
-    };
-  }, []);
+  useModal(ref, p.onClose, p.busy, (el) =>
+    (p.initialFocus && el.querySelector<HTMLElement>(p.initialFocus)) ||
+    el.querySelector<HTMLElement>('.body input:not([type=checkbox]):not([disabled]), .body textarea, .body select') ||
+    [...el.querySelectorAll<HTMLElement>('footer button:not([disabled])')].pop() ||
+    el,
+  );
 
   const content = (
     <>
@@ -116,6 +73,57 @@ export function Dialog(p: DialogProps) {
       </div>
     </div>
   );
+}
+
+/**
+ * What every modal does: focus starts on first(el), Esc and Tab stay inside it,
+ * and focus goes back where it was when it closes. Not while busy.
+ */
+export function useModal(ref: { current: HTMLElement | null }, onClose: () => void, isBusy: boolean | undefined, first: (el: HTMLElement) => HTMLElement) {
+  const busy = useRef(isBusy);
+  busy.current = isBusy;
+  const close = useRef(onClose);
+  close.current = onClose;
+
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    const el = ref.current!;
+    first(el).focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        if (!busy.current) close.current();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const items = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((x) => !x.closest('[hidden]'));
+      if (!items.length) return;
+      const a = items[0];
+      const z = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === a) {
+        e.preventDefault();
+        z.focus();
+      } else if (!e.shiftKey && document.activeElement === z) {
+        e.preventDefault();
+        a.focus();
+      }
+    };
+    // A control that gets disabled while focused (a submit button turning into
+    // "Pulling…") drops focus to the page; Escape then goes to the topmost dialog.
+    const onStray = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || (document.activeElement && document.activeElement !== document.body)) return;
+      const dialogs = document.querySelectorAll('[role=dialog]');
+      if (dialogs[dialogs.length - 1] !== el) return;
+      if (!busy.current) close.current();
+    };
+    el.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onStray);
+    return () => {
+      el.removeEventListener('keydown', onKey);
+      document.removeEventListener('keydown', onStray);
+      if (before && document.contains(before)) before.focus();
+    };
+  }, []);
 }
 
 export interface ConfirmProps {

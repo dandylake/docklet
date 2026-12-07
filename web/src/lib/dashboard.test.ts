@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { axisBytes, chartView, counts, diskTone, niceTop, reclaimTotal, sinceShort, someNames, topConsumers, volumeSummary, type DiskUsage, type Series } from './dashboard';
+import { axisBytes, breakdown, chartView, counts, diskTone, niceTop, reclaimTotal, sinceShort, someNames, topConsumers, volumeSummary, type DiskUsage, type Series } from './dashboard';
 import type { Container } from './containers';
 
 const GB = 1024 ** 3;
@@ -63,6 +63,8 @@ describe('host strip', () => {
   it('counts unhealthy as running and clean exits as stopped', () => {
     const list = [ctr('a', 'running'), ctr('b', 'unhealthy', true), ctr('c', 'crashloop', true), ctr('d', 'oom', true), ctr('e', 'exited'), ctr('f', 'created'), ctr('g', 'paused')];
     expect(counts(list)).toEqual({ running: 3, total: 7, attention: 3, stopped: 2 });
+    // The mobile Home's bar: every container once.
+    expect(breakdown(list)).toEqual({ healthy: 2, unhealthy: 1, down: 2, stopped: 2 });
   });
   it('colours disk free', () => {
     expect(diskTone(84, 250)).toBeUndefined();

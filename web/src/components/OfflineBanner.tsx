@@ -56,7 +56,7 @@ function Troubleshoot(props: { title: string; onClose: () => void }) {
  * dims them, and this stops a keyboard press too. `.keep` marks ones that still work.
  */
 export function pauseActions(e: MouseEvent) {
-  const el = (e.target as Element).closest?.('button.btn, a.btn, button.linkbtn');
+  const el = (e.target as Element).closest?.('button.btn, a.btn, button.linkbtn, button.mact, button.mlink');
   if (!el || el.closest('.keep, [role=dialog], .menu')) return;
   e.preventDefault();
   e.stopPropagation();

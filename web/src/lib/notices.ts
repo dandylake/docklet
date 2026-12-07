@@ -2,6 +2,7 @@
 // memory, keeps crashing, exited or was killed) from the "notices" live topic. Each
 // shows as a warning or an error that stays until dismissed, with View logs.
 // A tab that reconnects catches up from GET /api/notices.
+import { computed, signal } from '@preact/signals';
 import { get } from './api';
 import { containerHref, currentHost, hosts } from './hosts';
 import { navigate } from './router';
@@ -23,6 +24,42 @@ export interface Notice {
   name: string;
   title: string;
   body?: string;
+}
+
+/** The warnings and errors the panel keeps, newest first: the mobile bell's list. */
+export const noticeLog = signal<Notice[]>([]);
+
+const SEEN_KEY = 'docklet.noticesSeen';
+function readSeen() {
+  try {
+    return Number(localStorage.getItem(SEEN_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+}
+/** When the bell's list was last opened, in this browser. By time, not number: the panel numbers notices afresh when it restarts. */
+const seenAt = signal(readSeen());
+
+/** Notices since the bell's list was last opened. */
+export const unseenNotices = computed(() => noticeLog.value.filter((n) => n.at > seenAt.value).length);
+
+export function markNoticesSeen() {
+  const newest = noticeLog.peek()[0]?.at ?? 0;
+  if (newest <= seenAt.peek()) return;
+  seenAt.value = newest;
+  try {
+    localStorage.setItem(SEEN_KEY, String(newest));
+  } catch {
+    // private mode: unseen again next visit
+  }
+}
+
+const KEEP = 50;
+function remember(list: Notice[]) {
+  const key = (n: Notice) => `${n.n}@${n.at}`;
+  const have = new Set(noticeLog.peek().map(key));
+  const add = list.filter((n) => !have.has(key(n)));
+  if (add.length) noticeLog.value = [...add, ...noticeLog.peek()].sort((a, b) => b.at - a.at).slice(0, KEEP);
 }
 
 /** Shows one notice. With several hosts, the body says which. */
@@ -60,11 +97,13 @@ export function watchNotices() {
   const seen = (n: Notice) => {
     if (last !== null && n.n <= last) return;
     last = n.n;
+    remember([n]);
     showNotice(n);
   };
   const load = (catchUp: boolean) =>
     get<Notice[]>('/api/notices')
       .then((list) => {
+        remember(list);
         if (catchUp && last !== null) list.forEach(seen);
         else last = Math.max(last ?? 0, ...list.map((n) => n.n));
       })

@@ -95,6 +95,7 @@ func (a *Agent) fileRoutes() {
 	a.fileJobRoutes()
 	a.uploadRoutes()
 	a.downloadRoutes()
+	a.searchRoutes()
 	a.untarRoutes()
 }
 

@@ -83,6 +83,8 @@ input[type=checkbox]:focus-visible { outline: 2px solid var(--blue); outline-off
   display: flex; align-items: center; gap: 8px; background: var(--base); border-radius: var(--radius);
   padding: 0 10px; height: 32px; flex: 0 1 340px;
 }
+.gsearch { position: relative; flex: 0 1 340px; display: flex; }
+.gsearch .search { flex: 1; }
 .search input { background: none; border: 0; outline: none; width: 100%; }
 .search input:disabled { cursor: default; }
 .kbd { font-family: var(--mono); font-size: 11px; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; }

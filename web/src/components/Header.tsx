@@ -1,9 +1,9 @@
 // The fixed app header: logo, page tabs, search, Run… and Settings.
-// Search belongs to a later milestone and shows disabled.
 import { path } from '../lib/router';
 import { awayHost } from '../lib/hosts';
 import { Logo } from './Logo';
-import { GearIcon, PlusIcon, SearchIcon } from './icons';
+import { GlobalSearch } from './GlobalSearch';
+import { GearIcon, PlusIcon } from './icons';
 
 export const LATER = 'Coming in a later milestone';
 
@@ -38,11 +38,7 @@ export function Header() {
           ),
         )}
       </nav>
-      <label class="search" title={LATER}>
-        <SearchIcon />
-        <input aria-label="Search everything" placeholder="Search containers, images, volumes, files" disabled />
-        <span class="kbd">/</span>
-      </label>
+      <GlobalSearch />
       {awayHost.value ? (
         <button type="button" class="btn" disabled title={`${awayHost.value.name} is offline`}>
           <PlusIcon />

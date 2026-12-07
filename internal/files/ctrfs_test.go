@@ -342,6 +342,28 @@ func TestContainerFilesOnRealDocker(t *testing.T) {
 	}
 	c := run("docklet-test-files", false, bind+":/etc/app.conf")
 	ctrSuite(t, c)
+	searchSuite(t, c)
+	// A search stopped at its limit kills its find instead of leaving it walking.
+	if r, err := c.Search(ctx, "/", SearchOptions{Query: "e", Hidden: true, MaxMatches: 1}); err != nil || !r.Stopped {
+		t.Fatalf("stopped search: %+v, %v", r, err)
+	}
+	time.Sleep(200 * time.Millisecond)
+	if ps, _, _, _ := c.run(ctx, "ps", "-o", "args"); strings.Contains("\n"+ps, "\nfind ") {
+		t.Fatalf("find still running after the search stopped:\n%s", ps)
+	}
+	// A search whose output is closed before its process id arrives can't be killed
+	// by id: the container's own watchdog ends it when its time is up.
+	gone, cancel := context.WithCancel(ctx)
+	go func() { time.Sleep(50 * time.Millisecond); cancel() }()
+	c.dc.Exec(gone, c.id, docker.ExecConfig{Cmd: watchedCmd(1, "sleep", "37"), User: "0"}, func(docker.Frame) error { return errSearchDone })
+	time.Sleep(2500 * time.Millisecond)
+	if ps, _, _, _ := c.run(ctx, "ps", "-o", "args"); strings.Contains(ps, "sleep 37") {
+		t.Fatalf("the watchdog didn't end the command:\n%s", ps)
+	}
+	// Searches that finished leave nothing behind once their watchdog has looked.
+	if ps, _, _, _ := c.run(ctx, "ps", "-o", "args"); strings.Contains(ps, "kill -0") || strings.Count(ps, "\nsh -c t=") > 0 {
+		t.Fatalf("watchdogs left behind:\n%s", ps)
+	}
 	if _, err := c.Write(ctx, "/etc/app.conf", strings.NewReader("new\n"), WriteOptions{}); !errors.Is(err, ErrMounted) {
 		t.Fatalf("single-file bind mount: %v", err)
 	}

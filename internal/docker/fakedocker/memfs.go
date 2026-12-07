@@ -241,9 +241,14 @@ func (m *memFS) exec(args []string, now time.Time) (stdout, stderr string, code 
 		case cmd == "find" && a == "-exec":
 			flags["exec"] = strings.Join(rest[i+1:], "\x00")
 			i = len(rest)
-		case cmd == "find" && (a == "-mindepth" || a == "-maxdepth" || a == "-type"), a == "-c":
+		case cmd == "find" && (a == "-mindepth" || a == "-maxdepth" || a == "-type" || a == "-name" || a == "-iname"), a == "-c":
 			flags[a] = rest[i+1]
 			i++
+		case cmd == "find" && a == "-path":
+			flags[a] += rest[i+1] + "\x00"
+			i++
+		case cmd == "find" && (a == "-prune" || a == "-o"):
+			flags[a] = "1"
 		case strings.HasPrefix(a, "-") && a != "-" && len(paths) == 0 && !(cmd == "chmod" && len(a) > 1 && a[1] >= '0' && a[1] <= '7'):
 			flags[a] = "1"
 		default:
@@ -262,18 +267,38 @@ func (m *memFS) exec(args []string, now time.Time) (stdout, stderr string, code 
 		if flags["-mindepth"] != "1" && (flags["-type"] == "" || (flags["-type"] == "l" && dir.isLink())) {
 			names = append(names, start)
 		}
-		if dir.isDir() {
-			kids := make([]string, 0, len(dir.kids))
-			for k := range dir.kids {
-				kids = append(kids, k)
+		if dir.isDir() && flags["-maxdepth"] == "" {
+			// A whole-tree search: "-name P -prune -o -iname Q". Links are not followed.
+			pruned := func(k, p string) bool {
+				ok, _ := path.Match(flags["-name"], k)
+				return flags["-prune"] != "" && (ok || strings.Contains("\x00"+flags["-path"], "\x00"+p+"\x00"))
 			}
-			sort.Strings(kids)
-			for _, k := range kids {
+			var each func(n *node, p string)
+			each = func(n *node, p string) {
+				for _, k := range sortedKids(n) {
+					kid := n.kids[k]
+					if pruned(k, p+"/"+k) {
+						continue
+					}
+					if ok, _ := path.Match(strings.ToLower(flags["-iname"]), strings.ToLower(k)); ok || flags["-iname"] == "" {
+						names = append(names, p+"/"+k)
+					}
+					if kid.isDir() {
+						each(kid, p+"/"+k)
+					}
+				}
+			}
+			each(dir, start)
+		} else if dir.isDir() {
+			for _, k := range sortedKids(dir) {
 				if flags["-type"] == "l" && !dir.kids[k].isLink() {
 					continue
 				}
 				names = append(names, start+"/"+k)
 			}
+		}
+		if len(names) == 0 {
+			return "", "", 0
 		}
 		x := strings.Split(flags["exec"], "\x00")
 		if len(x) < 3 || x[len(x)-1] != "+" || x[len(x)-2] != "{}" {
@@ -395,6 +420,15 @@ func (m *memFS) exec(args []string, now time.Time) (stdout, stderr string, code 
 		return "", "sh: " + cmd + ": not found\n", 127
 	}
 	return out.String(), errs.String(), code
+}
+
+func sortedKids(n *node) []string {
+	kids := make([]string, 0, len(n.kids))
+	for k := range n.kids {
+		kids = append(kids, k)
+	}
+	sort.Strings(kids)
+	return kids
 }
 
 func isFSCommand(cmd string) bool {

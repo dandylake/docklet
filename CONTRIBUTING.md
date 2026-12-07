@@ -24,7 +24,8 @@ docker compose -f docker-compose.yml -f compose.dev.yml up -d --build
 ## Docs
 
 - [docs/SPEC.md](docs/SPEC.md): the full plan, decisions and open questions.
-- [docs/PLAN.md](docs/PLAN.md), [docs/PLAN-M2.md](docs/PLAN-M2.md), [docs/PLAN-M3.md](docs/PLAN-M3.md), [docs/PLAN-M4.md](docs/PLAN-M4.md), [docs/PLAN-M5.md](docs/PLAN-M5.md): what each milestone builds.
+- [CONTEXT.md](CONTEXT.md): the words the code, docs and UI use for Docklet's parts.
+- [docs/PLAN.md](docs/PLAN.md), [docs/PLAN-M2.md](docs/PLAN-M2.md), [docs/PLAN-M3.md](docs/PLAN-M3.md), [docs/PLAN-M4.md](docs/PLAN-M4.md), [docs/PLAN-M5.md](docs/PLAN-M5.md), [docs/PLAN-M6.md](docs/PLAN-M6.md), [docs/PLAN-SEARCH.md](docs/PLAN-SEARCH.md): what each milestone or step builds.
 - [docs/design-diff.md](docs/design-diff.md): where the screens knowingly differ from the design boards, and why.
 
 ## Release

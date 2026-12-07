@@ -807,10 +807,16 @@ func (e *Engine) execStart(w http.ResponseWriter, r *http.Request, id string) {
 	w.Header().Set("Content-Type", "application/vnd.docker.multiplexed-stream")
 	w.WriteHeader(200)
 	out, errOut, code := fakeCommand(x)
-	if !x.ctr.NoShell && len(x.cmd) > 0 && isFSCommand(x.cmd[0]) {
-		out, errOut, code = e.fs(x.ctr).exec(x.cmd, e.now())
+	cmd, pid := x.cmd, ""
+	if !x.ctr.NoShell && len(cmd) > 5 && cmd[0] == "sh" && cmd[2] == WatchScript {
+		// Docklet's search: print a process id, then run the command.
+		cmd, pid = cmd[5:], "4242\n"
 	}
-	if strings.Contains(strings.Join(x.cmd, " "), "sleep") {
+	if !x.ctr.NoShell && len(cmd) > 0 && isFSCommand(cmd[0]) {
+		out, errOut, code = e.fs(x.ctr).exec(cmd, e.now())
+		out = pid + out
+	}
+	if !x.ctr.NoShell && strings.Contains(strings.Join(cmd, " "), "sleep") {
 		select {
 		case <-time.After(3 * time.Second):
 		case <-r.Context().Done():
@@ -826,6 +832,9 @@ func (e *Engine) execStart(w http.ResponseWriter, r *http.Request, id string) {
 	x.exitCode, x.running = code, false
 	e.mu.Unlock()
 }
+
+// WatchScript is the shell line Docklet's container search runs find through.
+const WatchScript = `t=$1; shift; "$@" & p=$!; echo $p; (while [ "$t" -gt 0 ] && kill -0 $p; do sleep 1; t=$((t-1)); done; kill $p) >/dev/null 2>&1 & wait $p`
 
 func fakeCommand(x *execRun) (string, string, int) {
 	if x.ctr.NoShell {
@@ -865,6 +874,8 @@ func fakeCommand(x *execRun) (string, string, int) {
 	case fields[0] == "date":
 		return time.Now().UTC().Format("Mon Jan  2 15:04:05 UTC 2006") + "\n", "", 0
 	case fields[0] == "sleep":
+		return "", "", 0
+	case fields[0] == "kill":
 		return "", "", 0
 	case fields[0] == "false" || fields[0] == "exit":
 		return "", "", 1

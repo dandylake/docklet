@@ -32,7 +32,8 @@ import {
 import { fileSize, fileTime, fullTime, plural } from '../../lib/format';
 import { currentHost, hostLabel } from '../../lib/hosts';
 import { onJobDone } from '../../lib/jobs';
-import { navigate, query } from '../../lib/router';
+import { navigate, query, setQuery } from '../../lib/router';
+import { useFolderSearch } from '../../lib/search';
 import { type Column, Table } from '../../components/Table';
 import { FilterBox } from '../../components/FilterBox';
 import { MenuButton, type MenuItem } from '../../components/Menu';
@@ -49,6 +50,7 @@ import { UploadPanel } from './UploadPanel';
 import { droppedFiles, enqueue, onUploaded, pickedFiles } from '../../lib/uploads';
 import { LocationsPanel } from './LocationsPanel';
 import { CantBrowse } from './CantBrowse';
+import { FoundList } from './FoundList';
 
 
 const LAST_LOCATION = 'docklet.files.location';
@@ -140,6 +142,8 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
   const { host, t, path } = props;
   const [listing, setListing] = useState<{ path: string; data?: Listing; error?: ApiError }>({ path });
   const [filter, setFilter] = useState('');
+  // Search in subfolders: the filter box then searches below this folder.
+  const [deep, setDeep] = useState(false);
   const selection = useSignal(new Set<string>());
   const [cursor, setCursor] = useState<string | null>(null);
   const anchor = useRef<string | null>(null);
@@ -205,6 +209,28 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
     const kept = [...selection.value].filter((n) => names.has(n));
     if (kept.length !== selection.value.size) selection.value = new Set(kept);
   }, [rows]);
+
+  // A search result opened here: ?select= names the file to select, once.
+  const want = query.value.get('select');
+  useEffect(() => {
+    if (!want || !data) return;
+    const e = data.entries.find((x) => x.name === want);
+    if (e) {
+      // Nothing may hide it: not the filter, nor a search still showing.
+      setFilter('');
+      if (isHidden(e) && !hidden) hiddenOverride.value = true;
+      selectOnly(want);
+      setCursor(want);
+    }
+    setQuery({ select: null });
+  }, [want, data]);
+
+  const found = useFolderSearch({ host, t, dir: path, query: filter, on: deep, hidden });
+  const searching = deep && found.value.state !== 'idle';
+  // The selection is the listing's: it doesn't carry over into what was found.
+  useEffect(() => {
+    if (searching) selection.value = new Set();
+  }, [searching]);
 
   const selected = rows?.filter((e) => selection.value.has(e.name)) ?? [];
   const folder = props.locs?.folders.find((f) => f.t === t);
@@ -422,6 +448,7 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
   const onKey = (ev: KeyboardEvent) => {
     const el = ev.target as HTMLElement;
     if (el.closest('.menu') || (el.tagName === 'INPUT' && (el as HTMLInputElement).type !== 'checkbox')) return;
+    if (searching) return; // the found list is links: Tab and Enter
     // Paste works in an empty folder too.
     if (ev.key.toLowerCase() === 'v' && (ev.ctrlKey || ev.metaKey)) {
       ev.preventDefault();
@@ -484,6 +511,7 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
   // Clicking a row selects it alone; Ctrl or ⌘ adds it, Shift selects the range;
   // double-click opens it.
   const onClick = (ev: MouseEvent) => {
+    if (searching) return;
     const el = ev.target as HTMLElement;
     const tr = el.closest('tr[data-key]') as HTMLElement | null;
     if (!tr || el.closest('a, button, input')) return;
@@ -504,6 +532,7 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
     }
   };
   const onDblClick = (ev: MouseEvent) => {
+    if (searching) return;
     const el = ev.target as HTMLElement;
     const tr = el.closest('tr[data-key]') as HTMLElement | null;
     if (!tr || el.closest('a, button, input')) return;
@@ -577,7 +606,11 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
             </>
           ))}
         </nav>
-        <FilterBox label="Filter this folder" placeholder="Filter this folder" value={filter} onValue={setFilter} style="flex: 0 1 220px" />
+        <FilterBox label="Filter this folder" placeholder={deep ? 'Search below this folder' : 'Filter this folder'} value={filter} onValue={setFilter} style="flex: 0 1 220px" />
+        <span class="hidden-switch" title="Search the folders below this one too">
+          Subfolders
+          <Switch label="Search in subfolders" on={deep} onChange={setDeep} />
+        </span>
       </div>
       <div class="factions">
         {n === 0 ? (
@@ -620,6 +653,8 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
       <div class="fbody" ref={wrap} tabIndex={0} onKeyDown={onKey} onClick={onClick} onDblClick={onDblClick} aria-label="Folder contents, use the arrow keys to move">
         {error ? (
           errorState()
+        ) : searching ? (
+          <FoundList host={host} t={t} dir={path} query={filter} found={found.value} go={go} />
         ) : (
           <Table
             label={'Contents of ' + path}

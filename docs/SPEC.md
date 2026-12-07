@@ -54,12 +54,14 @@ v1 covers every area below for a single machine; multi-host works through the sa
 | Networks | List, create, remove (not bridge, host, none) | Designed |
 | Files | Explorer for host folders, volumes and container filesystems; editor; upload, download, archives | Designed (explorer and editor) |
 | Hosts | List of machines with status, version, last seen; add host with join command and token; revoke | Designed (Settings → Hosts) |
-| Search | One box across containers, images, volumes and files; `/` focuses it | Designed (header) |
+| Search | One box across containers, images, volumes and files on every online host; `/` focuses it. Files can also search below the open folder | Designed (header box); the results dropdown and Files' Subfolders switch are not |
 | Auth | Admin password + optional TOTP 2FA, first-run setup code, sessions, activity log | Setup, sign-in and Settings → Security designed |
 
 **Running containers.** A Run… button in every page header opens the Run page, which has two tabs, Run and Templates. On Run, **Compose project** takes a project name and a `compose.yaml`, saved to `/srv/stacks/<project>/compose.yaml` on the host; **docker run** takes a pasted `docker run …` line. Both show a preview (image, name, ports, volumes, restart policy) and pre-flight checks (port free, bind path exists, name unused, risky flags such as `--privileged` or mounting `/`), then stream the CLI output and link to the new container or project. Compose files can be edited later in the file editor and redeployed. There is no custom container form.
 
 **Compose templates.** A template is a normal `compose.yaml` kept on the panel (in `DOCKLET_STATE/templates`) whose values to fill in use Compose's own syntax with a default, such as `${MEDIA_DIR:-/srv/media}`. On Run, Compose mode can start from a template: each fill-in gets a field (secrets get a password field and Generate), and the panel writes the values into the file before it reaches the host, so the project's saved `compose.yaml` holds plain values. Save as template turns the file on the page into a template: Docklet suggests the values that usually change between installs (published ports, host folders, the time zone, image tags, secret-looking environment values), and secrets never keep a default. The Templates tab lists templates with their services, values to fill in, how often each was used and when it changed, with Use, Edit (in the file editor), Duplicate, Delete, Import and New template. Deleting a template never touches projects deployed from it.
+
+**Search.** The header box searches every online host, case ignored, from two characters. Containers match on name, image, Compose project and short ID; images on repo:tag and short ID; volumes on name and Compose project; files and folders on their name only, in each host's host folders and the volumes its agent reaches directly (not container filesystems). Results drop down grouped by kind, five per kind and eight files, with the arrow keys, Enter and Esc; a file opens its folder in Files with the file selected. File search stops early at 50 matches, 3 seconds or 200,000 entries per host and says so. Hidden names are skipped unless the query starts with a dot, and links are never followed. In Files, the Subfolders switch turns the filter box into a search below the open folder, in any location, containers included (one `find`, killed when the search ends), stopping at 500 matches or 10 seconds.
 
 **Containers page (designed).** Filter by All, Running, Needs attention, Stopped; filter box for name, image or port; group by Compose project (collapsible, with Restart all and Stop all) or flat; bulk select with Start, Stop, Restart, Remove. Columns: name and image, state, CPU, memory with limit, ports, uptime, restarts, actions (Logs, Files, Start or Stop, more). **Container detail (designed):** summary strip, tabs for Logs, Console, Stats, Details, and a sidebar with health check results, ports, mounts (Browse), networks and labels.
 
@@ -138,7 +140,7 @@ One explorer works across three kinds of location, grouped by host: configured h
 
 **Operations**
 
-- Browse: breadcrumbs plus an editable path bar, sort by name, size, modified; show or hide dotfiles; filter the current folder; recursive search.
+- Browse: breadcrumbs plus an editable path bar, sort by name, size, modified; show or hide dotfiles; filter the current folder; search below it (Subfolders).
 - Select: click, Ctrl or Cmd toggle, Shift range, select all; keyboard Enter, Backspace (up), Delete, F2 (rename), Ctrl+C / X / V.
 - Create file or folder, rename, delete (with confirmation), chmod with octal input or checkboxes and an optional recursive flag.
 - Move and copy by cut, copy, paste or by dragging onto a folder or breadcrumb. Copy and move work across locations and hosts (host to container, container to host).
@@ -170,7 +172,9 @@ The browser only ever talks to the panel. Every host-scoped route carries a host
 | `/metrics` | GET | Host CPU, memory, network, disk free + in-memory history for a range |
 | `/events` | GET | Filtered, collapsed event list (and a live stream) |
 | `/attention` | GET | Computed needs-attention list |
-| `/fs/list`, `/fs/stat`, `/fs/search` | GET | Browse, stat, recursive name search |
+| `/fs/list`, `/fs/stat` | GET | Browse, stat |
+| `/fs/search` | GET | Names below one folder of one location (`t`, `path`, `q`, `hidden`): `{path, matches, stopped}` |
+| `/fs/find` | GET | Names in every host folder and directly reachable volume of the host (`q`): `{matches: [{t, path, type, …}], stopped}`, for the header search |
 | `/fs/read` | GET | File text for the editor; 413 over size limit, 415 if binary |
 | `/fs/write` | PUT | Save; optional expected mtime returns 409 on conflict |
 | `/fs/mkdir`, `/fs/newfile`, `/fs/rename`, `/fs/delete`, `/fs/chmod` | POST | Single operations |

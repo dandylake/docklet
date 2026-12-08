@@ -181,7 +181,7 @@ export function HostSheet(props: { onClose: () => void }) {
 // ---- which bars show ----
 
 /** Pages with a phone layout of their own, under their own MobilePage header. "/x/*" is x and every page under it. */
-const OWN_HEADER = ['/more', '/containers/*', '/files', '/run/*', '/images', '/volumes', '/networks'];
+const OWN_HEADER = ['/more', '/containers/*', '/files', '/run/*', '/images', '/volumes', '/networks', '/settings/*'];
 /** Full-screen pages: no top bar and no tab bar. */
 const FULL_SCREEN = ['/files/edit'];
 

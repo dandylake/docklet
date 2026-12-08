@@ -277,7 +277,12 @@ a.btn.row { height: 26px; }
 .auth .linkish:hover { color: var(--text); }
 .auth .linkish.blue { color: var(--blue); }
 .auth .codebox { height: 44px; font-family: var(--mono); font-size: 18px; letter-spacing: 0.15em; text-align: center; text-transform: uppercase; }
-.auth .cmd { background: var(--base); border-radius: var(--radius); padding: 10px 12px; font-family: var(--mono); font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; }
+.auth .cmd { display: flex; align-items: center; gap: 10px; background: var(--base); border-radius: var(--radius); padding: 8px 8px 8px 12px; font-family: var(--mono); font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; }
+.auth .cmd > span { flex: 1; min-width: 0; }
+.auth .cmd > .btn { flex: none; font-family: var(--sans); }
+.auth .coderow { display: flex; justify-content: space-between; font-size: 12px; }
+.auth .setupnav { display: flex; gap: 8px; }
+.auth .setupnav .btn.go { flex: 1; }
 .auth .note { margin: 0; padding: 10px 12px; border-radius: var(--radius); background: rgba(46, 189, 133, 0.1); color: var(--green); font-size: 13px; line-height: 1.45; }
 .auth .codes input { height: 48px; font-size: 20px; }
 .auth.signin .codes input { height: 52px; font-size: 22px; }

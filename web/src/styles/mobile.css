@@ -247,7 +247,6 @@ button.msrow:disabled { opacity: .5; }
 .sricon { width: 36px; height: 36px; flex: none; border-radius: 10px; background: var(--raised); color: var(--text-2); display: grid; place-items: center; }
 .srtext { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .srlabel { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
-.srlabel.mono { font-family: var(--mono); font-size: 13px; }
 .srlabel.red { color: var(--red); }
 .srsub { font-size: 12px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
 .srsub.mono { font-family: var(--mono); font-size: 11px; }
@@ -754,3 +753,64 @@ button.msrow:disabled { opacity: .5; }
 .minspect .btn, .minspect .member > .btn.row { position: relative; height: 36px; padding: 0 14px; font-size: 13px; }
 .minspect .btn::after { content: ''; position: absolute; inset: -4px 0; }
 .minspect .member { min-height: 48px; }
+
+/* ---- Sign in and Setup on a phone (boards Mobile · Sign in, Setup) ---- */
+.auth.mauth { min-height: 100%; padding: calc(56px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)); gap: 22px; align-items: stretch; background: radial-gradient(120% 50% at 50% 0%, #121722 0%, var(--base) 70%); }
+.mauth .card, .auth.setup.mauth .card { max-width: none; padding: 0; border: 0; background: none; border-radius: 0; gap: 16px; }
+.mauth .foot, .auth.setup.mauth .foot { max-width: none; font-size: 13px; margin-top: -6px; }
+.mauth .mlogo { align-self: center; display: grid; place-items: center; margin-top: 40px; }
+.mauth.signin .intro { align-items: center; text-align: center; gap: 6px; margin-bottom: 8px; }
+.mauth h1 { font-size: 28px; letter-spacing: -0.02em; }
+.mauth .intro p, .mauth .intro span { font-size: 15px; }
+.mauth .label { font-size: 14px; color: var(--text-2); }
+.mauth input:not([type=checkbox]) { font-size: 16px; }
+.mauth .input { height: 52px; border-radius: 14px; }
+.mauth .codebox { height: 56px; border-radius: 14px; font-size: 22px; }
+.mauth .btn.go { height: 52px; border-radius: 16px; font-size: 17px; }
+.mauth .btn.tall { height: 44px; }
+.mauth .codes { gap: 8px; }
+.mauth .codes input { flex: 1; min-width: 0; height: 60px; border-radius: 12px; font-size: 24px; }
+.mcodenote { text-align: center; font-size: 13px; color: var(--muted); margin-top: -4px; }
+.mauth .coderow { font-size: 15px; padding: 4px; }
+.mauth .coderow { flex-direction: row-reverse; }
+.mauth .linkish { font-size: 15px; min-height: 44px; }
+.mauth .check { font-size: 15px; min-height: 44px; }
+.msecure { margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; color: #5B616B; }
+/* Setup: title row, four segments, the button at the bottom. */
+.auth.setup.mauth { padding-top: calc(18px + env(safe-area-inset-top)); gap: 0; }
+.msetuphead { display: flex; align-items: center; gap: 10px; }
+.msetuphead b { font-size: 17px; font-weight: 600; flex: 1; }
+.msetuphead span { font-size: 14px; color: var(--muted); }
+.msegs { list-style: none; margin: 14px 0 26px; padding: 0; display: flex; gap: 6px; }
+.msegs li { flex: 1; height: 4px; border-radius: 2px; background: var(--raised); }
+.msegs li.on { background: var(--blue); }
+.auth.setup.mauth .card { flex: 1; }
+.auth.setup.mauth .card .btn.go, .mauth .setupnav { margin-top: auto; }
+.mauth .setupnav .btn.go { flex: none; margin-top: 0; }
+.mauth .setupnav { flex-direction: column-reverse; gap: 6px; }
+.mauth .setupnav .btn:not(.go) { background: none; border: 0; color: var(--muted); font-size: 15px; }
+.mauth .cmd { flex-wrap: wrap; padding: 12px 12px 12px 14px; border-radius: 14px; font-size: 13px; background: var(--panel); border: 1px solid var(--raised); }
+.mauth .cmd > .btn { height: 36px; padding: 0 14px; font-size: 13px; }
+.mauth .rcodes { font-size: 15px; padding: 16px; border-radius: 14px; }
+.mauth .row2 .btn { height: 44px; }
+/* 2FA: the otpauth:// link first, the QR code and key folded under it. */
+.motp { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 14px; border-radius: 16px; border: 1px solid rgba(76, 130, 251, 0.5); background: var(--selected); color: #A9C3FF; }
+.motp:hover { color: #A9C3FF; }
+.motp.off { opacity: .5; pointer-events: none; }
+.motp > span { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.motp b { color: var(--text); font-size: 16px; font-weight: 600; }
+.motp span span { font-size: 13px; }
+.motpmore { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--muted); font-size: 14px; text-align: left; }
+.mauth .qr .motpmore { flex-basis: 100%; }
+.mauth .pw > button { width: 48px; height: 52px; right: 0; }
+
+/* ---- Settings on a phone (MobileSettings) ---- */
+.msettings .mbody { gap: 18px; padding-top: 10px; }
+.msettings .mgnote a { color: #A9C3FF; }
+.msfield { display: flex; flex-direction: column; gap: 10px; padding: 14px; }
+.msfield .label { font-size: 13px; color: var(--text-2); }
+.msfield .input { height: 48px; font-size: 16px; border-radius: 12px; }
+.msfield .check.two { gap: 12px; min-height: 44px; font-size: 14px; }
+.msfield .check.two > span { display: flex; flex-direction: column; gap: 2px; }
+.msfield .check.two > span > :last-child { font-size: 12px; color: var(--muted); }
+.msettings > .mbody > .mcancelbtn { width: 100%; }

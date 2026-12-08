@@ -29,7 +29,8 @@ export function noteOf(e: ActivityEntry, lock?: Lock): string {
   return d || '—';
 }
 
-export function SignInsBox() {
+/** The last five sign-in entries and the IPs locked out now, with Unlock. */
+export function useSignIns() {
   const [entries, setEntries] = useState<ActivityEntry[] | null>(null);
   const [locks, setLocks] = useState<Lock[]>([]);
   const [err, setErr] = useState('');
@@ -55,6 +56,11 @@ export function SignInsBox() {
   };
 
   const lockOf = (ip?: string) => locks.find((l) => l.ip === ip);
+  return { entries, err, unlock, lockOf };
+}
+
+export function SignInsBox() {
+  const { entries, err, unlock, lockOf } = useSignIns();
   // Unlock IP shows once per locked IP: on its newest Locked row.
   const offered = new Set<string>();
   return (

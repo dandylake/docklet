@@ -9,6 +9,8 @@ import { Button } from '../components/Button';
 import { Checkbox, ErrorAlert, Field, PasswordInput, TextInput } from '../components/form';
 import { RecoveryCodes, TotpEnroll } from '../components/TwoFactor';
 import { StrengthMeter } from '../components/StrengthMeter';
+import { copyText } from '../lib/hooks';
+import { narrow } from '../lib/viewport';
 
 const MIN = 12;
 const STEPS = ['Setup code', 'Password', 'Two-factor', 'Recovery codes'];
@@ -23,6 +25,29 @@ export function Setup({ signedIn }: { signedIn: boolean }) {
     if (signedIn && step < 3) navigate('/', { replace: true });
   }, [signedIn, step]);
 
+  // A phone (boards Mobile · Setup): a title row with "Step n of 4" over a bar of four
+  // segments, no card, and the step's button at the bottom.
+  if (narrow.value) {
+    return (
+      <div class="auth setup mauth">
+        <div class="msetuphead">
+          <Logo size={26} />
+          <b>Set up Docklet</b>
+          <span>
+            Step {step} of {STEPS.length}
+          </span>
+        </div>
+        <ol class="msegs" aria-label="Setup steps">
+          {STEPS.map((label, i) => (
+            <li key={label} class={i + 1 <= step ? 'on' : undefined} aria-current={i + 1 === step ? 'step' : undefined}>
+              <span class="sr-only">{label}</span>
+            </li>
+          ))}
+        </ol>
+        <div class="card">{step === 1 ? <ClaimStep /> : step === 2 ? <PasswordStep /> : step === 3 ? <TwoFactorStep /> : <RecoveryStep />}</div>
+      </div>
+    );
+  }
   return (
     <div class="auth setup">
       <div class="brand">
@@ -78,7 +103,7 @@ function ClaimStep() {
         <h1>Claim this Docklet</h1>
         <p>Docklet printed a one-time setup code when it started. Only someone who can read the server's logs can finish setup.</p>
       </div>
-      <div class="cmd">docker logs docklet 2&gt;&amp;1 | grep "Setup code"</div>
+      <CommandBox text={'docker logs docklet 2>&1 | grep "Setup code"'} />
       <Field label="Setup code">
         {(id) => <TextInput id={id} class="codebox" value={code} onValue={setCode} placeholder="XXXX-XXXX" autocomplete="off" spellcheck={false} autocapitalize="characters" autoFocus invalid={!!err} />}
       </Field>
@@ -140,15 +165,37 @@ function PasswordStep() {
         At least {MIN} characters. Passphrases work well.
       </span>
       <ErrorAlert>{err && !(mismatch && err.includes("don't match")) ? err : ''}</ErrorAlert>
-      <div style="display: flex; gap: 8px">
+      <div class="setupnav">
         <Button class="tall" onClick={() => (setupStep.value = 1)} disabled={busy} style="padding: 0 16px; font-weight: 400">
           Back
         </Button>
-        <Button type="submit" variant="primary" class="go" busy={busy} style="flex: 1">
+        <Button type="submit" variant="primary" class="go" busy={busy}>
           Create account
         </Button>
       </div>
     </form>
+  );
+}
+
+/** The command to run on the server, with Copy. */
+function CommandBox(p: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div class="cmd">
+      <span>{p.text}</span>
+      <button
+        type="button"
+        class="btn sm"
+        onClick={async () => {
+          if (await copyText(p.text)) {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+          }
+        }}
+      >
+        {copied ? 'Copied' : 'Copy'}
+      </button>
+    </div>
   );
 }
 

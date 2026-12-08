@@ -265,7 +265,8 @@ export function updateLine(st: UpdateStatus) {
   return parts.join(' · ');
 }
 
-function UpdatesBox(props: { on: boolean; onChange: (on: boolean) => void }) {
+/** The update status, and Check now. */
+export function useUpdates() {
   useTick(60_000);
   const [st, setSt] = useState<UpdateStatus | null>(null);
   const [busy, setBusy] = useState(false);
@@ -282,6 +283,11 @@ function UpdatesBox(props: { on: boolean; onChange: (on: boolean) => void }) {
       setBusy(false);
     }
   };
+  return { st, busy, check };
+}
+
+function UpdatesBox(props: { on: boolean; onChange: (on: boolean) => void }) {
+  const { st, busy, check } = useUpdates();
   return (
     <section class="sbox supd" aria-label="Updates">
       <span>

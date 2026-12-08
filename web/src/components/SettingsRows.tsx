@@ -14,6 +14,7 @@ export interface SRowProps {
   /** Right of the label. */
   value?: ComponentChildren;
   valueTone?: Tone;
+  /** The value in monospace. */
   mono?: boolean;
   monoSub?: boolean;
   /** A status dot before the label (a colour). */
@@ -46,7 +47,7 @@ export function SRow(p: SRowProps) {
       {p.dot ? <span class="srdot" style={`background: ${p.dot}`} /> : null}
       {p.icon ? <span class="sricon">{p.icon}</span> : null}
       <span class="srtext">
-        <span class={'srlabel' + (p.danger ? ' red' : '') + (p.mono ? ' mono' : '')}>
+        <span class={'srlabel' + (p.danger ? ' red' : '')}>
           {p.label}
           {p.tag != null ? <span class="srtag">{p.tag}</span> : null}
         </span>

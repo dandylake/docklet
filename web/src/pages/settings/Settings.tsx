@@ -22,8 +22,10 @@ import { General } from './General';
 import { About } from './About';
 import { ConnectionBox } from './Connection';
 import { SignInsBox } from './SignIns';
+import { narrow } from '../../lib/viewport';
+import { MobileSettings } from './MobileSettings';
 
-const MIN = 12;
+export const MIN = 12;
 
 const SECTIONS = [
   { key: 'general', label: 'General', hint: 'Name, time zone, updates', Icon: MenuLinesIcon },
@@ -39,6 +41,7 @@ const READY = ['general', 'security', 'hosts', 'activity', 'about'];
 export function Settings({ section }: { section?: string }) {
   if (section && !SECTIONS.some((s) => s.key === section)) return <NotFound />;
   const current = SECTIONS.find((s) => s.key === (section ?? 'security'))!;
+  if (narrow.value) return <MobileSettings section={current.key} />;
   return (
     <div class="settings">
       <nav aria-label="Settings" class="snav">
@@ -230,7 +233,7 @@ function TwoFactorBox({ acct }: { acct: Account }) {
   );
 }
 
-function TurnOff2FA({ onClose }: { onClose: () => void }) {
+export function TurnOff2FA({ onClose }: { onClose: () => void }) {
   return (
     <ConfirmItsYou
       text="Turning off two-factor sign-in needs your password. Every other session is signed out, and remembered devices are forgotten."
@@ -271,7 +274,7 @@ function CodesDialog(props: { title: string; intro: string; codes: string[]; onC
   );
 }
 
-function NewCodes({ onClose }: { onClose: () => void }) {
+export function NewCodes({ onClose }: { onClose: () => void }) {
   const [codes, setCodes] = useState<string[] | null>(null);
   if (codes) return <CodesDialog title="New recovery codes" intro="Your old codes no longer work. Each new code signs you in once. They won't be shown again." codes={codes} onClose={onClose} />;
   return (
@@ -288,7 +291,7 @@ function NewCodes({ onClose }: { onClose: () => void }) {
   );
 }
 
-function Setup2FA({ onClose }: { onClose: () => void }) {
+export function Setup2FA({ onClose }: { onClose: () => void }) {
   const [codes, setCodes] = useState<string[] | null>(null);
   if (codes) return <CodesDialog title="Save your recovery codes" intro="Each code signs you in once if you lose your authenticator. They won't be shown again." codes={codes} onClose={onClose} />;
   return (
@@ -312,7 +315,7 @@ function Setup2FA({ onClose }: { onClose: () => void }) {
   );
 }
 
-interface SessionView {
+export interface SessionView {
   id: string;
   browser: string;
   os: string;
@@ -326,9 +329,10 @@ interface SessionView {
 
 // Other boxes end sessions too (password change, 2FA on or off); this nudges the list.
 let refreshSessions: (() => void) | null = null;
-const sessionsChanged = () => refreshSessions?.();
+export const sessionsChanged = () => refreshSessions?.();
 
-function SessionsBox() {
+/** The session list, kept fresh, with Sign out for one and for all the others. */
+export function useSessions() {
   useTick(30_000);
   const [list, setList] = useState<SessionView[] | null>(null);
   const [err, setErr] = useState('');
@@ -367,6 +371,11 @@ function SessionsBox() {
     }
     load();
   };
+  return { list, err, ending, others, end, endOthers };
+}
+
+function SessionsBox() {
+  const { list, err, ending, others, end, endOthers } = useSessions();
   return (
     <section class="sbox flush" aria-label="Active sessions">
       <Head title="Active sessions" sub="Sessions expire after 7 days without use. Remembered devices skip the 2FA code for 30 days.">

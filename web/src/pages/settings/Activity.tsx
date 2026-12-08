@@ -43,7 +43,11 @@ function filtersFrom(q: URLSearchParams): Filters {
 
 const message = (e: unknown) => (e instanceof ApiError ? e.message : 'The panel didn’t answer.');
 
-export function Activity() {
+/**
+ * The log for the filters in the URL: the first page, Show more, and the search
+ * text, which updates the URL once typing stops.
+ */
+export function useActivity() {
   const f = filtersFrom(query.value);
   const key = JSON.stringify(f);
   const [text, setText] = useState(f.q);
@@ -90,9 +94,14 @@ export function Activity() {
     }
   };
 
+  const filtered = !!(f.type || f.host || f.q || f.range !== DEFAULT_RANGE);
+  return { f, text, type, page, loading, late, more, err, showMore, filtered };
+}
+
+export function Activity() {
+  const { f, text, type, page, loading, late, more, err, showMore, filtered } = useActivity();
   const hosts = page?.hosts ?? [];
   const range = RANGES.find((r) => r.value === f.range)!;
-  const filtered = !!(f.type || f.host || f.q || f.range !== DEFAULT_RANGE);
 
   return (
     <section class="sbox flush alog" aria-label="Activity log">

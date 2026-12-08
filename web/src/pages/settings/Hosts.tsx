@@ -15,7 +15,7 @@ import { notify } from '../../components/Toasts';
 import { Pill, StatusDot } from '../../components/Status';
 
 /** The address agents dial: General's Public URL, else the one this tab uses. */
-function panelAddress() {
+export function panelAddress() {
   return settings.value.publicUrl || location.origin;
 }
 
@@ -88,7 +88,12 @@ function suggestName(taken: string[]) {
   }
 }
 
-function AddHost(props: { onClose: () => void }) {
+/**
+ * Adding a host: the name, the mounts to offer, and a join token made at once and
+ * dropped when this unmounts before the agent connects. The command updates as the
+ * name and mounts change; joined turns set when the agent dials in.
+ */
+export function useAddHost() {
   useTick(1000);
   const taken = (hosts.value ?? []).map((h) => h.name);
   const [name, setName] = useState(() => suggestName(taken));
@@ -156,6 +161,11 @@ function AddHost(props: { onClose: () => void }) {
     setJoin(null);
     await start();
   };
+  return { name, setName, mounts, toggle, join, joined, err, copied, copy, renew, problem, left, expired, cmd };
+}
+
+function AddHost(props: { onClose: () => void }) {
+  const { name, setName, mounts, toggle, join, joined, err, copied, copy, renew, problem, left, expired, cmd } = useAddHost();
   return (
     <div class="addhost" aria-label="Add host">
       <div class="ahrow">
@@ -218,7 +228,7 @@ function AddHost(props: { onClose: () => void }) {
   );
 }
 
-function mmss(ms: number) {
+export function mmss(ms: number) {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
@@ -357,7 +367,7 @@ function RenameField(props: { h: Host; others: string[]; onDone: () => void }) {
 }
 
 /** Revoke host (Dialogs board), then Confirm it's you. */
-function RevokeHost(props: { h: Host; onClose: () => void }) {
+export function RevokeHost(props: { h: Host; onClose: () => void }) {
   const [confirming, setConfirming] = useState(false);
   const name = props.h.name;
   if (confirming)

@@ -10,6 +10,8 @@ import { StrengthMeter } from '../components/StrengthMeter';
 import { notify } from '../components/Toasts';
 import { navigate } from '../lib/router';
 import { time } from '../lib/format';
+import { narrow } from '../lib/viewport';
+import { LockIcon } from '../components/icons';
 
 type View = 'password' | 'code' | 'recovery' | 'reset';
 const MIN = 12;
@@ -87,12 +89,21 @@ export function SignIn() {
     }
   };
 
+  // A phone (boards Mobile · Sign in): no card, a large logo, full-width buttons and
+  // how the page was reached at the bottom.
+  const phone = narrow.value;
   return (
-    <div class="auth signin">
-      <div class="brand">
-        <Logo size={32} />
-        Docklet
-      </div>
+    <div class={'auth signin' + (phone ? ' mauth' : '')}>
+      {phone ? (
+        <span class="mlogo">
+          <Logo size={56} />
+        </span>
+      ) : (
+        <div class="brand">
+          <Logo size={32} />
+          Docklet
+        </div>
+      )}
       <div class="card">
         {view === 'reset' ? (
           <ResetForm
@@ -108,7 +119,7 @@ export function SignIn() {
           <form onSubmit={(e) => (e.preventDefault(), signIn())}>
             <div class="intro">
               <h1>Sign in</h1>
-              <span>{[host, location.host].filter(Boolean).join(' · ')}</span>
+              <span>{phone ? host || location.host : [host, location.host].filter(Boolean).join(' · ')}</span>
             </div>
             {note ? (
               <p class="note" role="status">
@@ -133,6 +144,7 @@ export function SignIn() {
               <span>Enter the 6-digit code from your authenticator app.</span>
             </div>
             <CodeInput value={code} onValue={setCode} onComplete={(c) => !busy && verify({ code: c })} invalid={!!err} autoFocus />
+            {phone ? <span class="mcodenote">Paste works too. It signs in on the sixth digit.</span> : null}
             <Checkbox checked={remember} onChange={setRemember}>
               Remember this device for 30 days
             </Checkbox>
@@ -140,7 +152,7 @@ export function SignIn() {
             <Button type="submit" variant="primary" class="go" busy={busy}>
               Verify
             </Button>
-            <div style="display: flex; justify-content: space-between; font-size: 12px">
+            <div class="coderow">
               <button type="button" class="linkish" onClick={() => (setView('password'), setErr(''), setPassword(''))}>
                 ← Back
               </button>
@@ -175,6 +187,12 @@ export function SignIn() {
         {view === 'password' ? 'Forgot the password?' : view === 'reset' ? 'No code, or it expired?' : 'Lost both your authenticator and recovery codes?'} Run{' '}
         <span class="mono text-2">docker exec docklet docklet {view === 'code' || view === 'recovery' ? 'reset-2fa' : 'reset-password'}</span> on the server.
       </p>
+      {phone ? (
+        <p class="msecure">
+          <LockIcon size={12} />
+          {location.host} · {location.protocol === 'https:' ? 'secure connection' : 'not encrypted (HTTP)'}
+        </p>
+      ) : null}
     </div>
   );
 }

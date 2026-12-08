@@ -35,15 +35,15 @@ Sample data on every board (container names, sizes, IPs, dates) is illustrative.
 
 ## Mobile boards (390 × 844)
 
-Added 8 Dec 2026. These are the phone layouts used up to 640 px wide; `docs/PLAN-M7.md` is the build plan. Home and its quick actions sheet are already built. The images are in `png/mobile/`.
+Added 8 Dec 2026. These are the phone layouts used up to 640 px wide; `docs/PLAN-M7.md` is the build plan, built in M7. The images are in `png/mobile/`. Screenshots of the built app, named the same, are in `docs/screenshots/mobile/`, and `docs/design-diff.md` lists the differences.
 
 Several boards are the same component shown in another state through a `<dc-import>` with a prop (`select-mode`, `tab`, `view`, `kind`, `page`, `prune`). The source with the markup and sample data is the component named in the Screen column; the small wrapper files only set the prop.
 
 | Image | Source | Screen |
 | --- | --- | --- |
-| m01-home.png | MobileDashboard.dc.html | Home (built; see design-diff) |
-| m02-quick-actions-sheet.png | MobileDashboardSheet.dc.html | Home › quick actions sheet (built) |
-| m03-home-full-scroll.png | MobileDashboardFull.dc.html | Home, whole page scrolled (built) |
+| m01-home.png | MobileDashboard.dc.html | Home |
+| m02-quick-actions-sheet.png | MobileDashboardSheet.dc.html | Home › quick actions sheet |
+| m03-home-full-scroll.png | MobileDashboardFull.dc.html | Home, whole page scrolled |
 | m04-containers.png | MobileContainers.dc.html | Containers: filters, project groups, swipe actions, ⋮ sheet |
 | m05-containers-selecting.png | MobileContainersSelect.dc.html | Containers in select mode, bulk action bar |
 | m06-container-logs.png | MobileContainerDetail.dc.html | Container detail › Logs (also the ⋯ sheet) |

@@ -485,13 +485,98 @@ Compared with `png/14-settings-hosts.png`. Built in M5.
 
 ## Mobile · Home and Quick actions sheet
 
-Compared at 390 × 844 against the fake Docker engine. Up to 640 px wide, the app uses the mobile shell on every page: the board's top bar and tab bar replace the header. Only Home has a mobile layout so far; the other pages show their desktop layout under the mobile bars.
+Compared at 390 × 844 against the fake Docker engine. Up to 640 px wide, the app uses the mobile shell on every page: the board's tab bar replaces the header, and Home keeps the board's top bar. Since M7 every page has its own phone layout (the sections below). Screenshots of the built app, one per board and named to match, are in `docs/screenshots/mobile/`.
 
 - **Host and its line.** The top bar's second line reads "Online · Local" (or "Remote", or "Offline · last seen …" for a host that's away) where the board says "Online · updated just now": the figures are live, so there's no last update to report. With two hosts or more the name opens the host menu, without All hosts: Home shows one host at a time.
 - **Search** (not designed) opens the header's search in the top bar, with Cancel; results drop down full width. Opening one puts the host back.
 - **Notifications** (not designed beyond the bell). The bell lists the warnings and errors the panel keeps (its last 50), newest first; a container's opens its page. The amber dot means some arrived since the list was last opened in this browser.
-- **More** opens a sheet with Images, Volumes, Networks and Settings, where the board links to Settings alone, so every page is reachable on a phone.
+- **More** is a page since M7 (see Mobile · More).
 - **Resource tiles.** CPU and Memory switch the chart; Disk free is a figure only, because Docklet keeps no history for disk. Memory reads "5.1 GB" where the board says "6.1G".
 - **Attention cards.** The card opens the quick actions sheet; its button runs the action straight away, as on the desktop dashboard (Remove still asks). The sheet's big button says "Stop restarting" for a crash loop, otherwise the action's name. Its log lines are the container's last three, live.
 - **Space to free.** Before a calculation the card says "Space to free · Not calculated yet" with Calculate; after one, "2.9 GB can be freed" with Review, which opens Review and prune.
 - **Footer.** "Figures update live while this page is open." There is no pull to refresh, because nothing needs it.
+
+## Mobile · More
+
+Compared with `png/mobile/m21-more.png`. Built in M7.
+
+- **General's subtitle** reads "Name, time zone, updates": Docklet has no theme setting.
+- **On a wide window** `/more` goes to Settings.
+
+## Mobile · Containers
+
+Compared with `png/mobile/m04-containers.png` and `m05-containers-selecting.png`. Built in M7.
+
+- **Project cards** are ordered: projects with a container down first, then unhealthy ones, then the rest, with standalone containers last. A card keeps its place while its containers change state, so the list doesn't jump under a thumb.
+- **Acting on a whole project** goes through select mode. The card heading only folds the card.
+- **A project filter** from Run ("Show in Containers") appears as an extra chip.
+
+## Mobile · Container detail
+
+Compared with `png/mobile/m06-container-logs.png` to `m09-container-details.png`. Built in M7.
+
+- **The ⋯ sheet** adds Download filesystem (.tar) and Copy ID, the desktop's other actions. Edit Compose file is disabled, with a note, when the project's folder isn't one Docklet can open.
+- **Logs:**
+  - Dragging the log down pauses following, as scrolling up does on desktop.
+  - Restart markers read "Restarted · exit 1 · try 4 of ∞" when the restart policy restarted it; otherwise the stop and start markers show the exit code.
+- **Stats:**
+  - The range is 15M or 1H, without 24H: Docklet keeps no per-container history, so the charts fill from when the page opened, as on desktop.
+  - The fourth tile is Disk I/O, not Processes: the stats Docklet already reads have no process count.
+- **Details:** the board's amber note about the network is sample data and isn't built. Values whose names look secret stay hidden until tapped, using the rule Run's templates use.
+
+## Mobile · Run
+
+Compared with `png/mobile/m10-run.png` to `m13-run-templates.png`. Built in M7.
+
+- **What will happen**, the desktop's preview of the deploy, is added above Deploy.
+- **A port that's taken** says which one is taken and offers the next free port as a "use N" button.
+- **Template tiles** show two letters made from the template's name, as the board's sample does.
+- **Import a compose.yaml** opens the phone's file picker, an addition to the board.
+
+## Mobile · Files
+
+Compared with `png/mobile/m14-files.png` to `m17-files-move-to.png`. Built in M7.
+
+- **Folder rows** show when the folder was changed, as file rows do, rather than an item count: counting means reading every folder.
+- **Move to** and Copy to browse this host's locations only. Copying to another host is done on desktop.
+- **The sort sheet** also shows hidden files and searches subfolders, the desktop's toolbar switches.
+- **The upload card** gains Pause and Resume. Names that are already there ask Skip or Replace, and the full list opens in a sheet.
+
+## Mobile · Editor
+
+Compared with `png/mobile/m18-editor.png` to `m20-editor-save.png`. Built in M7.
+
+- **The engine:** a textarea over a coloured copy. Monaco doesn't load on a phone (PLAN-M7 question 2).
+- **The save sheet** names the project, "Save and redeploy notes", without the board's list of services to recreate: that would need a dry run of `docker compose up` that Docklet doesn't do.
+- **The bottom line** shows the cursor's line and column. For a project's Compose file it also says whether `docker compose` accepts the file, checked a moment after typing stops.
+- **The key bar** adds undo, redo, toggle comment, go to line and hide keyboard to the board's keys. The language on the file details line can be tapped to change.
+
+## Mobile · Images, Volumes, Networks
+
+Compared with `png/mobile/m22-images.png` to `m25-networks.png`. Built in M7.
+
+- **Clean up** removes the ticked images one at a time, rather than running a prune, so unticking an image keeps it.
+- **An unused image** with no newer tag of the same name says "not used · 34 days ago". The board's rows all have one ("replaced by 29-apache").
+- **Volume sizes** are calculated on demand, as on desktop (decision "Disk usage sizes are on demand"). Until then the rows and the callout leave the size out.
+- **Tapping a row** opens a details sheet through `?inspect=`, so a link opens the same thing on either layout.
+
+## Mobile · Sign in and Setup
+
+Compared with `png/mobile/m26-sign-in.png` to `m30-setup-two-factor.png`. Built in M7.
+
+- **Sign in** keeps the email field. The board shows the password alone, but the desktop form needs both, and password managers fill both.
+- **The hint** under the form names `docklet reset-password` on the password step and `reset-2fa` on the code steps. Both commands exist since M7.
+- **Setup** keeps the desktop's words and its fourth step, recovery codes, so the header reads "Step n of 4" over four segments.
+- **The two-factor step's code** uses Sign in's six boxes, where the board has one "6 digits" field. Paste works, and the sixth digit submits.
+
+## Mobile · Settings
+
+Compared with `png/mobile/m31-settings-security.png` to `m35-settings-about.png`. Built in M7.
+
+- **Only real settings** appear (PLAN-M7 section 4). Rows on the board with nothing behind them are left out:
+  - General: Folders, Sizes, Log lines and Clean-up hints;
+  - Security: Lock after failed tries, Trusted proxies, and "Move to a new phone", since 2FA has to be turned off and on again to move it.
+- **Rows the desktop has and the board lacks** join the nearest group: How you're connected on Security, Public URL and Updates on General.
+- **General saves each change as it's made**, with no Save button. If a save fails, the sheet says why (a toast for a switch), and the row keeps its old value.
+- **Activity exports CSV** (the desktop's export), not JSON lines.
+- **Hosts: Add a host** starts when tapped, so opening the page doesn't make a join token. The command has Copy, and Share where the browser offers it.

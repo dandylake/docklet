@@ -281,6 +281,16 @@ The look is a dense, dark trading-terminal style: flat gray panels on a near-bla
 
 * Checkboxes: custom 16px square, 4px radius, 1.5px `#4A4F59` border on `#0A0B0D`, lighter `#8A919E` border on hover; checked fills `#4C82FB` with a white check that scales in; blue focus ring only for keyboard focus.
 
+**Phones**
+
+Up to 640 px wide, every page has its own phone layout (`docs/design/png/mobile/`):
+- **Bars:** a tab bar with Run raised. Home keeps the top bar with the host, search and the bell; other pages have their own header with a large title.
+- **Lists:** grouped rounded cards with 56 to 64 px rows.
+- **Actions:** sheets instead of menus and dialogs, and a select mode whose action bar takes the tab bar's place.
+- **Editor:** full screen, with a key bar above the keyboard.
+
+Targets are at least 44 px, inputs use 16 px text so iOS doesn't zoom, and the bars add the safe-area inset. The phone surfaces are tokens: sheet `#17181C`, tab bar `#101114`, selected row `#18233A`, code `#0E0F12`.
+
 **Brand**
 
 - Name: Docklet.
@@ -389,6 +399,9 @@ Build in five milestones, each shippable on its own. Every screen named below ha
 | Preact with signals, built by Vite, embedded in the binary | Small, component-based for about 20 screens that share parts; signals update live figures without re-rendering tables; widely known JSX |
 | SSE for browser updates, one stream per tab | Updates flow one way; plain HTTP passes proxies and tunnels; built-in reconnect and resume; one stream avoids the browser's per-site connection limit |
 | One multiplexed WebSocket per agent | The agent link is two-way and agent-initiated; one connection carries many concurrent requests and streams |
+| The phone layout is designed per page, not made responsive | A dense desktop table squeezed to 390 px is unusable; each page gets the layout its mobile board draws, from the same data and actions |
+| On a phone, dialogs open as bottom sheets | Same words, fields and buttons; a sheet sits under the thumb and keeps the page behind it in view |
+| Swipe and long-press are shortcuts only; every action also has a button | Gestures can't be seen or reached from a keyboard or screen reader |
 
 **Open questions**
 

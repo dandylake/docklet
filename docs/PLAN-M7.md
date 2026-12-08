@@ -2,7 +2,7 @@
 
 Scope: the phone layout for every page, from the Mobile boards added on 8 Dec 2026 (`docs/design/png/mobile/`, sources `docs/design/source/Mobile*.dc.html`). Home and its quick actions sheet were built first, with the shell (top bar, tab bar with Run raised, sheets). M7 gives the other pages a layout of their own, so nothing on a phone is the desktop layout squeezed under the mobile bars.
 
-Status: proposed, 8 Dec 2026. Not built. Section 7 lists the questions to answer before or during the build.
+Status: built, 8 Dec 2026. The steps are committed one per item of the build order (section 5), with `docklet reset-password` as its own commit. Section 6 records the run of the done criteria; section 7 has the answers to the open questions.
 
 **Done when:**
 - at 390 × 844, every page and dialog fits the width with no sideways page scroll, and every action from the desktop page can be reached with a thumb;
@@ -16,7 +16,7 @@ Status: proposed, 8 Dec 2026. Not built. Section 7 lists the questions to answer
 - **`Sheet`:** the bottom sheet with a grab handle, focus handling and Esc. Every mobile menu, picker and confirmation uses it.
 - **Behaviour.** Every page's behaviour, API and live data exist from M1–M6. M7 is a frontend milestone: no new API routes are expected (section 3).
 
-**What's left:** mobile layouts for Containers, Container detail, Run, Files, the editor, Images, Volumes, Networks, every Settings page, Sign in and Setup, plus a More page.
+**What M7 added:** mobile layouts for Containers, Container detail, Run, Files, the editor, Images, Volumes, Networks, every Settings page, Sign in and Setup, plus a More page.
 
 ## 1. Repo layout
 
@@ -39,11 +39,14 @@ web/src/
 │   ├── containers/MobileContainers.tsx, MobileDetail.tsx
 │   ├── run/MobileRun.tsx
 │   ├── files/MobileFiles.tsx, MobileMoveSheet.tsx
-│   ├── editor/MobileEditor.tsx
+│   ├── editor/MobileEditor.tsx, phoneText.ts   the textarea editor: colouring, find, undo
 │   ├── resources/MobileResourceList.tsx   Images, Volumes, Networks: one list, three configs
+│   │   └── MobileImages.tsx, MobileVolumes.tsx, MobileNetworks.tsx
 │   ├── settings/MobileSettings.tsx
 │   ├── SignIn.tsx, Setup.tsx  phone layout inside the same files (they're already single column)
 └── styles/mobile.css          the mobile classes, out of components.css (now 1,378 lines)
+
+cmd/docklet/main.go            docklet reset-password (question 1)
 ```
 
 ## 2. How the pieces fit
@@ -60,6 +63,8 @@ web/src/
 | Editor | its own full-screen header | no |
 | Sign in, Setup | none | no |
 | Select mode (Containers, Files) | `SelectBar` header | replaced by the action bar |
+
+Now that every page has its phone layout, `bars()` in `MobileShell.tsx` is two lines. The shell's top bar shows on `/` only. The tab bar shows everywhere except `/files/edit` and select mode. Sign in and Setup render outside the shell. An unknown URL keeps the tab bar, so there's always a way back.
 
 The boards draw a page title where the shell's top bar sits. The host moves into the subtitle ("homelab-01 · 11 of 14 running"); with two hosts or more, tapping it opens the host menu, as the shell's top bar does. Search and the bell stay on Home only (question 5).
 
@@ -79,16 +84,17 @@ The boards draw a page title where the shell's top bar sits. The host moves into
 
 ## 3. API routes
 
-None new. Everything on the boards maps to an existing route:
+No new routes. Everything on the boards maps to an existing route:
 - port checks come from the Run preview;
 - uploads use the chunked upload;
 - archives use the file jobs;
 - clean-up uses prune;
 - sessions use Sign-ins.
 
-Two possible exceptions, each an open question:
-- `docklet reset-password` (question 1) is a CLI command, not a route.
-- Restart markers in Logs (question 3) may need the container's die and start times alongside the log stream, if the client can't get them from events.
+Three changes behind existing routes:
+- **`docklet reset-password`** (question 1) is a CLI command. It keeps a hash of a one-time reset code in the state file. `GET /api/session` says `passwordReset`, and `POST /api/setup` takes the code and the new password. With 2FA on, it answers `sign_in` instead of signing in.
+- **Restart markers** (question 3): the logs topic's `ended` and `resumed` events carry the exit code, OOM kill, restart count and restart policy, from an inspect the producer already made.
+- **The Run preview's port check** names the port that's taken and suggests the next free one, which the phone offers as "use N".
 
 ## 4. Screens
 
@@ -166,7 +172,7 @@ Each item names its board in `png/mobile/`, then where the build differs from it
   - **Layout:**
     - **Grouped rows:** iOS-style, with a value on the right, a chevron, a switch or an inline button.
     - **Editing:** a row that edits something opens a sheet with the desktop form.
-  - **Rows show real settings only.** Build the real ones in this style. Where a board row has no setting behind it, leave it out: for example "Sizes", "Time format" or "Clean-up hints" on General. Rows the desktop has and the board lacks join the nearest group: for example "How you're connected" on Security, and Updates and Public URL on General.
+  - **Rows show real settings only.** Build the real ones in this style. Where a board row has no setting behind it, leave it out: for example "Sizes" or "Clean-up hints" on General. Rows the desktop has and the board lacks join the nearest group: for example "How you're connected" on Security, and Updates and Public URL on General.
   - **Hosts:** the agent command, with Copy command and Share (`navigator.share` where the browser has it), and the access ticks from desktop.
   - **Activity:** the existing filters as chips, with entries grouped by day.
 - **Sign in and Setup** (m26–m30; MobileAuth):
@@ -203,19 +209,45 @@ Each item names its board in `png/mobile/`, then where the build differs from it
 - A no-overflow check on every route: `document.documentElement.scrollWidth <= 390`.
 - On real phones: iOS Safari and Android Chrome, for the keyboard, safe areas, the clipboard and the file picker.
 
+**The run, 8 Dec 2026.** The tests ran with `make dev-fake` and Playwright's Chromium at 390 × 844, with touch:
+- **Tests:** the web suite, typecheck, gofmt and every Go package pass. Each phone page has its component tests at `narrow = true`, as listed above.
+- **No overflow:** `scrollWidth` is 390 on every route: Home, the four container tabs, Files, the editor, Run and Templates, Images, Volumes, Networks, More, the five Settings pages, Sign in, its 2FA step, the four Setup steps and an unknown URL. The same holds with these open:
+  - the bell sheet and the quick actions sheet;
+  - the container ⋮ and ⋯ sheets, and Containers in select mode;
+  - the Files + sheet, the archive sheet, the locations sheet, and select mode with Move to;
+  - the editor's find panel and save sheet;
+  - the template picker, Clean up, and each inspect sheet;
+  - the Change password sheet and an activity entry.
+
+  No element sticks out past 390 px outside a sideways scroller.
+- **The worker story:**
+  - Needs attention lists the worker.
+  - Its Logs show the crash with the stop marker (exit 1).
+  - ⋯ › Edit Compose file opens a project's compose.yaml in the editor, which says it's valid.
+  - Save and redeploy runs the redeploy, and the container is back to Running. The fake engine's worker has no compose file on disk, so the edit used a project deployed from Run.
+  - The run found a bug: Edit Compose file stayed disabled when the page was opened directly, because only Files loaded the host's folders. Fixed, with a test.
+- **The 500 MB upload:** a 500 MB zip went through `deploy/proxy-test` (Caddy, 100 MB request cap) from a 390 × 844 browser, then was unzipped and moved (step 4).
+- **Setup and sign-in:** a fresh install was set up on a phone, two-factor included, then signed in with a pasted 2FA code.
+- **Screenshots:** `docs/screenshots/mobile/` has one for each board, with the same names as `docs/design/png/mobile/`.
+- **Not done:** real phones. The on-screen keyboard, safe areas, the clipboard and the file picker still need a check on iOS Safari and Android Chrome.
+
 ## 7. Open questions
 
-1. **`docklet reset-password`.** The sign-in board tells someone who forgot the password to run it, but only `reset-2fa` exists. With one admin account, a lost password means no way back in. Build it (CLI, like reset-2fa: prints a one-time setup code and keeps the 2FA settings), or keep the desktop's hint?
-2. **The editor engine on phones.** Monaco's touch editing is weak on iOS: selection handles, the keyboard and scrolling fight it. Options:
-   - **(a)** Use the plain textarea path `CodeView` already has, with `YamlEditor`'s colouring overlay, and find, replace and the gutter built on it. Recommended.
-   - **(b)** Keep Monaco and live with the rough edges.
-3. **Restart markers in Logs.** "Restarted · exit 1 · try 4" needs each die and start time while the log stream runs. Can the client take them from the events it already gets, or does the logs topic need to carry them?
-4. **Decisions table.** The spec asks before that table changes. Rows proposed:
+All answered on 8 Dec 2026.
+
+1. **`docklet reset-password`.** The sign-in board tells someone who forgot the password to run it, but only `reset-2fa` existed. With one admin account, a lost password meant no way back in. **Built**, as a CLI command like reset-2fa:
+   - It prints a one-time reset code that lasts an hour. It clears the password and signs out every session and remembered device, and keeps the 2FA settings.
+   - The sign-in screen then asks for the code and a new password. With 2FA on, the authenticator code is still asked for.
+   - The sign-in hint names reset-password on the password step and reset-2fa on the code steps, on both layouts.
+   - It refuses when the password comes from `DOCKLET_PASSWORD`.
+2. **The editor engine on phones.** Monaco's touch editing is weak on iOS: selection handles, the keyboard and scrolling fight it. **(a)**: a textarea over a coloured copy. Find, replace, the gutter and undo are built on it, and Monaco never loads on a phone.
+3. **Restart markers in Logs.** "Restarted · exit 1 · try 4" needs each die and start time while the log stream runs. **The logs topic carries them:** its `ended` and `resumed` events include the exit code, OOM kill, restart count and restart policy. Desktop markers get the same detail.
+4. **Decisions table.** All three rows were added to SPEC's Decisions table:
    - The phone layout is designed per page, not made responsive.
    - On a phone, dialogs open as bottom sheets.
    - Swipe and long-press are shortcuts only; every action also has a button.
-5. **Search and notifications on other pages.** The boards show them only on Home. Keep it that way, or add both to every page header?
-6. **Locations on a phone.** The Files board shows a path but no way to change location. The plan's proposal is the first crumb opening a locations sheet; is that the right place?
+5. **Search and notifications on other pages.** **Home only**, as on the boards.
+6. **Locations on a phone.** **The first crumb** of the path bar opens a Locations sheet: this host's folders, volumes and containers, and the other hosts.
 
 ## 8. Assumptions
 

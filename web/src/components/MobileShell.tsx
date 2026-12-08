@@ -181,22 +181,14 @@ export function HostSheet(props: { onClose: () => void }) {
 // ---- which bars show ----
 
 /** Pages with a phone layout of their own, under their own MobilePage header. "/x/*" is x and every page under it. */
-const OWN_HEADER = ['/more', '/containers/*', '/files', '/run/*', '/images', '/volumes', '/networks', '/settings/*'];
-/** Full-screen pages: no top bar and no tab bar. */
-const FULL_SCREEN = ['/files/edit'];
-
-const matches = (p: string, h: string) => (h.endsWith('/*') ? under(p, h.slice(0, -2)) : p === h);
-
 /**
- * Which of the shell's bars show on a phone (PLAN-M7 section 2): the top bar only
- * on Home, where the host, search and the bell live; pages with a phone layout have
- * their own header. The tab bar shows except on full-screen pages and while a page
- * is in select mode, whose action bar takes its place.
+ * Which of the shell's bars show on a phone (PLAN-M7 section 2). The top bar shows
+ * on Home only, where the host, search and the bell live; every other page draws
+ * its own header. The tab bar shows except in the editor, which is full screen,
+ * and while a page is in select mode, whose action bar takes its place.
  */
 export function bars(p: string, selecting: boolean): { top: boolean; tabs: boolean } {
-  const full = FULL_SCREEN.some((h) => matches(p, h));
-  const own = full || OWN_HEADER.some((h) => matches(p, h));
-  return { top: !own, tabs: !full && !selecting };
+  return { top: p === '/', tabs: p !== '/files/edit' && !selecting };
 }
 
 // ---- tab bar ----

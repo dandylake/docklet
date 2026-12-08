@@ -38,6 +38,9 @@ describe('the bars rule', () => {
     expect(bars('/', false)).toEqual({ top: true, tabs: true });
     expect(bars('/more', false)).toEqual({ top: false, tabs: true });
     expect(bars('/more', true)).toEqual({ top: false, tabs: false });
+    for (const p of ['/containers', '/containers/web/logs', '/run/templates', '/settings/hosts', '/nope'])
+      expect(bars(p, false)).toEqual({ top: false, tabs: true });
+    expect(bars('/files/edit', false)).toEqual({ top: false, tabs: false });
   });
 
   it('makes More a link to /more, current on the pages it holds', async () => {

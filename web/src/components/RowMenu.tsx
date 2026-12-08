@@ -30,13 +30,17 @@ export interface ActionSheetProps {
   /** A tile left of the title: a file type icon. */
   icon?: ComponentChildren;
   actions: SheetAction[];
+  /** Between the title and the actions: the details sheet's facts. */
+  body?: ComponentChildren;
+  /** The last button's word: Cancel, or Close on a details sheet. */
+  closeLabel?: string;
   onClose: () => void;
 }
 
 export function ActionSheet(p: ActionSheetProps) {
   const label = p.label ?? (typeof p.title === 'string' ? p.title : 'Actions');
   return (
-    <Sheet label={label} onClose={p.onClose} class="msheet">
+    <Sheet label={label} onClose={p.onClose} class={'msheet' + (p.body ? ' minspect' : '')}>
       <div class="mshead">
         {p.icon ? <span class="mstile">{p.icon}</span> : null}
         <span class="mstitle">
@@ -44,6 +48,7 @@ export function ActionSheet(p: ActionSheetProps) {
           {p.sub != null ? <span>{p.sub}</span> : null}
         </span>
       </div>
+      {p.body}
       <ul class="mactions">
         {p.actions.map((a) => {
           const cls = 'maction' + (a.danger ? ' danger' : '') + (a.primary ? ' primary' : '');
@@ -81,7 +86,7 @@ export function ActionSheet(p: ActionSheetProps) {
         })}
       </ul>
       <button type="button" class="mcancelbtn" onClick={p.onClose}>
-        Cancel
+        {p.closeLabel ?? 'Cancel'}
       </button>
     </Sheet>
   );

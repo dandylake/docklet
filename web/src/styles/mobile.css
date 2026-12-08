@@ -710,3 +710,47 @@ button.msrow:disabled { opacity: .5; }
 .mtpluse:hover { color: var(--text); }
 .mtplnew { height: 52px; border: 0; border-radius: 14px; background: var(--control); color: var(--text); font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .mtplimport { align-self: center; min-height: 44px; }
+
+/* ---- Images, Volumes and Networks (MobileResourceList) ---- */
+.mrespg .mbody { gap: 14px; padding-top: 14px; }
+.mcallout { display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 16px; border-radius: 16px; background: rgba(245, 165, 36, 0.08); border: 1px solid rgba(245, 165, 36, 0.35); }
+.mcallout > span { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.mcallout b { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.mcallout > span > span { font-size: 12px; color: var(--text-2); line-height: 1.4; }
+.mcallout .mhbtn { height: 40px; border-radius: 12px; }
+.mresrow { display: flex; align-items: center; background: var(--panel); }
+.mresmain { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; min-height: 60px; padding: 8px 10px 8px 14px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; }
+.mresmain:hover { color: var(--text); }
+.mresrow > .mresgo { align-self: stretch; width: 40px; flex: none; border: 0; background: none; }
+.mresgo { display: grid; place-items: center; color: #5B616B; flex: none; }
+.mresmain > .mresgo { margin-right: -4px; }
+.mrestile { width: 36px; height: 36px; flex: none; border-radius: 10px; display: grid; place-items: center; background: rgba(76, 130, 251, 0.14); color: #A9C3FF; }
+.mrestile.amber { background: rgba(245, 165, 36, 0.14); color: var(--amber); }
+.mrestext { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.mresname { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mresname > .mono, .mresname.mono { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.mrestag { flex: none; padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; background: var(--raised); color: var(--text-2); }
+.mrestag.amber { background: rgba(245, 165, 36, 0.16); color: var(--amber); }
+.mressub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mresmeta { flex: none; font-size: 13px; color: var(--text-2); }
+.mresmeta.amber { color: var(--amber); }
+.mresfoot { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 4px; font-size: 12px; color: var(--muted); }
+.mresfoot .mtextbtn { font-size: 12px; }
+/* The details sheet: the inspect panel's facts above the actions. */
+.minspect .facts { padding: 0 2px; }
+.minspect .fact { font-size: 13px; padding: 9px 0; }
+.minspect .sect { padding: 4px 2px 0; }
+.minspect .sect-head { min-height: 36px; }
+/* Clean up: every unused image, ticked. */
+.mcleanhead { display: flex; flex-direction: column; gap: 4px; }
+.mcleanhead b { font-size: 18px; font-weight: 600; }
+.mcleanhead span { font-size: 13px; color: var(--text-2); line-height: 1.4; }
+.mcleanlist { list-style: none; margin: 0; padding: 0; flex: none; display: flex; flex-direction: column; border-radius: 14px; background: var(--raised); overflow: hidden; }
+.mcleanlist li + li { border-top: 1px solid var(--control); }
+.mcleanrow.check { gap: 12px; min-height: 56px; padding: 8px 14px; color: var(--text); }
+.mcleanrow > input { width: 20px; height: 20px; flex: none; }
+.mdangerbtn { flex: none; height: 50px; border-radius: 14px; border: 0; background: var(--red); color: var(--base); font-size: 15px; font-weight: 600; }
+.mdangerbtn:disabled { opacity: .5; }
+.minspect .btn, .minspect .member > .btn.row { position: relative; height: 36px; padding: 0 14px; font-size: 13px; }
+.minspect .btn::after { content: ''; position: absolute; inset: -4px 0; }
+.minspect .member { min-height: 48px; }

@@ -21,6 +21,8 @@ import { Checkbox, ErrorAlert, Field, Select, TextInput } from '../../components
 import { notify } from '../../components/Toasts';
 import { DockerUnreachable, LoadError, NoMatch } from '../../components/States';
 import { Fact, Facts, SidePanel } from '../../components/SidePanel';
+import { narrow } from '../../lib/viewport';
+import { MobileNetworks } from '../resources/MobileNetworks';
 
 type Filter = 'all' | 'custom' | 'builtin';
 const FILTERS: { value: Filter; label: string }[] = [
@@ -60,14 +62,8 @@ export function Networks() {
     ctrs.reload();
   };
   const create = () => openDialog((close) => <CreateNetwork host={host} onClose={close} onCreated={(name) => setQuery({ inspect: name })} />);
-  const remove = (n: Network) => openDialog((close) => <ConfirmDialog title={`Remove network ${n.Name}?`} confirmLabel="Remove network" danger onClose={close} onConfirm={async () => {
-    await request('DELETE', dockerPath(host, `networks/${encodeURIComponent(n.Id)}`));
-    notify.ok(`Removed network ${n.Name}`);
-  }}>
-    <p>
-      Removes <span class="mono">{n.Name}</span> from {hostLabel(host)}. No containers are connected to it. Compose projects that list it as an external network won't start until it exists again.
-    </p>
-  </ConfirmDialog>);
+  const remove = (n: Network) => removeNetwork(host, n);
+  if (narrow.value) return <MobileNetworks host={host} list={nets} nets={list} members={members} all={ctrs.data ?? []} version={[nets.data, ctrs.data]} reload={reload} />;
 
   const columns: Column<Network>[] = [
     {
@@ -182,7 +178,36 @@ export function Networks() {
   );
 }
 
+/** Asks, then removes a network nothing is connected to. */
+export function removeNetwork(host: string, n: Network) {
+  openDialog((close) => (
+    <ConfirmDialog
+      title={`Remove network ${n.Name}?`}
+      confirmLabel="Remove network"
+      danger
+      onClose={close}
+      onConfirm={async () => {
+        await request('DELETE', dockerPath(host, `networks/${encodeURIComponent(n.Id)}`));
+        notify.ok(`Removed network ${n.Name}`);
+      }}
+    >
+      <p>
+        Removes <span class="mono">{n.Name}</span> from {hostLabel(host)}. No containers are connected to it. Compose projects that list it as an external network won't start until it exists again.
+      </p>
+    </ConfirmDialog>
+  ));
+}
+
 function NetworkPanel(props: { host: string; net: Network; members: Member[]; all: ContainerSummary[]; version: unknown[]; onClose: () => void }) {
+  return (
+    <SidePanel label="Network details" name={props.net.Name} sub={networkOrigin(props.net, props.members)} onClose={props.onClose}>
+      <NetworkDetails {...props} />
+    </SidePanel>
+  );
+}
+
+/** The inspect panel's facts and its containers with connect and disconnect: beside the list, or in the phone's sheet. */
+export function NetworkDetails(props: { host: string; net: Network; members: Member[]; all: ContainerSummary[]; version: unknown[] }) {
   const n = props.net;
   const [ins, setIns] = useState<Network | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -215,7 +240,7 @@ function NetworkPanel(props: { host: string; net: Network; members: Member[]; al
   else note = 'Containers on this network can reach each other by name' + (sample ? `, for example ${sample.port ? `http://${sample.name}:${sample.port}` : sample.name}.` : '.');
   if (n.Internal) note += ' It’s internal, so they can’t reach the internet.';
   return (
-    <SidePanel label="Network details" name={n.Name} sub={networkOrigin(n, props.members)} onClose={props.onClose}>
+    <>
       <Facts>
         <Fact k="ID">{shortId(n.Id)}</Fact>
         <Fact k="Driver">{n.Driver}</Fact>
@@ -256,7 +281,7 @@ function NetworkPanel(props: { host: string; net: Network; members: Member[]; al
           {note}
         </span>
       </div>
-    </SidePanel>
+    </>
   );
 }
 
@@ -328,7 +353,7 @@ const DRIVERS = [
   { value: 'ipvlan', label: 'ipvlan', hint: 'Shares host MAC' },
 ];
 
-function CreateNetwork(props: { host: string; onClose: () => void; onCreated: (name: string) => void }) {
+export function CreateNetwork(props: { host: string; onClose: () => void; onCreated: (name: string) => void }) {
   const [name, setName] = useState('');
   const [driver, setDriver] = useState('bridge');
   const [subnet, setSubnet] = useState('');

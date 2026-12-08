@@ -22,6 +22,8 @@ import { Fact, Facts, Section, SidePanel } from '../../components/SidePanel';
 import { LayersIcon } from '../../components/icons';
 import { PullDialog } from './PullDialog';
 import { runCommandFor } from '../../lib/run';
+import { narrow } from '../../lib/viewport';
+import { MobileImages } from '../resources/MobileImages';
 
 type Filter = 'all' | 'inuse' | 'unused' | 'dangling';
 const FILTERS: { value: Filter; label: string }[] = [
@@ -68,6 +70,7 @@ export function Images() {
     images.reload();
     ctrs.reload();
   };
+  if (narrow.value) return <MobileImages host={host} list={images} rows={rows} usedBy={usedBy} reload={reload} />;
   const remove = (list: ImageRow[]) => openDialog((close) => <RemoveImages host={host} rows={list} onClose={close} onDone={reload} />);
   // One background job pulls them all; its notification reports which got newer.
   const pullNewer = (list: ImageRow[]) => {
@@ -226,6 +229,21 @@ interface HistoryItem {
 }
 
 function ImagePanel(props: { host: string; row: ImageRow; users: Container[]; onClose: () => void }) {
+  const r = props.row;
+  return (
+    <SidePanel
+      label="Image details"
+      name={r.dangling ? `<none> · ${shortId(r.id)}` : r.key}
+      sub={props.users.length ? `Used by ${props.users.map((c) => c.name).join(', ')}` : r.dangling ? 'Untagged and not used by any container' : 'Not used by any container'}
+      onClose={props.onClose}
+    >
+      <ImageDetails host={props.host} row={r} />
+    </SidePanel>
+  );
+}
+
+/** The inspect panel's facts and layers: beside the list, or in the phone's sheet. */
+export function ImageDetails(props: { host: string; row: ImageRow }) {
   const [ins, setIns] = useState<ImageInspect | null>(null);
   const [hist, setHist] = useState<HistoryItem[] | null>(null);
   const [err, setErr] = useState('');
@@ -237,12 +255,7 @@ function ImagePanel(props: { host: string; row: ImageRow; users: Container[]; on
   const max = Math.max(1, ...(hist ?? []).map((h) => h.Size));
   const r = props.row;
   return (
-    <SidePanel
-      label="Image details"
-      name={r.dangling ? `<none> · ${shortId(r.id)}` : r.key}
-      sub={props.users.length ? `Used by ${props.users.map((c) => c.name).join(', ')}` : r.dangling ? 'Untagged and not used by any container' : 'Not used by any container'}
-      onClose={props.onClose}
-    >
+    <>
       <Facts>
         <Fact k="ID">sha256:{shortId(r.id)}</Fact>
         <Fact k="Size">{bytes(r.size, 2)}</Fact>
@@ -270,23 +283,30 @@ function ImagePanel(props: { host: string; row: ImageRow; users: Container[]; on
           );
         })}
       </Section>
-    </SidePanel>
+    </>
   );
 }
 
-function RemoveImages(props: { host: string; rows: ImageRow[]; onClose: () => void; onDone: () => void }) {
+/**
+ * Removes images one at a time, untagging a tag that shares its image, then says
+ * how it went. Throws with every failure, one per line.
+ */
+export async function removeImageRows(host: string, list: ImageRow[], onDone: () => void) {
+  const failed: string[] = [];
+  for (const r of list) {
+    await request('DELETE', dockerPath(host, `images/${encodeURIComponent(r.dangling ? r.id : r.key)}`)).catch((e: Error) => failed.push(`${r.dangling ? shortId(r.id) : r.key}: ${e.message}`));
+  }
+  onDone();
+  if (failed.length) throw new Error(failed.join('\n'));
+  const one = list.length === 1 ? list[0] : null;
+  notify.ok(one ? `Removed ${one.dangling ? 'an untagged image' : one.key}` : `Removed ${plural(list.length, 'image')}`);
+}
+
+export function RemoveImages(props: { host: string; rows: ImageRow[]; onClose: () => void; onDone: () => void }) {
   const list = props.rows;
   const one = list.length === 1 ? list[0] : null;
   const hname = hostLabel(props.host);
-  const run = async () => {
-    const failed: string[] = [];
-    for (const r of list) {
-      await request('DELETE', dockerPath(props.host, `images/${encodeURIComponent(r.dangling ? r.id : r.key)}`)).catch((e: Error) => failed.push(`${r.dangling ? shortId(r.id) : r.key}: ${e.message}`));
-    }
-    props.onDone();
-    if (failed.length) throw new Error(failed.join('\n'));
-    notify.ok(one ? `Removed ${one.dangling ? 'an untagged image' : one.key}` : `Removed ${plural(list.length, 'image')}`);
-  };
+  const run = () => removeImageRows(props.host, list, props.onDone);
   let text: string;
   if (one?.dangling) text = `Deletes this untagged image (${bytes(one.size, 2)}) from ${hname}.`;
   else if (one && one.otherTags.length) text = `Removes the tag ${one.key}. The image stays, because ${one.otherTags.join(', ')} still ${one.otherTags.length === 1 ? 'points' : 'point'} to it.`;

@@ -23,6 +23,8 @@ import { DockerUnreachable, EmptyState, LoadError, NoMatch } from '../../compone
 import { Fact, Facts, Section, SidePanel } from '../../components/SidePanel';
 import { backupUrl, locationHref, startDownload } from '../../lib/files';
 import { DiskIcon } from '../../components/icons';
+import { narrow } from '../../lib/viewport';
+import { MobileVolumes } from '../resources/MobileVolumes';
 
 type Filter = 'all' | 'inuse' | 'unused';
 const FILTERS: { value: Filter; label: string }[] = [
@@ -36,9 +38,9 @@ interface Sizes {
   at: number;
   size: Map<string, number>;
 }
-const sizes = signal<Record<string, Sizes | 'loading' | { error: string }>>({});
+export const sizes = signal<Record<string, Sizes | 'loading' | { error: string }>>({});
 
-async function recalculate(host: string) {
+export async function recalculate(host: string) {
   sizes.value = { ...sizes.value, [host]: 'loading' };
   try {
     const df = await get<{ Volumes?: { Name: string; UsageData?: { Size: number } | null }[] | null }>(dockerPath(host, 'system/df?type=volume'));
@@ -115,6 +117,7 @@ export function Volumes() {
       </ConfirmDialog>
     ));
   };
+  if (narrow.value) return <MobileVolumes host={host} list={vols} vols={list} mounts={mounts} reload={reload} />;
   const remove = (vs: Volume[]) => openDialog((close) => <RemoveVolumes host={host} vols={vs} sizeOf={sizeOf} onClose={close} />);
   const create = () => openDialog((close) => <CreateVolume host={host} onClose={close} onCreated={(name) => setQuery({ inspect: name })} />);
 
@@ -261,8 +264,6 @@ export function Volumes() {
 
 function VolumePanel(props: { host: string; vol: Volume; mounts: VolumeMount[]; size?: number; onClose: () => void }) {
   const v = props.vol;
-  const labels = Object.entries(v.Labels ?? {});
-  const opts = Object.entries(v.Options ?? {});
   const inUse = props.mounts.length > 0;
   return (
     <SidePanel label="Volume details" name={v.Name} sub={[inUse ? 'In use' : 'Not used by any container', props.size != null ? bytes(props.size) : null].filter(Boolean).join(' · ')} onClose={props.onClose}>
@@ -275,6 +276,19 @@ function VolumePanel(props: { host: string; vol: Volume; mounts: VolumeMount[]; 
           Download backup
         </button>
       </div>
+      <VolumeDetails vol={v} mounts={props.mounts} />
+    </SidePanel>
+  );
+}
+
+/** The inspect panel's facts and mounts: beside the list, or in the phone's sheet. */
+export function VolumeDetails(props: { vol: Volume; mounts: VolumeMount[] }) {
+  const v = props.vol;
+  const labels = Object.entries(v.Labels ?? {});
+  const opts = Object.entries(v.Options ?? {});
+  const inUse = props.mounts.length > 0;
+  return (
+    <>
       <Facts>
         <Fact k="Driver">{v.Driver}</Fact>
         <Fact k="Mountpoint">{v.Mountpoint}</Fact>
@@ -299,11 +313,11 @@ function VolumePanel(props: { host: string; vol: Volume; mounts: VolumeMount[]; 
           {inUse ? 'Download backup streams the volume as a .tar.gz. For databases, stop the container first or use the database’s own dump tool.' : 'Nothing uses this volume. Removing it deletes its data permanently.'}
         </span>
       </Section>
-    </SidePanel>
+    </>
   );
 }
 
-function RemoveVolumes(props: { host: string; vols: Volume[]; sizeOf: (v: Volume) => number | undefined; onClose: () => void }) {
+export function RemoveVolumes(props: { host: string; vols: Volume[]; sizeOf: (v: Volume) => number | undefined; onClose: () => void }) {
   const list = props.vols;
   const one = list.length === 1 ? list[0] : null;
   const hname = hostLabel(props.host);
@@ -344,7 +358,7 @@ function RemoveVolumes(props: { host: string; vols: Volume[]; sizeOf: (v: Volume
   );
 }
 
-function CreateVolume(props: { host: string; onClose: () => void; onCreated: (name: string) => void }) {
+export function CreateVolume(props: { host: string; onClose: () => void; onCreated: (name: string) => void }) {
   const [name, setName] = useState('');
   const [driver, setDriver] = useState('local');
   const [drivers, setDrivers] = useState<string[]>(['local']);

@@ -77,6 +77,9 @@ type Check struct {
 	Level string    `json:"level"`
 	Text  string    `json:"text"`
 	Open  *FileLink `json:"open,omitempty"` // a file the check is about, for the editor
+	// A published port that's taken, and the next one up that's free.
+	Port    int `json:"port,omitempty"`
+	Suggest int `json:"suggest,omitempty"`
 }
 
 // FileLink names a file in Files.
@@ -375,6 +378,31 @@ func (a *Agent) portChecks(ctrs []docker.ContainerSummary, ports []run.Port, pro
 	if a.run.HostProc != "" {
 		listening = hostListening(a.run.HostProc)
 	}
+	// busy says what holds port n, or "" when it's free.
+	busy := func(n int, proto string) string {
+		for _, c := range ctrs {
+			if c.State != "running" || (project != "" && c.Labels["com.docker.compose.project"] == project) {
+				continue
+			}
+			for _, cp := range c.Ports {
+				if cp.PublicPort == n && cp.Type == proto {
+					return fmt.Sprintf("Port %d is used by %s", n, strings.TrimPrefix(first(c.Names), "/"))
+				}
+			}
+		}
+		if listening[fmt.Sprintf("%s/%d", proto, n)] {
+			return fmt.Sprintf("Port %d is in use on %s", n, host)
+		}
+		return ""
+	}
+	// Ports this file publishes itself aren't suggested for another of its ports.
+	asked := map[int]bool{}
+	for _, p := range ports {
+		lo, hi := portRange(p.Host)
+		for n := lo; n <= hi && lo > 0; n++ {
+			asked[n] = true
+		}
+	}
 	var checks []Check
 	var free []string
 	seen := map[string]bool{}
@@ -385,29 +413,24 @@ func (a *Agent) portChecks(ctrs []docker.ContainerSummary, ports []run.Port, pro
 		seen[p.Host+"/"+p.Proto] = true
 		lo, hi := portRange(p.Host)
 		problem := ""
-	scan:
-		for n := lo; n <= hi; n++ {
-			for _, c := range ctrs {
-				if c.State != "running" || (project != "" && c.Labels["com.docker.compose.project"] == project) {
-					continue
-				}
-				for _, cp := range c.Ports {
-					if cp.PublicPort == n && cp.Type == p.Proto {
-						problem = fmt.Sprintf("Port %d is used by %s", n, strings.TrimPrefix(first(c.Names), "/"))
-						break scan
-					}
-				}
-			}
-			if listening[fmt.Sprintf("%s/%d", p.Proto, n)] {
-				problem = fmt.Sprintf("Port %d is in use on %s", n, host)
-				break
-			}
+		for n := lo; n <= hi && problem == ""; n++ {
+			problem = busy(n, p.Proto)
 		}
-		if problem != "" {
-			checks = append(checks, Check{Level: CheckError, Text: problem})
-		} else {
+		if problem == "" {
 			free = append(free, p.Host)
+			continue
 		}
+		c := Check{Level: CheckError, Text: problem}
+		if lo == hi {
+			c.Port = lo
+			for n := lo + 1; n <= min(lo+200, 65535); n++ {
+				if !asked[n] && busy(n, p.Proto) == "" {
+					c.Suggest = n
+					break
+				}
+			}
+		}
+		checks = append(checks, c)
 	}
 	if len(free) > 0 {
 		text := "Port " + free[0] + " is free"

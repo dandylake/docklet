@@ -20,6 +20,8 @@ import { TemplatePicker, TemplateValues } from './TemplateFields';
 import { openSaveTemplate, Templates } from './Templates';
 import { JobView } from './JobView';
 import { YamlEditor } from './YamlEditor';
+import { MobileRun } from './MobileRun';
+import { narrow } from '../../lib/viewport';
 
 const SECTIONS = ['run', 'templates'];
 
@@ -42,6 +44,7 @@ export function RunPage({ section = 'run' }: { section?: string }) {
     pickTemplate(template).then(setTplErr);
   }, [template]);
   if (!SECTIONS.includes(section)) return <NotFound />;
+  if (narrow.value) return <MobileRun section={section} host={host} jobId={q.get('job') ?? undefined} loadErr={tplErr} />;
   const count = templates.value?.length;
   return (
     <div class="runpage">
@@ -73,8 +76,11 @@ export function RunPage({ section = 'run' }: { section?: string }) {
   );
 }
 
-/** The Run section: the form, or the job it started. */
-export function RunView(props: { host: string; jobId?: string; loadErr?: string }) {
+/**
+ * The Run form's state, for both layouts: the draft and its fill-ins, the preview
+ * asked 400 ms after typing stops, starting the job, and the job shown.
+ */
+export function useRunForm(props: { host: string; jobId?: string }) {
   const { host } = props;
   const d = draft.value;
   const [started, setStarted] = useState<Job | null>(null);
@@ -163,6 +169,13 @@ export function RunView(props: { host: string; jobId?: string; loadErr?: string 
     show(undefined);
   };
 
+  return { d, name, tpl, vars, values, req, empty, current, preview, ready, starting, startErr, tplErr, setTplErr, start, backToEdit, runAnother, jobId, started, fromLink };
+}
+
+/** The Run section: the form, or the job it started. */
+export function RunView(props: { host: string; jobId?: string; loadErr?: string }) {
+  const { host } = props;
+  const { d, name, tpl, vars, empty, current, preview, ready, starting, startErr, tplErr, setTplErr, start, backToEdit, runAnother, jobId, started, fromLink } = useRunForm(props);
   if (jobId) {
     // Back to edit needs something to go back to: not for a job opened from a notification.
     const canEdit = !fromLink && !!(d.command || d.yaml || d.project);

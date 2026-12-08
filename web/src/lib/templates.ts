@@ -129,3 +129,22 @@ export function generateSecret(length = 24) {
   }
   return out;
 }
+
+/**
+ * The file with its fill-ins replaced by the values given (else their defaults),
+ * for showing what will be deployed. Names in hide show as dots.
+ */
+export function filled(yaml: string, values: Record<string, string>, hide: Set<string> = new Set()): string {
+  return yaml
+    .split('\n')
+    .map((line) =>
+      varParts(line)
+        .map((p) => {
+          if (!p.v) return p.t;
+          const v = values[p.v.name] || p.v.default || '';
+          return hide.has(p.v.name) && v ? '••••••••' : v;
+        })
+        .join(''),
+    )
+    .join('\n');
+}

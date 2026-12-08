@@ -31,6 +31,9 @@ export interface Check {
   level: 'info' | 'ok' | 'warn' | 'error';
   text: string;
   open?: { t: string; path: string };
+  /** A published port that's taken, and the next free one up. */
+  port?: number;
+  suggest?: number;
 }
 
 export interface Preview {

@@ -184,6 +184,29 @@ func TestRunPreviewChecks(t *testing.T) {
 	}
 }
 
+// A taken single port says which port it was and the next free one, for the
+// phone's port field ("8080 is used by nextcloud — 8081 is free").
+func TestRunPreviewSuggestsAFreePort(t *testing.T) {
+	e := runAgent(t)
+	p := e.cmd(t, "docker run -p 8080:80 -p 2000-2002:2000-2002 nginx:alpine")
+	var taken *Check
+	for i := range p.Checks {
+		if strings.HasPrefix(p.Checks[i].Text, "Port 8080") {
+			taken = &p.Checks[i]
+		}
+	}
+	if taken == nil || taken.Port != 8080 || taken.Suggest != 8081 {
+		t.Fatalf("checks %+v", p.Checks)
+	}
+	p = e.cmd(t, "docker run -p 18096:80 -p 18097:81 nginx:alpine")
+	for _, c := range p.Checks {
+		// 18097 is asked for by this command, so it isn't offered for 18096.
+		if c.Port == 18096 && (c.Suggest == 0 || c.Suggest == 18097) {
+			t.Errorf("suggest %d for 18096", c.Suggest)
+		}
+	}
+}
+
 func TestRunPreviewOnlyContainersWithoutHostProc(t *testing.T) {
 	e := runAgent(t)
 	e.a.run.HostProc = ""

@@ -381,6 +381,7 @@ a.btn.row { height: 26px; }
 .logbox .l.warn.se { box-shadow: inset 2px 0 0 rgba(245, 165, 36, 0.5); }
 .logbox.wrap .l .x { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
 .logbox .l.mark .x { color: var(--muted); font-family: var(--sans); }
+.logbox .l.mark.warn .x { color: var(--amber); }
 .logbox .note { padding: 8px 16px; color: var(--muted); font-family: var(--sans); }
 .logbox mark { background: rgba(245, 165, 36, 0.28); color: inherit; border-radius: 2px; }
 .console { display: flex; flex-direction: column; flex: 1; min-height: 0; }

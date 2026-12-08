@@ -7,7 +7,7 @@
 //	metrics/{host}                      the machine's CPU, memory, network and disk, every 5 s
 //	stats/{host}                        CPU and memory of every running container, every 2 s
 //	stats/{host}/{id}                   one container's full sample, every 2 s
-//	logs/{host}/{id}?tail=500&n=<nonce> log lines, followed across restarts
+//	logs/{host}/{id}?tail=500&n=<nonce> log lines, followed across restarts (with exit codes and restart counts)
 package live
 
 import (
@@ -358,10 +358,58 @@ func (p *Producers) oneStats(h *hosts.Host, id string) stream.RunFunc {
 
 // ---- logs ----
 
+// RunInfo is what the logs topic says when a container stops ("ended") and starts
+// again ("resumed"), for the markers pages draw between runs: "Restarted · exit 1 ·
+// try 4 of ∞". MaxRetries is on-failure's limit; 0 means no limit.
+type RunInfo struct {
+	ExitCode   int    `json:"exitCode"`
+	OOMKilled  bool   `json:"oomKilled,omitempty"`
+	Restarts   int    `json:"restarts"`
+	Policy     string `json:"policy,omitempty"`
+	MaxRetries int    `json:"maxRetries,omitempty"`
+	running    bool
+}
+
+// runInfo inspects the container for its RunInfo.
+func runInfo(ctx context.Context, h *hosts.Host, id string) (*RunInfo, error) {
+	var c struct {
+		State struct {
+			Running   bool
+			ExitCode  int
+			OOMKilled bool
+		}
+		RestartCount int
+		HostConfig   struct {
+			RestartPolicy struct {
+				Name              string
+				MaximumRetryCount int
+			}
+		}
+	}
+	if err := h.GetJSON(ctx, "/docker/containers/"+url.PathEscape(id)+"/json", &c); err != nil {
+		return nil, err
+	}
+	return &RunInfo{
+		ExitCode:   c.State.ExitCode,
+		OOMKilled:  c.State.OOMKilled,
+		Restarts:   c.RestartCount,
+		Policy:     c.HostConfig.RestartPolicy.Name,
+		MaxRetries: c.HostConfig.RestartPolicy.MaximumRetryCount,
+		running:    c.State.Running,
+	}, nil
+}
+
+func isGone(err error) bool {
+	var ae *hosts.AgentError
+	return errors.As(err, &ae) && ae.Status == 404
+}
+
 // logs follows a container's logs. Lines are batched (at most every 100 ms). When the
-// container stops the stream ends with an "ended" event; when it starts again the
-// producer picks up from the last timestamp it saw. A request the agent refuses (4xx)
-// ends the topic with an "error" event.
+// container stops the stream ends with an "ended" event carrying its RunInfo (exit
+// code, restarts, policy; none when the container can't be inspected); when it starts
+// again a "resumed" event carries the new restart count, and the producer picks up
+// from the last timestamp it saw. A request the agent refuses (4xx) ends the topic
+// with an "error" event.
 func (p *Producers) logs(h *hosts.Host, id, tail string) stream.RunFunc {
 	return func(ctx context.Context, emit stream.Emit) {
 		var mu sync.Mutex
@@ -437,25 +485,27 @@ func (p *Producers) logs(h *hosts.Host, id, tail string) stream.RunFunc {
 				emit("error", map[string]string{"message": err.Error()})
 			}
 			first = false
-			emit("ended", nil)
+			info, err := runInfo(ctx, h, id)
+			if isGone(err) {
+				emit("gone", map[string]string{"message": "The container was removed."})
+				return
+			}
+			emit("ended", info) // null when it couldn't be inspected
 			// Wait for the container to run again.
 			for ctx.Err() == nil {
 				if !sleep(ctx, 2*time.Second) {
 					return
 				}
-				var c struct {
-					State struct{ Running bool }
-				}
-				if err := h.GetJSON(ctx, "/docker/containers/"+url.PathEscape(id)+"/json", &c); err != nil {
-					var ae *hosts.AgentError
-					if errors.As(err, &ae) && ae.Status == 404 {
+				info, err := runInfo(ctx, h, id)
+				if err != nil {
+					if isGone(err) {
 						emit("gone", map[string]string{"message": "The container was removed."})
 						return
 					}
 					continue
 				}
-				if c.State.Running {
-					emit("resumed", nil)
+				if info.running {
+					emit("resumed", info)
 					break
 				}
 			}

@@ -23,6 +23,9 @@ import { RemoveDialog } from './RemoveDialog';
 import { LogsTab } from './LogsTab';
 import { ConsoleTab } from './ConsoleTab';
 import { StatsTab } from './StatsTab';
+import { MobileDetail } from './MobileDetail';
+import { MobilePage } from '../../components/MobilePage';
+import { narrow } from '../../lib/viewport';
 
 const TABS = [
   { key: 'logs', label: 'Logs' },
@@ -90,37 +93,45 @@ export function ContainerDetail(props: { name: string; tab?: string }) {
   const up = kind ? isUp(kind) : false;
   const points = useStats(host, ins?.Id, !!kind && isUp(kind) && kind !== 'paused');
   const hname = hostLabel(host);
-
-  if (err?.unreachable || hostById(host)?.status.reachable === false) {
-    return (
-      <section class="page" aria-label="Container">
-        <DockerUnreachable host={hname} error={err?.message} onRetry={load} />
+  const phone = narrow.value;
+  // On a phone the states below sit under a page header with the way back.
+  const frame = (body: preact.ComponentChildren, busy = false) =>
+    phone ? (
+      <MobilePage title={props.name} back={{ href: withHost('/containers', host), label: 'Containers' }}>
+        {busy ? <p class="mempty mpad">Loading…</p> : body}
+      </MobilePage>
+    ) : (
+      <section class="page" aria-label="Container" aria-busy={busy || undefined}>
+        {body}
       </section>
     );
+
+  if (err?.unreachable || hostById(host)?.status.reachable === false) {
+    return frame(<DockerUnreachable host={hname} error={err?.message} onRetry={load} />);
   }
   if (gone) {
-    return (
-      <section class="page" aria-label="Container">
-        <EmptyState title={`${props.name} was removed`} action={<a class="btn" href="/containers">Back to containers</a>}>
-          It no longer exists on {hname}.
-        </EmptyState>
-      </section>
+    return frame(
+      <EmptyState title={`${props.name} was removed`} action={<a class="btn" href="/containers">Back to containers</a>}>
+        It no longer exists on {hname}.
+      </EmptyState>,
     );
   }
   if (err && !ins) {
-    return (
-      <section class="page" aria-label="Container">
-        {err.status === 404 ? (
-          <EmptyState title={`No container called ${props.name}`} action={<a class="btn" href="/containers">Back to containers</a>}>
-            There's no container with that name or ID on {hname}.
-          </EmptyState>
-        ) : (
-          <LoadError title="Couldn't load this container" message={err.message} onRetry={load} />
-        )}
-      </section>
+    return frame(
+      err.status === 404 ? (
+        <EmptyState title={`No container called ${props.name}`} action={<a class="btn" href="/containers">Back to containers</a>}>
+          There's no container with that name or ID on {hname}.
+        </EmptyState>
+      ) : (
+        <LoadError title="Couldn't load this container" message={err.message} onRetry={load} />
+      ),
     );
   }
-  if (!ins || !kind) return <section class="page" aria-label="Container" aria-busy="true" />;
+  if (!ins || !kind) return frame(null, true);
+  if (phone) {
+    const t = TABS.some((x) => x.key === props.tab) ? props.tab! : 'logs';
+    return <MobileDetail host={host} name={props.name} tab={t} ins={ins} kind={kind} points={points} reload={load} />;
+  }
 
   const c = asContainer(ins);
   const name = nameOf(ins);

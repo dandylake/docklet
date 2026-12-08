@@ -295,9 +295,17 @@ func TestLiveTopicsEndToEnd(t *testing.T) {
 		d, _ := m.data["data"].(map[string]any)
 		return m.data["topic"] == "events/local" && d["action"] == "stop" && d["name"] == "nextcloud"
 	})
-	waitMsg(t, ch, func(m sseMsg) bool { return m.data["topic"] == logs && m.data["type"] == "ended" })
+	// "ended" and "resumed" say how it stopped and how often it has restarted, for the
+	// markers the log draws between runs.
+	ended := waitMsg(t, ch, func(m sseMsg) bool { return m.data["topic"] == logs && m.data["type"] == "ended" })
+	if d, _ := ended.data["data"].(map[string]any); d == nil || d["exitCode"] != float64(0) || d["restarts"] == nil {
+		t.Fatalf("ended: %v", ended.data["data"])
+	}
 	b.raw("POST", "/api/hosts/local/docker/containers/nextcloud/start", "").Body.Close()
-	waitMsg(t, ch, func(m sseMsg) bool { return m.data["topic"] == logs && m.data["type"] == "resumed" })
+	resumed := waitMsg(t, ch, func(m sseMsg) bool { return m.data["topic"] == logs && m.data["type"] == "resumed" })
+	if d, _ := resumed.data["data"].(map[string]any); d == nil || d["restarts"] == nil {
+		t.Fatalf("resumed: %v", resumed.data["data"])
+	}
 	// The log follows on from where it left off: new lines, not another "ended".
 	waitMsg(t, ch, func(m sseMsg) bool {
 		if m.data["topic"] == logs && m.data["type"] == "ended" {

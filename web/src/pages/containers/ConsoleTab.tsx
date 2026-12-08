@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { ApiError, hostPath, ndjson, request } from '../../lib/api';
 import { JumpToLatest } from '../../components/JumpToLatest';
 
-interface Run {
+export interface Run {
   n: number;
   cmd: string;
   user: string;
@@ -22,22 +22,22 @@ const sessions = new Map<string, { runs: Run[]; history: string[]; user?: string
 let seq = 0;
 const MAX_OUT = 512 * 1024;
 
-export function ConsoleTab(props: { host: string; id: string; name: string; running: boolean; defaultUser: string; defaultDir: string }) {
-  const key = props.host + '/' + props.id;
+/**
+ * A container's one-shot console: the runs (kept per container while the page is
+ * open), the command being typed with its history, the user and folder it runs as,
+ * and running or cancelling a command.
+ */
+export function useConsole(host: string, id: string, running: boolean, defaultUser: string, defaultDir: string) {
+  const key = host + '/' + id;
   if (!sessions.has(key)) sessions.set(key, { runs: [], history: [] });
   const sess = sessions.get(key)!;
   const [runs, setRuns] = useState<Run[]>(sess.runs);
   const [cmd, setCmd] = useState('');
-  const [user, setUser] = useState(sess.user ?? props.defaultUser);
-  const [dir, setDir] = useState(sess.dir ?? props.defaultDir);
-  const [editing, setEditing] = useState<'user' | 'dir' | null>(null);
+  const [user, setUser] = useState(sess.user ?? defaultUser);
+  const [dir, setDir] = useState(sess.dir ?? defaultDir);
   const histPos = useRef(-1);
   const abort = useRef<AbortController | null>(null);
-  const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const [pinned, setPinned] = useState(true);
-  const pinnedRef = useRef(true);
-  pinnedRef.current = pinned;
   const busy = runs.some((r) => r.running);
 
   useEffect(() => {
@@ -45,41 +45,26 @@ export function ConsoleTab(props: { host: string; id: string; name: string; runn
     sess.dir = dir;
   }, [user, dir]);
   useEffect(() => () => abort.current?.abort(), []);
-  useLayoutEffect(() => {
-    if (pinned && box.current) box.current.scrollTop = box.current.scrollHeight;
-  }, [runs, pinned]);
-
-  const unpin = () => {
-    pinnedRef.current = false;
-    setPinned(false);
-  };
-  const scrolls = () => box.current!.scrollHeight > box.current!.clientHeight;
-  const onScroll = () => {
-    const el = box.current!;
-    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
-    if (atBottom && !pinnedRef.current) setPinned(true);
-    else if (!atBottom && pinnedRef.current) unpin();
-  };
 
   const update = (n: number, patch: (r: Run) => Partial<Run>) => {
     sess.runs = sess.runs.map((r) => (r.n === n ? { ...r, ...patch(r) } : r));
     setRuns(sess.runs);
   };
 
-  const run = async () => {
-    const c = cmd.trim();
-    if (!c || busy || !props.running) return;
+  /** Runs the typed command, or text when given (a quick command). */
+  const run = async (text?: string) => {
+    const c = (text ?? cmd).trim();
+    if (!c || busy || !running) return;
     sess.history = [c, ...sess.history.filter((h) => h !== c)].slice(0, 100);
     histPos.current = -1;
     setCmd('');
-    setPinned(true); // a new command shows its output
     const r: Run = { n: ++seq, cmd: c, user, dir, out: '', running: true };
     sess.runs = [...sess.runs, r].slice(-50);
     setRuns(sess.runs);
     const ctl = new AbortController();
     abort.current = ctl;
     try {
-      const res = await request('POST', hostPath(props.host, `containers/${encodeURIComponent(props.id)}/exec`), { cmd: c, user, dir }, { signal: ctl.signal });
+      const res = await request('POST', hostPath(host, `containers/${encodeURIComponent(id)}/exec`), { cmd: c, user, dir }, { signal: ctl.signal });
       await ndjson<{ t: string; d?: string; code?: number; message?: string }>(res, (m) => {
         if (m.t === 'out' || m.t === 'err') update(r.n, (x) => ({ out: x.out.length > MAX_OUT ? x.out : x.out + m.d }));
         else if (m.t === 'exit') update(r.n, () => ({ exit: m.code, running: false }));
@@ -109,6 +94,42 @@ export function ConsoleTab(props: { host: string; id: string; name: string; runn
       histPos.current = Math.max(histPos.current - 1, -1);
       setCmd(histPos.current < 0 ? '' : h[histPos.current]);
     }
+  };
+
+  return { runs, cmd, setCmd, user, setUser, dir, setDir, busy, run, cancel: () => abort.current?.abort(), onKey, input };
+}
+
+export function ConsoleTab(props: { host: string; id: string; name: string; running: boolean; defaultUser: string; defaultDir: string }) {
+  const con = useConsole(props.host, props.id, props.running, props.defaultUser, props.defaultDir);
+  const { runs, cmd, setCmd, user, setUser, dir, setDir, busy, input } = con;
+  const [editing, setEditing] = useState<'user' | 'dir' | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [pinned, setPinned] = useState(true);
+  const pinnedRef = useRef(true);
+  pinnedRef.current = pinned;
+
+  useLayoutEffect(() => {
+    if (pinned && box.current) box.current.scrollTop = box.current.scrollHeight;
+  }, [runs, pinned]);
+
+  const unpin = () => {
+    pinnedRef.current = false;
+    setPinned(false);
+  };
+  const scrolls = () => box.current!.scrollHeight > box.current!.clientHeight;
+  const onScroll = () => {
+    const el = box.current!;
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+    if (atBottom && !pinnedRef.current) setPinned(true);
+    else if (!atBottom && pinnedRef.current) unpin();
+  };
+  const run = () => {
+    setPinned(true); // a new command shows its output
+    con.run();
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Enter') setPinned(true);
+    con.onKey(e);
   };
 
   const opt = (which: 'user' | 'dir', value: string, set: (v: string) => void, label: string) =>
@@ -198,7 +219,7 @@ export function ConsoleTab(props: { host: string; id: string; name: string; runn
           />
         </label>
         {busy ? (
-          <button type="button" class="btn" style="padding: 0 14px" onClick={() => abort.current?.abort()}>
+          <button type="button" class="btn" style="padding: 0 14px" onClick={con.cancel}>
             Cancel
           </button>
         ) : (

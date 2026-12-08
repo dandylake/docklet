@@ -32,6 +32,8 @@ Sample data on every board (container names, sizes, IPs, dates) is illustrative.
 | 17-dialogs.png | Dialogs.dc.html | All confirmations and small forms | 2–4 |
 | 18-states.png | States.dc.html | Problem, empty, loading and notification states | 3–4 |
 | 19-app-icon-options.png | Icons.dc.html | Icon options; option 06 "Prompt" was chosen | — |
+| — | Search.dc.html | Search results (Show, Hosts, Data options, Recent, Best match, groups). Added 8 Dec 2026; no PNG | search page, `docs/PLAN-SEARCH-PAGE.md` |
+| — | SearchData.dc.html | Search results › Data, names and contents (the Search component with `facet`, `contents`) | search page |
 
 ## Mobile boards (390 × 844)
 
@@ -76,6 +78,8 @@ Several boards are the same component shown in another state through a `<dc-impo
 | m33-settings-hosts.png | MobileSettingsHosts.dc.html | Settings › Hosts |
 | m34-settings-activity.png | MobileSettingsActivity.dc.html | Settings › Activity |
 | m35-settings-about.png | MobileSettingsAbout.dc.html | Settings › About |
+| — | MobileSearch.dc.html | Search (added 8 Dec 2026; no PNG) |
+| — | MobileSearchData.dc.html | Search › Data, names and contents (`facet`, `contents`) |
 
 States the mobile images don't show (open them in the source): the Containers ⋮ sheet; the container ⋯ sheet; Wrap, Follow and the level chips in Logs; docker run mode on Run and the "Show compose.yaml" preview; the Files + sheet (upload, new file, new folder); the wrong-password error on Sign in; the QR code and key on Setup › two-factor; 2FA turned off on Security; the Activity filters.
 

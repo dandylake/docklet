@@ -2,7 +2,7 @@
 
 Scope: the header's search box, disabled since M1, and searching below a folder in Files. M2's decision 3 gave search its own step after M2; the spec's `/fs/search` had no designed place, so both the results dropdown and Files' Subfolders switch are new (see `docs/design-diff.md`). Terms are in `CONTEXT.md`: **Global search** is the header box, **Folder search** the Files switch, and a search that hit a limit **stopped early**.
 
-Status: built, 7 Dec 2026.
+Status: built, 7 Dec 2026. Decisions 1 (dropdown, no page) and 4 (names only, for files) were replaced on 8 Dec 2026 by the results page: `docs/PLAN-SEARCH-PAGE.md`.
 
 **Done when:**
 - typing a container's image in the header finds the containers running it on every online host, and Enter opens one;

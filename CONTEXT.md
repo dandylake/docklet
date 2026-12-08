@@ -31,7 +31,10 @@ _Avoid_: Root, share
 ### Search
 
 **Global search**:
-The header box: one query across containers, images and volumes on every online host, plus file names in every host's host folders and volumes.
+The header box and the search page it opens (`/search`): one query across containers, images, volumes and mounts, networks and templates on every online host, plus file names (and, when asked, text inside files) in every host's host folders and volumes.
+
+**Best match**:
+The container a Global search names: the one called the query, or else the first whose name starts with it.
 _Avoid_: Quick search, omnibox, header search
 
 **Folder search**:

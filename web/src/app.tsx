@@ -30,6 +30,7 @@ import { DialogHost } from './components/Dialog';
 import { Toasts } from './components/Toasts';
 import { RunPage } from './pages/run/RunPage';
 import { More } from './pages/More';
+import { SearchPage } from './pages/search/Search';
 
 // A deploy's notification reopens its output on the Run page.
 jobViewers.deploy = (j) => navigate(withHost(`/run?job=${encodeURIComponent(j.id)}`, j.host));
@@ -145,6 +146,7 @@ function Route() {
   if ((m = match('/run/:section?', p))) return <RunPage section={m.section} />;
   if ((m = match('/settings/:section?', p))) return <Settings section={m.section} />;
   if (match('/more', p)) return <More />;
+  if (match('/search', p)) return <SearchPage />;
   return <NotFound />;
 }
 

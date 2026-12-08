@@ -28,7 +28,7 @@ import {
 import { fileSize, fileTime, plural } from '../../lib/format';
 import { hostLabel, hosts, isAway } from '../../lib/hosts';
 import { query, setQuery } from '../../lib/router';
-import { type FolderSearch, hitHref, useFolderSearch } from '../../lib/search';
+import { type FolderSearch, fileHref, useFolderSearch } from '../../lib/search';
 import { settings } from '../../lib/settings';
 import { answer, cancelAll, clearFinished, enqueue, isActive, panelsShown, pauseAll, pickedFiles, resumeAll, totals, uploads } from '../../lib/uploads';
 import { HeadButton, MobilePage, MobileSearch } from '../../components/MobilePage';
@@ -537,7 +537,7 @@ function Found(props: { host: string; t: string; dir: string; query: string; sta
         <div class="mgcard mflist">
           {matches.map((m) => {
             const e = { name: m.path.slice(m.path.lastIndexOf('/') + 1), type: m.type, size: m.size, mtime: m.mtime } as Entry;
-            const href = hitHref({ kind: 'file', host, t, path: m.path, type: m.type, label: '', detail: '' });
+            const href = fileHref(host, { t, path: m.path, type: m.type });
             return (
               <div class="mfrow" key={m.path}>
                 <a class="mfmain" href={href} onClick={(ev) => (ev.preventDefault(), go(href))}>

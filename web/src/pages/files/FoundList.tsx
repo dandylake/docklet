@@ -2,7 +2,7 @@
 import type { Entry } from '../../lib/files';
 import { fileKind } from '../../lib/files';
 import { fileSize, fileTime, fullTime, plural } from '../../lib/format';
-import { type FolderMatch, type FolderSearch, hitHref } from '../../lib/search';
+import { type FolderMatch, type FolderSearch, fileHref } from '../../lib/search';
 import { type Column, Table } from '../../components/Table';
 import { EmptyState } from '../../components/States';
 import { FileIcon } from './FileIcon';
@@ -12,7 +12,7 @@ const below = (dir: string, p: string) => (dir === '/' ? p.slice(1) : p.slice(di
 
 export function FoundList(props: { host: string; t: string; dir: string; query: string; found: FolderSearch; go: (href: string) => void }) {
   const { host, t, dir, found } = props;
-  const href = (m: FolderMatch) => hitHref({ kind: 'file', host, t, path: m.path, type: m.type, label: '', detail: '' });
+  const href = (m: FolderMatch) => fileHref(host, { t, path: m.path, type: m.type });
   const rows = found.state === 'done' ? [...found.matches].sort((a, b) => a.path.localeCompare(b.path)) : undefined;
   const columns: Column<FolderMatch>[] = [
     {

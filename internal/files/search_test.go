@@ -3,11 +3,15 @@ package files
 import (
 	"context"
 	"errors"
+	"fmt"
+	"os"
 	"path"
+	"path/filepath"
 	"sort"
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 )
 
 // fakeTree is a location described as "dir/" and "file" paths, listed through a ListFunc.
@@ -265,5 +269,92 @@ func TestSearchThatTimesOutOnItsFirstFolderStops(t *testing.T) {
 	r, err := Search(c, list, "/", SearchOptions{Query: "x"})
 	if err != nil || !r.Stopped {
 		t.Fatalf("got %+v, %v; want stopped, no error", r, err)
+	}
+}
+
+// contentsTree is a host folder with text, binary, large and linked files to search inside.
+func contentsTree(t *testing.T) (*Host, string) {
+	t.Helper()
+	root := t.TempDir()
+	write := func(name, body string) {
+		t.Helper()
+		p := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("stacks/cloud/compose.yaml", "services:\n  postgres:\n    image: Postgres:16\r\n  web:\n    image: nginx\n      - POSTGRES_HOST=postgres\n      - PG=postgres\n")
+	write("stacks/media/config.yaml", "dsn: x\n")
+	write("stacks/postgres.env", "PASSWORD=x\n")
+	write("dump.bin", "postgres\x00\x01")
+	write("big.sql", strings.Repeat("-- postgres\n", 100))
+	write(".hidden/notes", "postgres\n")
+	if err := os.Symlink("stacks/cloud/compose.yaml", filepath.Join(root, "link.yaml")); err != nil {
+		t.Fatal(err)
+	}
+	h, err := OpenHost("host", root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { h.Close() })
+	return h, root
+}
+
+func TestSearchInsideFiles(t *testing.T) {
+	h, _ := contentsTree(t)
+	o := SearchOptions{Query: "POSTGRES", Contents: true, Open: h.Open, MaxFileSize: 1000}
+	r := search(t, h.List, "/", o)
+	// The name match isn't read; binary files, files over the size limit, links and
+	// hidden files aren't searched inside.
+	if got, want := matchPaths(r), "/stacks/cloud/compose.yaml /stacks/postgres.env"; got != want {
+		t.Fatalf("matches = %q, want %q", got, want)
+	}
+	for _, m := range r.Matches {
+		switch m.Path {
+		case "/stacks/postgres.env":
+			if m.By != "name" || m.Lines != nil {
+				t.Errorf("a name match: %+v", m)
+			}
+		case "/stacks/cloud/compose.yaml":
+			want := []Line{{2, "  postgres:"}, {3, "    image: Postgres:16"}, {6, "      - POSTGRES_HOST=postgres"}}
+			if m.By != "contents" || fmt.Sprint(m.Lines) != fmt.Sprint(want) {
+				t.Errorf("a contents match: %+v, want the first three lines %v", m, want)
+			}
+		}
+	}
+	if r.Read == 0 || r.Read > 200 {
+		t.Errorf("read %d bytes; want only the small text files", r.Read)
+	}
+	if got := matchPaths(search(t, h.List, "/", SearchOptions{Query: "postgres", Contents: true, Open: h.Open, Hidden: true, MaxFileSize: 2000})); !strings.Contains(got, "/.hidden/notes") || !strings.Contains(got, "/big.sql") {
+		t.Fatalf("with Hidden and a larger limit: %q", got)
+	}
+	if got := matchPaths(search(t, h.List, "/", SearchOptions{Query: "postgres", Open: h.Open})); got != "/stacks/postgres.env" {
+		t.Fatalf("without Contents, names only: %q", got)
+	}
+}
+
+func TestSearchInsideFilesStopsAtItsByteBudget(t *testing.T) {
+	h, _ := contentsTree(t)
+	r := search(t, h.List, "/", SearchOptions{Query: "nothing-here", Contents: true, Open: h.Open, MaxBytes: 20})
+	if !r.Stopped || r.StoppedBy != StoppedByBytes || r.Read > 20 {
+		t.Fatalf("stopped %v by %q after %d bytes; want stopped by bytes, at most 20", r.Stopped, r.StoppedBy, r.Read)
+	}
+	r = search(t, h.List, "/", SearchOptions{Query: "postgres", Contents: true, Open: h.Open, MaxMatches: 1})
+	if !r.Stopped || r.StoppedBy != StoppedByMatches {
+		t.Fatalf("over the match limit: stopped %v by %q", r.Stopped, r.StoppedBy)
+	}
+}
+
+func TestExcerptCutsLongLinesAroundTheMatch(t *testing.T) {
+	line := strings.Repeat("é", 200) + "postgres" + strings.Repeat("x", 300)
+	got := excerpt(line, strings.Index(line, "postgres"))
+	if !strings.Contains(got, "postgres") || !strings.HasPrefix(got, "…") || !strings.HasSuffix(got, "…") || !utf8.ValidString(got) || len(got) > lineCut+10 {
+		t.Fatalf("excerpt = %q (%d bytes)", got, len(got))
+	}
+	if excerpt("short", 0) != "short" {
+		t.Fatal("a short line is kept whole")
 	}
 }

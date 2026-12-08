@@ -14,15 +14,21 @@ import (
 // The limits of the two searches. A folder search is one location, asked for on
 // the Files page; the header's search walks every host folder and volume on every
 // keystroke pause, so it stops much sooner.
+// Looking inside files reads them, so it gets longer and a cap on bytes read.
 var (
-	folderSearch = searchBudget{matches: 500, time: 10 * time.Second}
-	hostSearch   = searchBudget{matches: 50, entries: 200_000, time: 3 * time.Second}
+	folderSearch   = searchBudget{matches: 500, time: 10 * time.Second}
+	hostSearch     = searchBudget{matches: 50, entries: 200_000, time: 3 * time.Second}
+	contentsSearch = searchBudget{matches: 50, entries: 200_000, bytes: 32 << 20, time: 5 * time.Second}
 )
 
 type searchBudget struct {
 	matches, entries int
+	bytes            int64
 	time             time.Duration
 }
+
+// maxSearchFile is the largest file a contents search reads.
+const maxSearchFile = 1 << 20
 
 func (a *Agent) searchRoutes() {
 	a.mux.HandleFunc("GET /fs/search", a.fsHandler(a.handleFolderSearch))
@@ -66,12 +72,18 @@ func (a *Agent) handleFolderSearch(w http.ResponseWriter, r *http.Request, req f
 	return nil
 }
 
-// HostFind is GET /fs/find?q=: names in every host folder and every volume this
-// process reaches directly. Volumes behind a helper container are left out:
-// starting helpers for a search would be far too slow.
+// HostFind is GET /fs/find?q=[&contents=1][&hidden=1]: names, and with contents
+// the text inside files, in every host folder and every volume this process
+// reaches directly. Volumes behind a helper container are left out: starting
+// helpers for a search would be far too slow.
 type HostFind struct {
 	Matches []FoundFile `json:"matches"`
 	Stopped bool        `json:"stopped"`
+	// StoppedBy names the limit hit: matches, entries, bytes or time.
+	StoppedBy string `json:"stoppedBy,omitempty"`
+	// Contents says files were searched inside, so a page can tell an agent that
+	// ignores contents=1 from one that found nothing.
+	Contents bool `json:"contents,omitempty"`
 }
 
 // FoundFile is a match and the location it is in.
@@ -92,20 +104,35 @@ func (a *Agent) handleHostFind(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, err)
 		return
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), hostSearch.time)
+	contents := r.URL.Query().Get("contents") == "1"
+	budget := hostSearch
+	if contents {
+		budget = contentsSearch
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), budget.time)
 	defer cancel()
-	out := HostFind{Matches: []FoundFile{}}
-	matches, entries := hostSearch.matches, hostSearch.entries
+	out := HostFind{Matches: []FoundFile{}, Contents: contents}
+	stop := func(by string) {
+		out.Stopped, out.StoppedBy = true, by
+	}
+	matches, entries, bytes := budget.matches, budget.entries, budget.bytes
 	for _, p := range a.searchPlaces(ctx) {
-		if entries <= 0 || ctx.Err() != nil {
-			out.Stopped = true
+		if entries <= 0 {
+			stop(files.StoppedByEntries)
+			break
+		}
+		if ctx.Err() != nil {
+			stop(files.StoppedByTime)
 			break
 		}
 		h, err := files.OpenHost("search", p.dir)
 		if err != nil {
 			continue
 		}
-		o := files.SearchOptions{Query: q, Skip: p.skip, MaxMatches: matches, MaxEntries: entries}
+		o := files.SearchOptions{Query: q, Hidden: r.URL.Query().Get("hidden") == "1", Skip: p.skip, MaxMatches: matches, MaxEntries: entries}
+		if contents {
+			o.Contents, o.Open, o.MaxFileSize, o.MaxBytes = true, h.Open, maxSearchFile, max(bytes, 1)
+		}
 		if matches == 0 {
 			// The budget is spent: only look for one more match, which means stopped.
 			o.MaxMatches = 1
@@ -116,11 +143,16 @@ func (a *Agent) handleHostFind(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if matches == 0 {
-			if len(res.Matches) > 0 || res.Stopped {
-				out.Stopped = true
+			if len(res.Matches) > 0 {
+				stop(files.StoppedByMatches)
+				break
+			}
+			if res.Stopped {
+				stop(res.StoppedBy)
 				break
 			}
 			entries -= res.Walked
+			bytes -= res.Read
 			continue
 		}
 		for _, m := range res.Matches {
@@ -128,8 +160,9 @@ func (a *Agent) handleHostFind(w http.ResponseWriter, r *http.Request) {
 		}
 		matches -= len(res.Matches)
 		entries -= res.Walked
+		bytes -= res.Read
 		if res.Stopped {
-			out.Stopped = true
+			stop(res.StoppedBy)
 			break
 		}
 	}

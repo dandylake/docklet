@@ -99,3 +99,9 @@ export const KeyboardDownIcon = stroke(<path d="M4 6h16v9H4zM7 9h.01M11 9h.01M15
 export const ArchiveIcon = stroke(<path d="M5 3h14v18H5zM12 3v2M12 7v2M12 11v2M10 15h4v3h-4z" />, 1.8);
 export const FileIcon = stroke(<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6" />, 1.8);
 export const CodeFileIcon = stroke(<path d="M6 3h8l4 4v14H6zM14 3v4h4M10.5 12 9 14l1.5 2M13.5 12l1.5 2-1.5 2" />, 1.8);
+// Search results (boards Search results, Mobile · Search).
+export const ListIcon = stroke(<path d="M4 6h16M4 12h16M4 18h16" />, 1.8);
+export const BindMountIcon = stroke(<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 13h6M13 11l2 2-2 2" />, 1.8);
+export const TemplateIcon = stroke(<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 16.5h7M16.5 13v7" />, 1.8);
+export const HistoryIcon = stroke(<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" />, 2);
+export const PlainFileIcon = stroke(<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5" />, 1.8);

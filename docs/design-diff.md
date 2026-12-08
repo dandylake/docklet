@@ -5,8 +5,8 @@ Each M1 screen was compared with its board in `docs/design/png/` using screensho
 ## All screens
 
 - **Line height.** The app uses the browser's normal line height, like the boards. Fonts are Inter and JetBrains Mono from `@fontsource`, bundled with the app instead of loaded from Google Fonts, so a LAN-only install works offline. Glyphs can differ slightly from the PNGs because the boards were rendered with Google's builds.
-- **Header items from later milestones.** Dashboard works, and the Docklet logo links to it. Files works since M2, Run… since M3 (it opens the Run page on the current host), and search since its own step (`docs/PLAN-SEARCH.md`).
-- **Search results (not designed).** The board shows only the box. Typing two characters opens a dropdown under it, styled like the menus: Containers, Images, Volumes and Files, each with its hits (name, a dim detail such as the image or the folder, and a host tag when there are several hosts) and "N more, refine the search" past five (eight files). The Files heading reads "searching…" until every host has answered. Amber notes at the bottom say "Stopped early on nas, refine the search", "pi is offline, not searched" or "old-pi can't search files: update its agent". With nothing found: "Nothing matches “…”". The arrows move the highlight, Enter or a click opens it, Esc clears the box and a second Esc leaves it. `/` focuses the box from anywhere except a text field or the editor.
+- **Header items from later milestones.** Dashboard works, and the Docklet logo links to it. Files works since M2, Run… since M3 (it opens the Run page on the current host), and search since its own step (`docs/PLAN-SEARCH.md`), with the results page since `docs/PLAN-SEARCH-PAGE.md`.
+- **Search results** have their own boards since 8 Dec 2026: see Search results below. `/` focuses the box from anywhere except a text field or the editor.
 - **The host switcher (M5, not designed).** With one host, the page header names it as before. Once there are two, that name becomes a menu: each host with its status dot and "Remote · Offline · 6 containers", and on the Dashboard and Containers, All hosts ("2 hosts · 20 containers"). The choice is kept per browser, and links carry `?host=` so a shared link opens the right host.
 - **All hosts (M5, not designed).** The Dashboard shows one host strip per host, each linking to that host's dashboard, over one Needs attention list with a Host column. Containers shows one section per host, each with its own table, project groups and actions. The other pages always show one host. Each section's table sizes its own columns, so State and CPU can sit a few pixels apart from one section to the next.
 - **Lost connection to Docklet** is not designed. When the live stream has been down for 4 seconds, a banner styled like the States board's "remote host offline" bar appears under the header: "Lost the connection to Docklet. Reconnecting; live updates are paused until then."
@@ -488,7 +488,7 @@ Compared with `png/14-settings-hosts.png`. Built in M5.
 Compared at 390 × 844 against the fake Docker engine. Up to 640 px wide, the app uses the mobile shell on every page: the board's tab bar replaces the header, and Home keeps the board's top bar. Since M7 every page has its own phone layout (the sections below). Screenshots of the built app, one per board and named to match, are in `docs/screenshots/mobile/`.
 
 - **Host and its line.** The top bar's second line reads "Online · Local" (or "Remote", or "Offline · last seen …" for a host that's away) where the board says "Online · updated just now": the figures are live, so there's no last update to report. With two hosts or more the name opens the host menu, without All hosts: Home shows one host at a time.
-- **Search** (not designed) opens the header's search in the top bar, with Cancel; results drop down full width. Opening one puts the host back.
+- **Search** opens the Mobile · Search page (see Search results).
 - **Notifications** (not designed beyond the bell). The bell lists the warnings and errors the panel keeps (its last 50), newest first; a container's opens its page. The amber dot means some arrived since the list was last opened in this browser.
 - **More** is a page since M7 (see Mobile · More).
 - **Resource tiles.** CPU and Memory switch the chart; Disk free is a figure only, because Docklet keeps no history for disk. Memory reads "5.1 GB" where the board says "6.1G".
@@ -580,3 +580,20 @@ Compared with `png/mobile/m31-settings-security.png` to `m35-settings-about.png`
 - **General saves each change as it's made**, with no Save button. If a save fails, the sheet says why (a toast for a switch), and the row keeps its old value.
 - **Activity exports CSV** (the desktop's export), not JSON lines.
 - **Hosts: Add a host** starts when tapped, so opening the page doesn't make a join token. The command has Copy, and Share where the browser offers it.
+
+## Search results and Mobile · Search
+
+Compared at 1440 px and 390 × 844 against the fake Docker engine, with a few text files added to its host folder. Screenshots are in `docs/screenshots/search/`.
+
+- **The box opens the page.** From two characters, typing in the header (anywhere) opens `/search` and the page follows the box; Esc clears it, a second Esc leaves it. Show, Names and contents, and Hidden files live in the address too, so Back and a shared link keep them. The boards' sample data is the fake engine's, so the screenshots show `pg_data` where the board says `cloud_db`.
+- **Sizes not shown.** Volume and bind mount rows have no size and a folder row has no item count: asking `/system/df` or listing the folder on every search would be too slow. File rows show their size.
+- **Containers' meta** shows published ports only; the board's memory figure isn't in the container list, and live stats aren't fetched for search.
+- **Data rows** show the path inside their location ("/stacks/cloud/compose.yaml") and the location's name ("Host folder files", "Volume pg_data"), where the board shows the path on the host.
+- **Templates** belong to the panel, so their rows show no host (the host column reads "panel").
+- **Hosts** appear in the side column only with two hosts or more. An offline host is listed unticked, "offline", and can't be ticked.
+- **Best match** is the container named the query, or else the first whose name starts with it; none otherwise. Open goes to the container's Details tab, since Logs already opens its first tab. Console shows only while it runs; a stopped container offers Start in place of Restart.
+- **Notes** say which limit stopped a host: "nas-01 stopped at 50 matches", "after 3 s" (5 s with contents), "after reading 32 MB" or "after 200,000 files". An agent older than contents search says "… can't search inside files: update its agent."
+- **Recent** fills from searches a result was opened from, five at most, in this browser. Until then it says so.
+- **Empty states** (not designed): under two characters the page says what search covers; with nothing found, "Nothing matches “…”".
+- **The phone** page has no tab bar, like the editor. Cancel goes back to the page search was opened from. With one host, rows don't name it.
+

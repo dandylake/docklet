@@ -100,7 +100,10 @@ func (c *Ctr) Search(ctx context.Context, dir string, o SearchOptions) (SearchRe
 	})
 	switch {
 	case errors.Is(err, errSearchDone), err != nil && ctx.Err() != nil:
-		res.Stopped = true
+		res.Stopped, res.StoppedBy = true, StoppedByMatches
+		if !errors.Is(err, errSearchDone) {
+			res.StoppedBy = StoppedByTime
+		}
 		c.kill(pid)
 		return res, nil
 	case err != nil:

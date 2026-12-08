@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Docklet mobile — Search</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.m-scroll::-webkit-scrollbar{width:6px;height:6px}
+.m-scroll::-webkit-scrollbar-track{background:transparent}
+.m-scroll::-webkit-scrollbar-thumb{background:rgba(232,234,237,0.18);border-radius:999px;border:2px solid transparent;background-clip:padding-box}
+@supports not selector(::-webkit-scrollbar){.m-scroll{scrollbar-width:thin;scrollbar-color:rgba(232,234,237,0.18) transparent}}
+.no-sb{scrollbar-width:none}.no-sb::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #0A0B0D; color: #E8EAED; font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+<div class="m-scroll" style="position: absolute; inset: 0; overflow-y: auto; padding-bottom: 28px">
+<header style="position: sticky; top: 0; z-index: 3; background: rgba(10,11,13,0.96); backdrop-filter: blur(12px); border-bottom: 1px solid #1E2025; display: flex; flex-direction: column; gap: 10px; padding: 10px 16px 12px">
+<div style="display: flex; align-items: center; gap: 10px; min-height: 44px">
+<label style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; height: 42px; padding: 0 8px 0 12px; border-radius: 12px; background: #141519; border: 1px solid #4C82FB"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A919E" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" value="postgres" aria-label="Search everything" enterkeyhint="search" autocapitalize="off" autocorrect="off" style="flex: 1; min-width: 0; width: 100%; background: none; border: 0; outline: none; color: #E8EAED; font: inherit; font-size: 16px"><button aria-label="Clear search" style="width: 24px; height: 24px; border: 0; border-radius: 50%; background: #26282D; color: #C4C8CF; display: grid; place-items: center; padding: 0"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></label>
+<a href="MobileDashboard.dc.html" style="flex: none; min-height: 44px; display: flex; align-items: center; color: #A9C3FF; text-decoration: none; font-size: 15px">Cancel</a>
+</div>
+<div role="group" aria-label="Result types" class="no-sb" style="display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px"><sc-for list="{{chips}}" as="c" hint-placeholder-count="7"><button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.label}}<span style="{{c.countStyle}}">{{c.count}}</span></button></sc-for></div>
+<sc-if value="{{isData}}" hint-placeholder-val="{{ false }}"><div role="group" aria-label="Match" style="display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 10px; background: #141519"><sc-for list="{{dataSeg}}" as="s" hint-placeholder-count="2"><button onClick="{{s.pick}}" aria-pressed="{{s.on}}" style="{{s.style}}">{{s.label}}</button></sc-for></div></sc-if>
+</header>
+
+<div style="display: flex; flex-direction: column; padding: 4px 12px 0">
+<span style="font-size: 12px; color: #8A919E; padding: 10px 4px 2px">{{summary}}</span>
+
+<sc-if value="{{showBest}}" hint-placeholder-val="{{ true }}">
+<section aria-label="Best match" style="margin-top: 8px; display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 16px; background: #141519; border: 1px solid rgba(76,130,251,0.4)">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #8A919E">Best match</span>
+<span style="display: flex; align-items: center; gap: 12px"><span style="width: 44px; height: 44px; flex: none; border-radius: 12px; display: grid; place-items: center; background: rgba(76,130,251,0.12); color: #A9C3FF"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"></path></svg></span><span style="display: flex; flex-direction: column; gap: 3px; min-width: 0"><span style="display: flex; align-items: center; gap: 8px"><span style="font-size: 17px; font-weight: 600"><span style="color: #FFFFFF; background: rgba(76,130,251,0.32); border-radius: 3px; box-shadow: 0 0 0 1px rgba(76,130,251,0.32)">postgres</span></span><span style="font-size: 12px; color: #2EBD85">● Running</span></span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E">postgres:16 · cloud · :5432 · up 12 d</span></span></span>
+<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px"><sc-for list="{{bestActs}}" as="a" hint-placeholder-count="3"><a href="{{a.href}}" style="height: 40px; border-radius: 10px; background: #26282D; color: #E8EAED; display: grid; place-items: center; text-decoration: none; font-size: 14px; font-weight: 600">{{a.label}}</a></sc-for></div>
+</section>
+</sc-if>
+
+<sc-for list="{{shown}}" as="g" hint-placeholder-count="5">
+<span style="display: flex; align-items: center; justify-content: space-between; padding: 18px 6px 6px"><span style="font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #8A919E">{{g.label}} <span style="font-family: 'JetBrains Mono', monospace; letter-spacing: 0">{{g.count}}</span></span><sc-if value="{{g.hasMore}}" hint-placeholder-val="{{ true }}"><button onClick="{{g.more}}" style="height: 32px; padding: 0 2px; border: 0; background: none; color: #A9C3FF; font-size: 13px">See all</button></sc-if></span>
+<div style="display: flex; flex-direction: column; border-radius: 16px; background: #141519; border: 1px solid #1E2025; overflow: hidden">
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+<a href="{{r.href}}" style="display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-top: 1px solid #1E2025; margin-top: -1px; color: #E8EAED; text-decoration: none">
+<span style="display: flex; align-items: center; gap: 12px"><span style="{{r.iconBox}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.iconPath}}"></path></svg></span>
+<span style="display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0">
+<span style="display: flex; align-items: center; gap: 8px; min-width: 0"><span style="{{r.titleStyle}}"><sc-for list="{{r.titleSegs}}" as="s" hint-placeholder-count="2"><span style="{{s.style}}">{{s.t}}</span></sc-for></span><sc-if value="{{r.hasTag}}" hint-placeholder-val="{{ false }}"><span style="{{r.tagStyle}}">{{r.tag}}</span></sc-if></span>
+<span style="font-size: 12px; color: #8A919E; overflow: hidden; text-overflow: ellipsis; white-space: nowrap"><sc-for list="{{r.subSegs}}" as="s" hint-placeholder-count="2"><span style="{{s.style}}">{{s.t}}</span></sc-for></span>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: #8A919E; white-space: nowrap"><span style="{{r.matchedStyle}}">{{r.matched}}</span><span>{{r.host}}</span><sc-if value="{{r.hasStatus}}" hint-placeholder-val="{{ false }}"><span style="{{r.statusStyle}}">● {{r.status}}</span></sc-if></span>
+</span>
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C4C8CF; flex: none">{{r.meta}}</span></span>
+<sc-if value="{{r.hasLines}}" hint-placeholder-val="{{ false }}"><span class="m-scroll" style="display: block; margin-left: 48px; padding: 6px 0; border-radius: 8px; background: #0A0B0D; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; line-height: 1.7; overflow-x: auto"><sc-for list="{{r.lines}}" as="l" hint-placeholder-count="2"><span style="display: flex; white-space: pre"><span style="width: 30px; flex: none; text-align: right; padding-right: 8px; color: #4A4F59">{{l.n}}</span><span style="color: #C4C8CF; padding-right: 10px"><sc-for list="{{l.segs}}" as="s" hint-placeholder-count="2"><span style="{{s.style}}">{{s.t}}</span></sc-for></span></span></sc-for></span></sc-if>
+</a>
+</sc-for>
+<sc-if value="{{g.hasNote}}" hint-placeholder-val="{{ false }}"><span style="display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid #1E2025; font-size: 12px; line-height: 1.45; color: #F5A524">{{g.note}}</span></sc-if>
+<sc-if value="{{g.hasOffer}}" hint-placeholder-val="{{ false }}"><button onClick="{{toggleContents}}" style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border: 0; border-top: 1px solid #1E2025; background: none; color: #A9C3FF; font-size: 14px; text-align: left"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Also search inside text files</button></sc-if>
+</div>
+</sc-for>
+<span style="text-align: center; font-size: 11px; line-height: 1.5; color: #5B616B; padding: 18px 16px 6px">Searched homelab-01 and nas-01 · host folders and volumes for data</span>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"facet":{"editor":null,"default":"all"},"contents":{"editor":null,"default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { facet: (p && p.facet) || 'all', contents: !!(p && p.contents) }; }
+  renderVals() {
+
+    const G = '#2EBD85', R = '#F0616D', A = '#F5A524', B = '#4C82FB', MUTED = '#8A919E';
+    const Q = 'postgres';
+    const hl = (text) => { const out = []; const lo = text.toLowerCase(); let i = 0;
+      while (true) { const j = lo.indexOf(Q, i); if (j < 0) { if (i < text.length) out.push({ t: text.slice(i), style: '' }); break; }
+        if (j > i) out.push({ t: text.slice(i, j), style: '' }); out.push({ t: text.slice(j, j + Q.length), style: 'color: #FFFFFF; background: rgba(76,130,251,0.32); border-radius: 3px; box-shadow: 0 0 0 1px rgba(76,130,251,0.32)' }); i = j + Q.length; }
+      return out; };
+    const IC = {
+      container: 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',
+      image: 'M4 7l8-4 8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4',
+      volume: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6',
+      bind: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 13h6M13 11l2 2-2 2',
+      network: 'M12 4v5M5 20v-4h14v4M12 9a2 2 0 1 0 0 .01M12 11v5',
+      file: 'M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5',
+      folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+      template: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 16.5h7M16.5 13v7'
+    };
+    // each group: key, label, rows [icon, title, sub, meta, matched, host, extra]
+    const groups = [
+      { key: 'containers', label: 'Containers', href: 'Containers.dc.html', rows: [
+        { icon: 'container', title: 'postgres', sub: 'postgres:16 · cloud', status: ['Running', G], meta: '412 MB · :5432', matched: 'name, image', host: 'homelab-01' },
+        { icon: 'container', title: 'immich-postgres', sub: 'tensorchord/pgvecto-rs:pg16 · photos', status: ['Running', G], meta: '268 MB', matched: 'name', host: 'nas-01' }] },
+      { key: 'images', label: 'Images', href: 'Images.dc.html', rows: [
+        { icon: 'image', title: 'postgres:16', sub: 'sha256:9d2f31c8a7e0 · used by postgres', meta: '438 MB', matched: 'name', host: 'homelab-01' },
+        { icon: 'image', title: 'postgres:15-alpine', sub: 'sha256:51ab09e3c4d2 · not used', meta: '243 MB', matched: 'name', host: 'homelab-01', tag: ['Unused', A] }] },
+      { key: 'volumes', label: 'Volumes and mounts', href: 'Volumes.dc.html', rows: [
+        { icon: 'volume', title: 'cloud_db', sub: 'volume → postgres:/var/lib/postgresql/data', meta: '2.4 GB', matched: 'mount path', host: 'homelab-01' },
+        { icon: 'bind', title: '/srv/backups/postgres', sub: 'bind mount → backup-job:/backup/postgres', meta: '6.1 GB', matched: 'source path', host: 'homelab-01' },
+        { icon: 'volume', title: 'immich_pgdata', sub: 'volume → immich-postgres:/var/lib/postgresql/data', meta: '1.8 GB', matched: 'mount path', host: 'nas-01' }] },
+      { key: 'networks', label: 'Networks', href: 'Networks.dc.html', rows: [
+        { icon: 'network', title: 'cloud_default', sub: 'bridge · 172.20.0.0/16 · nextcloud, postgres, redis', meta: '3 containers', matched: 'attached container', host: 'homelab-01' }] },
+      { key: 'data', label: 'Data', href: 'Files.dc.html', rows: [
+        { icon: 'folder', title: '/srv/backups/postgres', sub: 'folder · 14 items', meta: '6.1 GB', matched: 'name', host: 'homelab-01', loc: 'Host folders' },
+        { icon: 'file', title: '/srv/backups/postgres/daily-2026-12-08.sql.gz', sub: 'Today 03:00', meta: '412 MB', matched: 'name', host: 'homelab-01', loc: 'Host folders' },
+        { icon: 'file', title: '/srv/backups/postgres/daily-2026-12-07.sql.gz', sub: 'Yesterday 03:00', meta: '409 MB', matched: 'name', host: 'homelab-01', loc: 'Host folders' },
+        { icon: 'file', title: '/srv/stacks/cloud/postgres.env', sub: 'Nov 28, 09:14', meta: '214 B', matched: 'name', host: 'homelab-01', loc: 'Host folders' },
+        { icon: 'file', title: '/docker-entrypoint-initdb.d/postgres-init.sh', sub: 'Oct 3', meta: '1.1 KB', matched: 'name', host: 'nas-01', loc: 'Volume immich_pgdata' },
+        { icon: 'file', title: '/srv/stacks/cloud/compose.yaml', sub: 'Nov 28, 09:14', meta: '1.4 KB', matched: 'contents', host: 'homelab-01', loc: 'Host folders', lines: [['12', '  postgres:'], ['13', '    image: postgres:16'], ['27', '      - POSTGRES_HOST=postgres']] },
+        { icon: 'file', title: '/srv/stacks/media/config.yaml', sub: 'Nov 28, 09:20', meta: '640 B', matched: 'contents', host: 'homelab-01', loc: 'Host folders', lines: [['8', '  dsn: postgres://worker@postgres:5432/jobs']] },
+        { icon: 'file', title: '/srv/stacks/monitoring/prometheus.yml', sub: 'Nov 2', meta: '2.2 KB', matched: 'contents', host: 'homelab-01', loc: 'Host folders', lines: [['31', "  - job_name: postgres-exporter"]] }] },
+      { key: 'templates', label: 'Templates', href: 'RunDialog.dc.html', rows: [
+        { icon: 'template', title: 'Postgres', sub: '1 service · 5 fill-ins · used 3 times', meta: '', matched: 'name', host: 'homelab-01' },
+        { icon: 'template', title: 'Nextcloud', sub: '3 services · uses postgres:16 · used once', meta: '', matched: 'image', host: 'homelab-01' }] }
+    ];
+
+    const KC = { container: ['#A9C3FF', 'rgba(76,130,251,0.12)'], image: ['#C4C8CF', '#1E2025'], volume: ['#C4C8CF', '#1E2025'], bind: ['#C4C8CF', '#1E2025'], network: ['#C4C8CF', '#1E2025'], file: ['#C4C8CF', '#1E2025'], folder: ['#A9C3FF', 'rgba(76,130,251,0.12)'], template: ['#C4C8CF', '#1E2025'] };
+    const MONO = { image: 1, volume: 1, bind: 1, file: 1, folder: 1 };
+    const st = this.state, f = st.facet;
+    const visible = groups.map((g) => ({ ...g, rows: g.rows.filter((r) => r.matched !== 'contents' || st.contents) }));
+    const total = visible.reduce((s, g) => s + g.rows.length, 0);
+    const short = (t) => t.length > 34 && t[0] === '/' ? '…' + t.slice(t.length - 33) : t;
+    const mkRow = (r, href) => { const [c, bg] = KC[r.icon];
+      return { iconPath: IC[r.icon], iconBox: 'width: 36px; height: 36px; flex: none; border-radius: 10px; display: grid; place-items: center; background: ' + bg + '; color: ' + c,
+        titleSegs: hl(short(r.title)), titleStyle: (MONO[r.icon] ? "font-family: 'JetBrains Mono', monospace; font-size: 13px" : 'font-size: 15px; font-weight: 600') + '; overflow: hidden; text-overflow: ellipsis; white-space: nowrap',
+        subSegs: hl(r.sub), hasStatus: !!r.status, status: r.status ? r.status[0] : '', statusStyle: r.status ? 'white-space: nowrap; color: ' + r.status[1] : '',
+        hasTag: !!r.tag, tag: r.tag ? r.tag[0] : '', tagStyle: r.tag ? 'flex: none; padding: 1px 6px; border-radius: 5px; font-size: 11px; font-weight: 600; background: rgba(245,165,36,0.14); color: ' + r.tag[1] : '',
+        matched: r.matched, matchedStyle: 'flex: none; white-space: nowrap; padding: 1px 6px; border-radius: 5px; background: ' + (r.matched === 'contents' ? 'rgba(76,130,251,0.14); color: #A9C3FF' : '#1E2025; color: ' + MUTED),
+        host: r.host, meta: r.meta.split(' · ')[0], href, hasLines: !!r.lines && st.contents, lines: (r.lines || []).map(([n, t]) => ({ n, segs: hl(t) })) }; };
+    const MH = { containers: 'MobileContainers.dc.html', images: 'MobileResources.dc.html', volumes: 'MobileVolumes.dc.html', networks: 'MobileNetworks.dc.html', data: 'MobileFiles.dc.html', templates: 'MobileRunTemplates.dc.html' };
+    const limit = { containers: 2, images: 2, volumes: 2, networks: 2, data: 3, templates: 2 };
+    const shown = visible.filter((g) => g.rows.length && (f === 'all' || g.key === f)).map((g) => { const n = g.rows.length, cut = f === 'all' ? limit[g.key] : 99;
+      return { label: g.key === 'volumes' ? 'Volumes and mounts' : g.label, count: n, rows: g.rows.slice(0, cut).map((r) => mkRow(r, MH[g.key])), hasMore: f === 'all' && n > cut, more: () => this.setState({ facet: g.key }),
+        hasNote: g.key === 'data' && f === 'data', note: 'nas-01 stopped at 50 matches after 3 s. Type more of the name to see the rest.', hasOffer: g.key === 'data' && !st.contents }; });
+    const chips = [['all', 'All', total], ...visible.map((g) => [g.key, g.key === 'volumes' ? 'Volumes' : g.label, g.rows.length])].map(([k, label, count]) => { const on = f === k;
+      return { label, count, on: on ? 'true' : 'false', pick: () => this.setState({ facet: k }),
+        countStyle: "margin-left: 6px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: " + (on ? '#C4C8CF' : MUTED),
+        style: 'flex: none; height: 34px; padding: 0 14px; border-radius: 17px; font-size: 13px; font-weight: 500; border: 1px solid ' + (on ? '#3A3E46' : '#1E2025') + '; background: ' + (on ? '#26282D' : 'none') + '; color: ' + (on ? '#E8EAED' : '#C4C8CF') }; });
+    const seg = (on) => 'height: 34px; border: 0; border-radius: 8px; font-size: 13px; font-weight: 600; background: ' + (on ? '#26282D' : 'none') + '; color: ' + (on ? '#E8EAED' : MUTED);
+    const dataSeg = [['Names', false], ['Names and contents', true]].map(([label, v]) => ({ label, on: st.contents === v ? 'true' : 'false', style: seg(st.contents === v), pick: () => this.setState({ contents: v }) }));
+    return { chips, shown, dataSeg, isData: f === 'data', showBest: f === 'all', contents: st.contents, toggleContents: () => this.setState({ contents: !st.contents }),
+      summary: total + ' results on 2 hosts' + (f === 'data' ? (st.contents ? ' · names and contents' : ' · file and folder names') : ''),
+      bestActs: [{ label: 'Logs', href: 'MobileContainerDetail.dc.html' }, { label: 'Restart', href: '#' }, { label: 'Open', href: 'MobileContainerDetail.dc.html' }] };
+  }
+}
+</script>
+</body>
+</html>

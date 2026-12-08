@@ -125,3 +125,50 @@ func TestHostWideFindAtExactlyTheBudget(t *testing.T) {
 		t.Fatal("a 51st match in the next folder should stop it")
 	}
 }
+
+// With contents=1, Global search finds text inside files in host folders and
+// volumes, and says it looked.
+func TestHostWideFindInsideFiles(t *testing.T) {
+	a, root := filesAgent(t)
+	vd := filepath.Join(root, "docker", "volumes")
+	os.MkdirAll(filepath.Join(vd, "pg_data", "_data"), 0o755)
+	os.WriteFile(filepath.Join(vd, "pg_data", "_data", "pg_hba.conf"), []byte("# hi there\nlocal all all trust\n"), 0o644)
+	os.WriteFile(filepath.Join(root, ".env"), []byte("HI=1\n"), 0o644)
+	a.fs.cfg.VolumesDir = vd
+	var res HostFind
+	body := call(t, a, "GET", "/fs/find?q=hi&contents=1", "").Body.Bytes()
+	if err := json.Unmarshal(body, &res); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, m := range res.Matches {
+		got[m.T+" "+m.Path] = m.By + fmt.Sprint(m.Lines)
+	}
+	want := map[string]string{
+		"host:files /www/index.html": "contents[{1 <h1>hi</h1>}]",
+		"vol:pg_data /pg_hba.conf":   "contents[{1 # hi there}]",
+	}
+	if fmt.Sprint(got) != fmt.Sprint(want) || !res.Contents || res.Stopped {
+		t.Fatalf("got %v (contents %v, stopped %v), want %v: %s", got, res.Contents, res.Stopped, want, body)
+	}
+	// hidden=1 looks in dot files too.
+	if got, _ := matchList(t, call(t, a, "GET", "/fs/find?q=hi&contents=1&hidden=1", "").Body.Bytes()); !strings.Contains(got, "host:files /.env") {
+		t.Fatalf("hidden: %s", got)
+	}
+	// Names only says nothing about contents.
+	if body := call(t, a, "GET", "/fs/find?q=hi", "").Body.String(); strings.Contains(body, `"contents"`) || strings.Contains(body, "index.html") {
+		t.Fatalf("names only: %s", body)
+	}
+}
+
+func TestHostWideFindSaysWhyItStopped(t *testing.T) {
+	a, root := filesAgent(t)
+	for i := range 51 {
+		os.WriteFile(filepath.Join(root, fmt.Sprintf("n%02d.txt", i)), nil, 0o644)
+	}
+	var res HostFind
+	json.Unmarshal(call(t, a, "GET", "/fs/find?q=n", "").Body.Bytes(), &res)
+	if !res.Stopped || res.StoppedBy != "matches" {
+		t.Fatalf("stopped %v by %q", res.Stopped, res.StoppedBy)
+	}
+}

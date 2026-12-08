@@ -2,13 +2,11 @@
 // notifications bell, and a tab bar at the bottom with Run raised in the middle.
 // More is a page (/more) with the pages that don't get a tab.
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
 import { type Host, awayHost, containerHref, currentHost, dotTone, hostById, hostLabel, hostStatus, hosts, isAway, manyHosts } from '../lib/hosts';
 import { type Notice, markNoticesSeen, noticeLog, unseenNotices } from '../lib/notices';
 import { navigate, path } from '../lib/router';
 import { ago } from '../lib/format';
 import { Logo } from './Logo';
-import { GlobalSearch } from './GlobalSearch';
 import { hostMeta, switchHost } from './HostSwitcher';
 import { openDialog } from './Dialog';
 import { Sheet } from './Sheet';
@@ -24,22 +22,6 @@ function hostLine(h: Host | undefined) {
 }
 
 export function MobileHeader() {
-  const [searching, setSearching] = useState(false);
-  const p = path.value;
-  // A search result opens a page: the bar goes back to the host.
-  useEffect(() => setSearching(false), [p]);
-
-  if (searching) {
-    return (
-      <header class="mheader searching">
-        <GlobalSearch autoFocus onLeave={() => setSearching(false)} />
-        <button type="button" class="mcancel" onClick={() => setSearching(false)}>
-          Cancel
-        </button>
-      </header>
-    );
-  }
-
   const host = currentHost.value;
   const h = hostById(host);
   const who = (
@@ -67,9 +49,9 @@ export function MobileHeader() {
           {who}
         </a>
       )}
-      <button type="button" class="mtool" aria-label="Search" onClick={() => setSearching(true)}>
+      <a class="mtool" aria-label="Search" href="/search">
         <SearchIcon size={20} />
-      </button>
+      </a>
       <button
         type="button"
         class="mtool"
@@ -176,11 +158,11 @@ export function HostSheet(props: { onClose: () => void }) {
 /**
  * Which of the shell's bars show on a phone (PLAN-M7 section 2). The top bar shows
  * on Home only, where the host, search and the bell live; every other page draws
- * its own header. The tab bar shows except in the editor, which is full screen,
- * and while a page is in select mode, whose action bar takes its place.
+ * its own header. The tab bar shows except in the editor and on Search, which are
+ * full screen, and while a page is in select mode, whose action bar takes its place.
  */
 export function bars(p: string, selecting: boolean): { top: boolean; tabs: boolean } {
-  return { top: p === '/', tabs: p !== '/files/edit' && !selecting };
+  return { top: p === '/', tabs: p !== '/files/edit' && p !== '/search' && !selecting };
 }
 
 // ---- tab bar ----

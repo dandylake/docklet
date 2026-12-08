@@ -51,6 +51,8 @@ import { droppedFiles, enqueue, onUploaded, pickedFiles } from '../../lib/upload
 import { LocationsPanel } from './LocationsPanel';
 import { CantBrowse } from './CantBrowse';
 import { FoundList } from './FoundList';
+import { MobileFiles } from './MobileFiles';
+import { narrow } from '../../lib/viewport';
 
 
 const LAST_LOCATION = 'docklet.files.location';
@@ -63,7 +65,7 @@ const HIDDEN = 'docklet.files.hidden';
 
 export const locations = signal<Record<string, { data?: Locations; error?: string }>>({});
 const hiddenOverride = signal<boolean | null>(readHidden());
-const showHidden = computed(() => hiddenOverride.value ?? settings.value.showHidden);
+export const showHidden = computed(() => hiddenOverride.value ?? settings.value.showHidden);
 
 function readHidden(): boolean | null {
   try {
@@ -74,7 +76,13 @@ function readHidden(): boolean | null {
     return null;
   }
 }
-const sort = signal<Sort>({ key: 'name', desc: false });
+export const sort = signal<Sort>({ key: 'name', desc: false });
+
+/** The toolbar's Hidden files switch, kept until the tab closes. */
+export function setShowHidden(on: boolean) {
+  hiddenOverride.value = on;
+  sessionStorage.setItem(HIDDEN, on ? '1' : '0');
+}
 
 export async function refreshLocations(host: string) {
   try {
@@ -100,7 +108,8 @@ export const filesHref = (t: string, path: string, host?: string) => locationHre
 const STEP = 'docklet.files.max';
 const step = () => (history.state as { files?: number } | null)?.files ?? 0;
 
-function go(to: string) {
+/** Opens a folder as a step back and forward can retrace. */
+export function go(to: string) {
   const n = step() + 1;
   sessionStorage.setItem(STEP, String(n));
   navigate(to, { state: { files: n } });
@@ -130,6 +139,8 @@ export function Files() {
     if (t) localStorage.setItem(LAST_LOCATION, t);
   }, [t]);
 
+  if (narrow.value) return <MobileFiles host={host} t={t} path={path} locs={loc?.data} locError={loc?.error} />;
+
   return (
     <div class="split files">
       <LocationsPanel host={host} locs={loc?.data} error={loc?.error} current={t} />
@@ -138,16 +149,9 @@ export function Files() {
   );
 }
 
-function Explorer(props: { host: string; t: string; path: string; locs: Locations | undefined }) {
-  const { host, t, path } = props;
+/** A folder's listing, fresh after file jobs, uploads into it, and the tab coming back. */
+export function useListing(host: string, t: string, path: string) {
   const [listing, setListing] = useState<{ path: string; data?: Listing; error?: ApiError }>({ path });
-  const [filter, setFilter] = useState('');
-  // Search in subfolders: the filter box then searches below this folder.
-  const [deep, setDeep] = useState(false);
-  const selection = useSignal(new Set<string>());
-  const [cursor, setCursor] = useState<string | null>(null);
-  const anchor = useRef<string | null>(null);
-  const wrap = useRef<HTMLDivElement>(null);
   const [gen, setGen] = useState(0);
   const reload = () => setGen((g) => g + 1);
 
@@ -160,17 +164,6 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
     );
     return () => ac.abort();
   }, [host, t, path, gen]);
-
-  // A new folder starts with nothing selected and no filter. The keyboard stays
-  // with the folder when the link that opened it has gone.
-  useEffect(() => {
-    selection.value = new Set();
-    setFilter('');
-    setCursor(null);
-    anchor.current = null;
-    const el = document.activeElement;
-    if (!el || el === document.body) wrap.current?.focus({ preventScroll: true });
-  }, [path]);
 
   // Jobs that change files (copy, move, delete…) end with a fresh listing.
   useEffect(() => onJobDone(host, 'files', reload), [host]);
@@ -191,8 +184,92 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
     return () => document.removeEventListener('visibilitychange', vis);
   }, []);
 
-  const data = listing.path === path ? listing.data : undefined;
-  const error = listing.path === path ? listing.error : undefined;
+  return {
+    data: listing.path === path ? listing.data : undefined,
+    error: listing.path === path ? listing.error : undefined,
+    reload,
+  };
+}
+
+export const canExtract = (e: Entry | undefined) => !!e && e.type === 'file' && !!archiveBadge(e.name);
+/** The editor opens any file; it explains binary and large ones itself. */
+export const canEdit = (e: Entry) => !isDir(e) && e.type !== 'other' && !(e.type === 'link' && !e.targetType);
+
+/**
+ * What can be done in a folder, on both layouts: open, edit and download, and the
+ * dialogs, which act in this folder on the items they're given.
+ */
+export function folderActions(o: {
+  host: string;
+  t: string;
+  path: string;
+  data: Listing | undefined;
+  locs: Locations | undefined;
+  locName: string;
+  reload: () => void;
+  /** After New folder, New file and Rename: the entry made. */
+  created: (e: Entry) => void;
+  /** After a delete or move: what was selected is gone. */
+  clear: () => void;
+}) {
+  const { host, t, path, data } = o;
+  const here = (): Here | null => (data ? { host, t, dir: path, real: data.real, entries: data.entries } : null);
+  const show = (render: (h: Here) => (close: () => void) => preact.VNode) => {
+    const h = here();
+    if (h) openDialog(render(h));
+  };
+  const edit = (e: Entry) => canEdit(e) && navigate(editorHref(t, joinPath(path, e.name)));
+  const download = (sel: Entry[]) => startDownload(downloadUrl(host, t, path, sel, settings.value.downloadFormat));
+  const open = (e: Entry) => {
+    const a = openAction(host, t, path, e);
+    if (a.kind === 'folder') go(filesHref(t, a.path));
+    else if (a.kind === 'preview') window.open(a.url, '_blank', 'noopener');
+    else if (a.kind === 'none') notify.err("Can't open " + e.name, a.why);
+    else if (!settings.value.openInEditor && e.type !== 'link') download([e]); // Settings: double-click downloads
+    else edit(e);
+  };
+  return {
+    here,
+    open,
+    edit,
+    canEdit,
+    download,
+    canExtract,
+    newFolder: () => show((h) => newFolder(h, o.created)),
+    newFile: () => show((h) => newFile(h, o.created, (e) => navigate(editorHref(t, joinPath(path, e.name))))),
+    rename: (e: Entry) => show((h) => rename(h, e, o.created)),
+    remove: (items: Entry[]) => items.length && show((h) => (close) => <DeleteDialog here={h} items={items} onDone={o.clear} onClose={close} />),
+    permissions: (items: Entry[]) => items.length && show((h) => (close) => <PermissionsDialog here={h} items={items} onDone={o.reload} onClose={close} />),
+    move: (items: Entry[]) =>
+      items.length && o.locs && show((h) => (close) => <MoveDialog here={h} items={items} locs={o.locs!} showHidden={showHidden.value} onDone={o.clear} onClose={close} />),
+    extract: (e: Entry) => canExtract(e) && show((h) => (close) => <ExtractDialog here={h} item={e} onClose={close} />),
+    compress: (items: Entry[]) =>
+      items.length && show((h) => (close) => <CompressDialog here={h} items={items} folderName={path === '/' ? o.locName : baseName(path)} onClose={close} />),
+  };
+}
+
+function Explorer(props: { host: string; t: string; path: string; locs: Locations | undefined }) {
+  const { host, t, path } = props;
+  const [filter, setFilter] = useState('');
+  // Search in subfolders: the filter box then searches below this folder.
+  const [deep, setDeep] = useState(false);
+  const selection = useSignal(new Set<string>());
+  const [cursor, setCursor] = useState<string | null>(null);
+  const anchor = useRef<string | null>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const { data, error, reload } = useListing(host, t, path);
+
+  // A new folder starts with nothing selected and no filter. The keyboard stays
+  // with the folder when the link that opened it has gone.
+  useEffect(() => {
+    selection.value = new Set();
+    setFilter('');
+    setCursor(null);
+    anchor.current = null;
+    const el = document.activeElement;
+    if (!el || el === document.body) wrap.current?.focus({ preventScroll: true });
+  }, [path]);
+
   const hidden = showHidden.value;
   const all = data?.entries;
   const text = filter.trim().toLowerCase();
@@ -236,36 +313,17 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
   const folder = props.locs?.folders.find((f) => f.t === t);
   const locName = locationName(props.locs, t);
 
-  const open = (e: Entry) => {
-    const a = openAction(host, t, path, e);
-    if (a.kind === 'folder') go(filesHref(t, a.path));
-    else if (a.kind === 'preview') window.open(a.url, '_blank', 'noopener');
-    else if (a.kind === 'none') notify.err("Can't open " + e.name, a.why);
-    else if (!settings.value.openInEditor && e.type !== 'link') download([e]); // Settings: double-click downloads
-    else edit(e);
-  };
-  // The editor opens any file; it explains binary and large ones itself.
-  const canEdit = (e: Entry) => !isDir(e) && e.type !== 'other' && !(e.type === 'link' && !e.targetType);
-  const edit = (e: Entry) => canEdit(e) && navigate(editorHref(t, joinPath(path, e.name)));
-  const download = (sel: Entry[]) => startDownload(downloadUrl(host, t, path, sel, settings.value.downloadFormat));
   const selectOnly = (name: string) => {
     selection.value = new Set([name]);
     anchor.current = name;
   };
 
-  // The dialogs act in this folder, on the selection (or the row whose menu was used).
-  const here = (): Here | null => (data ? { host, t, dir: path, real: data.real, entries: data.entries } : null);
-  const show = (render: (h: Here) => (close: () => void) => preact.VNode) => {
-    const h = here();
-    if (h) openDialog(render(h));
-  };
   const created = (e: Entry) => {
     reload();
     selectOnly(e.name);
     setCursor(e.name);
   };
   const clear = () => (selection.value = new Set());
-  const canExtract = (e: Entry | undefined) => !!e && e.type === 'file' && !!archiveBadge(e.name);
   // ---- clipboard, uploads and dragging ----
   const clip = clipboard.value;
   // The clipboard keeps the host: pasting on another host copies between them.
@@ -365,18 +423,8 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
     unmark();
   };
 
-  const act = {
-    newFolder: () => show((h) => newFolder(h, created)),
-    newFile: () => show((h) => newFile(h, created, (e) => navigate(editorHref(t, joinPath(path, e.name))))),
-    rename: (e: Entry) => show((h) => rename(h, e, created)),
-    remove: (items: Entry[]) => items.length && show((h) => (close) => <DeleteDialog here={h} items={items} onDone={clear} onClose={close} />),
-    permissions: (items: Entry[]) => items.length && show((h) => (close) => <PermissionsDialog here={h} items={items} onDone={reload} onClose={close} />),
-    move: (items: Entry[]) =>
-      items.length && props.locs && show((h) => (close) => <MoveDialog here={h} items={items} locs={props.locs!} showHidden={showHidden.value} onDone={clear} onClose={close} />),
-    extract: (e: Entry) => canExtract(e) && show((h) => (close) => <ExtractDialog here={h} item={e} onClose={close} />),
-    compress: (items: Entry[]) =>
-      items.length && show((h) => (close) => <CompressDialog here={h} items={items} folderName={path === '/' ? locName : baseName(path)} onClose={close} />),
-  };
+  const act = folderActions({ host, t, path, data, locs: props.locs, locName, reload, created, clear });
+  const { open, edit, canEdit, download, canExtract } = act;
   // A row's menu acts on the selection when the row is part of it, else on that row alone.
   const forRow = (e: Entry) => {
     if (selection.value.has(e.name)) return selected;
@@ -643,10 +691,7 @@ function Explorer(props: { host: string; t: string; path: string; locs: Location
           <Switch
             label="Show hidden files"
             on={hidden}
-            onChange={(on) => {
-              hiddenOverride.value = on;
-              sessionStorage.setItem(HIDDEN, on ? '1' : '0');
-            }}
+            onChange={setShowHidden}
           />
         </span>
       </div>

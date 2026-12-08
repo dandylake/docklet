@@ -163,6 +163,26 @@ export function resume(key: number) {
   void pump();
 }
 
+/**
+ * Hold an upload where it is: what arrived stays with the agent, and Resume goes
+ * on from there. Waiting ones hold too, so the queue stops.
+ */
+export function pause(key: number) {
+  const u = get(key);
+  if (!u || (u.state !== 'sending' && u.state !== 'waiting')) return;
+  aborts.get(key)?.abort();
+  set(key, { state: 'paused', error: 'Paused. Resume goes on from where it stopped.' });
+}
+
+export function pauseAll() {
+  for (const u of uploads.value) pause(u.key);
+}
+
+export function resumeAll() {
+  for (const u of uploads.value) if (u.state === 'paused') set(u.key, { state: 'waiting', error: undefined });
+  void pump();
+}
+
 /** Stop one upload and remove what arrived. */
 export function cancel(key: number) {
   const u = get(key);
@@ -237,8 +257,8 @@ async function upload(key: number, signal: AbortSignal, restarts = 0): Promise<v
     throw e;
   }
   if (signal.aborted) {
-    // Cancelled while it was being made: remove it too.
-    del(hostPath(u.host, 'fs/upload/' + created.id)).catch(() => {});
+    // Cancelled while it was being made: remove it too. Paused, it stays for Resume.
+    if (get(key)?.state === 'cancelled') del(hostPath(u.host, 'fs/upload/' + created.id)).catch(() => {});
     return;
   }
   set(key, { id: created.id, sent: created.offset, chunkSize: created.chunkSize });

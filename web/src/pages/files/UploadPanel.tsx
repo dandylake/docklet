@@ -113,48 +113,53 @@ export function UploadPanel() {
           </button>
         )}
       </header>
-      {small ? null : (
-        <div class="uplist">
-          {list.map((u) => {
-            const pct = u.state === 'done' ? 100 : u.file.size ? (u.sent / u.file.size) * 100 : 0;
-            return (
-              <div class="uprow" key={u.key} title={`into ${u.real}`}>
-                <span class="uphead">
-                  <span class="upname">{u.name}</span>
-                  <span class="upstate" style={`color: ${COLOR[u.state]}`}>
-                    {stateLabel(u)}
-                  </span>
-                  {isActive(u) ? (
-                    <button type="button" class="upx" aria-label={'Cancel ' + u.name} onClick={() => cancel(u.key)}>
-                      <CloseIcon size={12} />
-                    </button>
-                  ) : null}
-                </span>
-                <span class="upbar">
-                  <span style={`width: ${pct}%; background: ${COLOR[u.state === 'waiting' ? 'sending' : u.state]}`} />
-                </span>
-                <span class="updetail">{detail(u)}</span>
-                {u.state === 'asking' ? (
-                  <span class="upacts">
-                    <button type="button" class="btn sm" onClick={() => answer(u.key, false)}>
-                      Skip
-                    </button>
-                    <button type="button" class="btn sm danger-text" onClick={() => answer(u.key, true)}>
-                      Replace
-                    </button>
-                  </span>
-                ) : u.state === 'paused' || u.state === 'failed' ? (
-                  <span class="upacts">
-                    <button type="button" class="btn sm" onClick={() => resume(u.key)}>
-                      {u.state === 'paused' ? 'Resume' : 'Try again'}
-                    </button>
-                  </span>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
-      )}
+      {small ? null : <UploadRows list={list} />}
     </section>
+  );
+}
+
+/** A row per upload: its name, state, progress and what it's waiting for. */
+export function UploadRows(props: { list: Upload[] }) {
+  return (
+    <div class="uplist">
+      {props.list.map((u) => {
+        const pct = u.state === 'done' ? 100 : u.file.size ? (u.sent / u.file.size) * 100 : 0;
+        return (
+          <div class="uprow" key={u.key} title={`into ${u.real}`}>
+            <span class="uphead">
+              <span class="upname">{u.name}</span>
+              <span class="upstate" style={`color: ${COLOR[u.state]}`}>
+                {stateLabel(u)}
+              </span>
+              {isActive(u) ? (
+                <button type="button" class="upx" aria-label={'Cancel ' + u.name} onClick={() => cancel(u.key)}>
+                  <CloseIcon size={12} />
+                </button>
+              ) : null}
+            </span>
+            <span class="upbar">
+              <span style={`width: ${pct}%; background: ${COLOR[u.state === 'waiting' ? 'sending' : u.state]}`} />
+            </span>
+            <span class="updetail">{detail(u)}</span>
+            {u.state === 'asking' ? (
+              <span class="upacts">
+                <button type="button" class="btn sm" onClick={() => answer(u.key, false)}>
+                  Skip
+                </button>
+                <button type="button" class="btn sm danger-text" onClick={() => answer(u.key, true)}>
+                  Replace
+                </button>
+              </span>
+            ) : u.state === 'paused' || u.state === 'failed' ? (
+              <span class="upacts">
+                <button type="button" class="btn sm" onClick={() => resume(u.key)}>
+                  {u.state === 'paused' ? 'Resume' : 'Try again'}
+                </button>
+              </span>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
   );
 }

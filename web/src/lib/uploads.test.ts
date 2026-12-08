@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { answer, cancel, chunkInfo, type ChunkResult, enqueue, onPaused, onUploaded, resume, setTransport, totals, uploads } from './uploads';
+import { answer, cancel, chunkInfo, type ChunkResult, enqueue, onPaused, onUploaded, pauseAll, resume, resumeAll, setTransport, totals, uploads } from './uploads';
 import { DEFAULTS, settings } from './settings';
 
 // A fake agent: sessions by id with the bytes it has, and names already in the folder.
@@ -39,10 +39,12 @@ beforeEach(() => {
     return json(404, {});
   });
   setTransport(
-    async (url, offset, chunk, onProgress): Promise<ChunkResult> => {
+    async (url, offset, chunk, onProgress, signal): Promise<ChunkResult> => {
       const id = url.split('/').pop()!;
       const s = sessions[id];
       const step = script.shift() ?? 'ok';
+      // 'hold': the chunk is on its way until the upload is paused or cancelled.
+      if (step === 'hold') return new Promise((_, reject) => signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError'))));
       if (step === 'drop') throw new Error('Connection lost');
       if (offset !== s.have) return { status: 409, body: { code: 'offset', offset: s.have } };
       if (step === 'partial') {
@@ -107,6 +109,20 @@ describe('uploads', () => {
     await settle();
     expect(states()).toEqual(['hero.mp4:done']);
     expect(chunks.map((c) => c.offset)).toEqual([0, 10, 20, 30, 40]);
+  });
+
+  it('pauses on request, keeps what arrived, and resumes from there', async () => {
+    script = ['ok', 'hold'];
+    enqueue('local', 'host:files', '/', '/data', [{ file: file('photos.zip', 30), name: 'photos.zip' }, { file: file('b.txt', 3), name: 'b.txt' }]);
+    for (let i = 0; i < 50 && uploads.value[0].sent < 10; i++) await new Promise((r) => setTimeout(r, 0));
+    pauseAll();
+    await settle();
+    expect(states()).toEqual(['photos.zip:paused', 'b.txt:paused']);
+    expect(deletes).toEqual([]);
+    resumeAll();
+    await settle();
+    expect(states()).toEqual(['photos.zip:done', 'b.txt:done']);
+    expect(chunks.filter((c) => c.id === 'u1').map((c) => c.offset)).toEqual([0, 10, 20]);
   });
 
   it('asks about names already there and goes on with the others', async () => {

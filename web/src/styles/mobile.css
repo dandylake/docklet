@@ -482,3 +482,73 @@ button.msrow:disabled { opacity: .5; }
 .mkvbtn { flex: none; height: 32px; padding: 0 12px; border-radius: 8px; background: var(--control); color: var(--text); font-size: 13px; font-weight: 600; display: grid; place-items: center; }
 .mkvbtn:hover { color: var(--text); }
 .mkvmore { width: 100%; min-height: 44px; border: 0; background: none; color: #A9C3FF; font-size: 13px; font-weight: 500; }
+
+/* ---- Files (boards Mobile · Files, row actions, selecting, Move to) ---- */
+.mfsort { flex: none; height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--raised); background: var(--panel); color: var(--text-2); font-size: 14px; display: flex; align-items: center; gap: 6px; }
+.mpath { display: flex; align-items: center; gap: 2px; overflow-x: auto; scrollbar-width: none; margin: 2px -4px 0; padding: 0 4px; }
+.mpath::-webkit-scrollbar { display: none; }
+.mcrumb { flex: none; height: 30px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: #A9C3FF; font-size: 13px; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.mcrumb:hover { color: #A9C3FF; }
+.mcrumb[aria-current=page], .mcrumb.loc.on { background: var(--raised); color: var(--text); }
+.mcrumb.loc { font-weight: 600; }
+.mpath .msep { flex: none; color: var(--faint); }
+.mflist > .mfrow:not(:first-child) { border-top: 1px solid var(--raised); }
+.mfrow { display: flex; align-items: center; gap: 12px; padding: 0 4px 0 14px; background: var(--panel); -webkit-touch-callout: none; user-select: none; }
+.mfrow.on { background: var(--selected); }
+.mfrow.mffound { animation: mffound 1.6s ease-out; }
+@keyframes mffound { from { background: var(--selected); } to { background: var(--panel); } }
+.mfmain { flex: 1; min-width: 0; min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: var(--text); text-align: left; font: inherit; }
+.mfmain:hover { color: var(--text); }
+.mftile { width: 40px; height: 40px; flex: none; border-radius: 10px; display: grid; place-items: center; background: var(--raised); }
+.mftile.folder { background: rgba(76, 130, 251, 0.14); }
+.mftile.archive, .mftile.secret { background: rgba(245, 165, 36, 0.14); }
+.mftile.image, .mftile.media { background: rgba(62, 207, 142, 0.12); }
+.mftext { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.mftext b { font-size: 15px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mftext b.muted { color: var(--text-2); }
+.mftext > span { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mfiles .mflist + .mfoot { padding-top: 14px; }
+.mlgroup { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 4px 4px -4px; }
+.mlocs .maction[aria-disabled=true] { opacity: .5; }
+.mcancelbtn.danger { color: var(--red); }
+
+/* Move to: a tall sheet that browses folders. */
+.mmove { height: 88%; gap: 12px; }
+.mmhead { display: flex; align-items: center; gap: 12px; }
+.mmhead .mstitle { flex: 1; }
+.mmhead .mstitle > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mmwhere { flex: none; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 12px 0 8px; border-radius: 12px; border: 1px solid var(--control); background: var(--code); font-size: 14px; min-width: 0; }
+.mmwhere > span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mmup { width: 30px; height: 30px; flex: none; border: 0; border-radius: 8px; background: var(--control); color: var(--text); display: grid; place-items: center; }
+.mmup:disabled { opacity: .4; }
+.mmlist { flex: 1; min-height: 120px; overflow-y: auto; overscroll-behavior: contain; border-radius: 14px; background: var(--panel); border: 1px solid var(--raised); display: flex; flex-direction: column; }
+.mmrow { flex: none; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border: 0; border-bottom: 1px solid var(--raised); background: none; color: #A9C3FF; font-size: 15px; text-align: left; }
+.mmrow:hover { color: #A9C3FF; }
+.mmrow:disabled { opacity: .45; }
+.mmrow > svg:last-child { color: var(--faint); flex: none; }
+.mmname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mmnote { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); }
+.mmfree { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.mmfoot { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 10px; }
+.mmgo { height: 50px; min-width: 0; padding: 0 14px; border-radius: 14px; border: 0; background: var(--blue); color: #FFFFFF; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
+.mmgo > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mmgo:disabled { opacity: .45; }
+
+/* The upload card: sticks above the tab bar while the list scrolls under it. */
+.mupcard { position: sticky; bottom: 10px; z-index: 3; margin-top: 12px; display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 4px; border-radius: 16px; border: 1px solid var(--control); background: var(--sheet); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
+.mupmain { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 10px; padding: 8px 6px 8px 10px; border: 0; background: none; color: var(--blue); text-align: left; font: inherit; }
+.mupcard.paused .mupmain { color: var(--amber); }
+.mupmain > svg { flex: none; margin-top: 2px; }
+.muptext { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.muptext b { font-size: 15px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.muptext > span:not(.mupbar) { font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; }
+.mupbar { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--control); overflow: hidden; }
+.mupbar > span { display: block; height: 100%; border-radius: 2px; background: currentColor; transition: width .3s ease; }
+.mupbtn { width: 36px; height: 36px; flex: none; border-radius: 50%; border: 0; background: var(--control); color: var(--text); display: grid; place-items: center; }
+.mupacts { flex: none; display: flex; gap: 6px; }
+.mupacts .mhbtn { height: 34px; padding: 0 12px; font-size: 13px; }
+.mupacts .mhbtn.danger { color: var(--red); }
+.shell.phone:has(.mupcard) .toasts { --toasts-bottom: calc(180px + env(safe-area-inset-bottom)); }
+.mupsheet .uplist { max-height: none; border-radius: 14px; background: var(--raised); }
+.mlocs a.maction .malabel { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mlocs .mameta { max-width: 45%; }

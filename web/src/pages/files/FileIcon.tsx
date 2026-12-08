@@ -24,10 +24,10 @@ const LOOK: Record<FileKind, [string, string, string]> = {
   link: [P.link, 'var(--muted)', 'none'],
 };
 
-export function FileIcon({ kind }: { kind: FileKind }) {
+export function FileIcon({ kind, size = 18 }: { kind: FileKind; size?: number }) {
   const [d, stroke, fill] = LOOK[kind];
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill={fill} stroke={stroke} stroke-width="1.6" stroke-linejoin="round" aria-hidden="true" style="flex: none">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={stroke} stroke-width="1.6" stroke-linejoin="round" aria-hidden="true" style="flex: none">
       <path d={d} />
     </svg>
   );

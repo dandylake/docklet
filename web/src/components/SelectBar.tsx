@@ -71,3 +71,66 @@ export function SelectTick(props: { on: boolean; label: string; onChange: (on: b
     </button>
   );
 }
+
+// One press at a time on a phone, so one timer will do.
+let pressTimer: ReturnType<typeof setTimeout> | undefined;
+let pressAt: { x: number; y: number } | null = null;
+let pressed = false;
+let touching = false;
+
+/** Eats the click a long-press ends with: the row under the finger has changed by then. */
+function swallowNextClick() {
+  const eat = (e: Event) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  document.addEventListener('click', eat, { capture: true, once: true });
+  setTimeout(() => document.removeEventListener('click', eat, { capture: true }), 800);
+}
+
+/**
+ * Long-press to start select mode (board Files selecting): a finger held still for
+ * half a second, or a right-click. The tap that ends it doesn't also open the row.
+ */
+export function longPress(fn: () => void) {
+  const fire = (touch: boolean) => {
+    if (pressed) return;
+    pressed = true;
+    clearTimeout(pressTimer);
+    if (touch) swallowNextClick();
+    navigator.vibrate?.(10);
+    fn();
+  };
+  const stop = () => clearTimeout(pressTimer);
+  const end = () => {
+    touching = false;
+    stop();
+  };
+  return {
+    onTouchStart: (e: TouchEvent) => {
+      pressed = false;
+      touching = true;
+      const t = e.touches[0];
+      pressAt = { x: t.clientX, y: t.clientY };
+      clearTimeout(pressTimer);
+      pressTimer = setTimeout(() => fire(true), 500);
+    },
+    onTouchMove: (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (pressAt && Math.hypot(t.clientX - pressAt.x, t.clientY - pressAt.y) > 10) stop();
+    },
+    onTouchEnd: end,
+    onTouchCancel: end,
+    // A right-click, or the menu a held finger brings up on Android.
+    onContextMenu: (e: MouseEvent) => {
+      e.preventDefault();
+      if (!pressed) {
+        pressed = true;
+        clearTimeout(pressTimer);
+        if (touching) swallowNextClick();
+        fn();
+      }
+      setTimeout(() => (pressed = false), 0);
+    },
+  };
+}

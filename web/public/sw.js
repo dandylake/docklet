@@ -2,9 +2,9 @@
 // reached, shows a "Can't reach Docklet" page instead of the browser's error. It caches
 // nothing else: the API and the app's pages always come from the server, so nothing
 // stale or private is ever kept on the device.
-const CACHE = 'docklet-offline-v1';
+const CACHE = 'docklet-offline-v2';
 const OFFLINE = '/offline.html';
-const OFFLINE_FILES = [OFFLINE, '/favicon.svg'];
+const OFFLINE_FILES = [OFFLINE, '/favicon.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(OFFLINE_FILES)).then(() => self.skipWaiting()));
@@ -24,8 +24,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   // The offline page's own icon, served from the cache when the server is away.
-  if (req.method === 'GET' && url.pathname === '/favicon.svg') {
-    event.respondWith(fetch(req).catch(() => caches.match('/favicon.svg')));
+  if (req.method === 'GET' && url.pathname === '/favicon.png') {
+    event.respondWith(fetch(req).catch(() => caches.match('/favicon.png')));
     return;
   }
   // Downloads and file previews under /api are navigations too: leave them alone.

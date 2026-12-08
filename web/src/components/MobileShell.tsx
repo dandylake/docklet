@@ -1,7 +1,8 @@
 // The phone's shell (board Mobile · Home): a top bar with the host, search and the
-// notifications bell, and a tab bar at the bottom with Run raised in the middle.
+// notifications bell, and a tab bar at the bottom.
 // More is a page (/more) with the pages that don't get a tab.
 import type { ComponentChildren } from 'preact';
+import { useRef } from 'preact/hooks';
 import { type Host, awayHost, containerHref, currentHost, dotTone, hostById, hostLabel, hostStatus, hosts, isAway, manyHosts } from '../lib/hosts';
 import { type Notice, markNoticesSeen, noticeLog, unseenNotices } from '../lib/notices';
 import { navigate, path } from '../lib/router';
@@ -169,37 +170,43 @@ export function bars(p: string, selecting: boolean): { top: boolean; tabs: boole
 
 const under = (p: string, href: string) => p === href || p.startsWith(href + '/');
 
+/** A circle that spreads across the bar from where it was pressed, then fades. */
+function ripple(layer: HTMLElement | null, e: PointerEvent) {
+  if (!layer || !e.isPrimary || e.button !== 0) return;
+  if ((e.target as Element).closest('[aria-disabled=true]')) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = layer.getBoundingClientRect();
+  const x = e.clientX - r.left;
+  const y = e.clientY - r.top;
+  // Big enough to reach the bar's farthest corner.
+  const size = 2 * Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y));
+  const dot = document.createElement('i');
+  dot.style.cssText = `left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px`;
+  layer.appendChild(dot);
+  setTimeout(() => dot.remove(), 700);
+}
+
 export function TabBar() {
   const p = path.value;
   const tab = (label: string, href: string, icon: ComponentChildren, on: boolean, cls = '') => (
-    <a class={'mtab' + cls} href={href} aria-current={on ? 'page' : undefined}>
+    <a class={'mtab' + cls} href={href} aria-label={label} title={label} aria-current={on ? 'page' : undefined}>
       <span class="mticon">{icon}</span>
-      <span>{label}</span>
     </a>
   );
   const moreOn = ['/more', '/images', '/volumes', '/networks', '/settings'].some((h) => under(p, h));
   const away = awayHost.value;
+  const waves = useRef<HTMLSpanElement>(null);
   return (
-    <nav class="mtabs" aria-label="Main">
-      {/* The bar, with a bump for Run: the bump keeps its shape at any width and the bars either side stretch. */}
-      <span class="mtbg" aria-hidden="true">
-        <i />
-        <b>
-          <svg width="94" height="19" viewBox="0 0 94 19">
-            <path d="M0 18C16 18 20 0 47 0C74 0 78 18 94 18V19H0Z" fill="#101114" />
-            <path d="M0 18.5C16 18.5 20 0.5 47 0.5C74 0.5 78 18.5 94 18.5" fill="none" stroke="#26282D" />
-          </svg>
-        </b>
-        <i />
-      </span>
+    // The empty touchstart handler makes iOS Safari apply :active, which the press effect uses.
+    <nav class="mtabs" aria-label="Main" onTouchStart={() => {}} onPointerDown={(e) => ripple(waves.current, e)}>
+      <span class="mtripple" ref={waves} aria-hidden="true" />
       {tab('Home', '/', <HomeIcon size={22} />, p === '/')}
       {tab('Containers', '/containers', <BoxIcon size={22} />, under(p, '/containers'))}
       {away ? (
-        <span class="mtab run" aria-disabled="true" title={`${away.name} is offline`}>
+        <span class="mtab run" role="link" aria-disabled="true" aria-label="Run" title={`${away.name} is offline`}>
           <span class="mticon">
             <PlusIcon size={22} />
           </span>
-          <span>Run</span>
         </span>
       ) : (
         tab('Run', '/run', <PlusIcon size={22} />, under(p, '/run'), ' run')

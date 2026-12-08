@@ -49,7 +49,7 @@ describe('the bars rule', () => {
     navigate('/images');
     const root = mount(<TabBar />);
     const more = root.querySelector<HTMLAnchorElement>('a[href="/more"]')!;
-    expect(more.textContent).toBe('More');
+    expect(more.getAttribute('aria-label')).toBe('More');
     expect(more.getAttribute('aria-current')).toBe('page');
     await act(() => navigate('/files'));
     expect(more.getAttribute('aria-current')).toBeNull();

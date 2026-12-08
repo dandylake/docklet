@@ -9,7 +9,6 @@ import { navigate, path } from '../lib/router';
 import { ago } from '../lib/format';
 import { Logo } from './Logo';
 import { GlobalSearch } from './GlobalSearch';
-import { MenuButton, type MenuItem } from './Menu';
 import { hostMeta, switchHost } from './HostSwitcher';
 import { openDialog } from './Dialog';
 import { Sheet } from './Sheet';
@@ -55,21 +54,14 @@ export function MobileHeader() {
       </span>
     </>
   );
-  const items: MenuItem[] = (hosts.value ?? []).map((x) => ({
-    label: x.name,
-    meta: hostMeta(x),
-    checked: x.id === host,
-    before: <span class="dot" style={`background: var(--${dotTone(x)})`} />,
-    onSelect: () => switchHost(x.id),
-  }));
   const unseen = unseenNotices.value;
   return (
     <header class="mheader">
       {manyHosts() ? (
-        <MenuButton class="mhost" label={`Host: ${hostLabel(host)}. Switch host`} items={items} align="start">
+        <button type="button" class="mhost" aria-label={`Host: ${hostLabel(host)}. Switch host`} onClick={() => openDialog((close) => <HostSheet onClose={close} />)}>
           {who}
           <ChevronDown size={12} />
-        </MenuButton>
+        </button>
       ) : (
         <a class="mhost" href="/">
           {who}
@@ -146,7 +138,7 @@ export function NoticesSheet(props: { onClose: () => void }) {
 
 // ---- hosts ----
 
-/** The hosts as a sheet: a page subtitle's host and More's Switch open it. */
+/** The hosts as a sheet: Home's top bar, a page subtitle's host and More's Switch open it. */
 export function HostSheet(props: { onClose: () => void }) {
   const host = currentHost.value;
   return (

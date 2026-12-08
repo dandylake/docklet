@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
-import { hosts } from '../lib/hosts';
+import { currentHost, hosts } from '../lib/hosts';
 import { navigate, path } from '../lib/router';
 import { session } from '../lib/session';
 import { narrow } from '../lib/viewport';
 import { ConfirmDialog, DialogHost, closeAllDialogs, openDialog } from './Dialog';
-import { bars, TabBar } from './MobileShell';
+import { bars, MobileHeader, TabBar } from './MobileShell';
 import { ChipRow } from './ChipRow';
 import { RowMenu } from './RowMenu';
 import { ActionBar, SelectHeader, selectMode } from './SelectBar';
@@ -28,6 +28,7 @@ afterEach(() => {
   closeAllDialogs();
   document.body.innerHTML = '';
   hosts.value = undefined;
+  currentHost.value = 'local';
   narrow.value = false;
   selectMode.value = false;
   vi.unstubAllGlobals();
@@ -52,6 +53,35 @@ describe('the bars rule', () => {
     expect(more.getAttribute('aria-current')).toBe('page');
     await act(() => navigate('/files'));
     expect(more.getAttribute('aria-current')).toBeNull();
+  });
+});
+
+describe('the top bar', () => {
+  it('switches host with the Switch host sheet, as every other phone page does', async () => {
+    narrow.value = true;
+    navigate('/');
+    currentHost.value = 'local';
+    hosts.value = [
+      { id: 'local', name: 'homelab-01', local: true, state: 'local', status: st },
+      { id: 'nas1', name: 'nas-01', local: false, state: 'online', status: st },
+    ];
+    const root = mount(
+      <>
+        <MobileHeader />
+        <DialogHost />
+      </>,
+    );
+    await act(async () => root.querySelector<HTMLButtonElement>('button.mhost')!.click());
+
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    expect(document.querySelector('.sheet h2')!.textContent).toBe('Switch host');
+    const rows = [...document.querySelectorAll<HTMLButtonElement>('.sheet .hrow')];
+    expect(rows.map((r) => r.querySelector('b')!.textContent)).toEqual(['homelab-01', 'nas-01']);
+    expect(rows[0].getAttribute('aria-current')).toBe('true');
+
+    await act(async () => rows[1].click());
+    expect(currentHost.value).toBe('nas1');
+    expect(document.querySelector('.sheet')).toBeNull();
   });
 });
 

@@ -2,10 +2,15 @@ package server
 
 import (
 	"io/fs"
+	"mime"
 	"net/http"
 	"path"
 	"strings"
 )
+
+// Go's built-in table lacks the web app manifest, and the container image has no
+// /etc/mime.types to fill the gap.
+func init() { _ = mime.AddExtensionType(".webmanifest", "application/manifest+json") }
 
 // staticHandler serves the built frontend. Unknown paths get index.html so the
 // client-side router can handle them; hashed assets are cached for a year.

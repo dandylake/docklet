@@ -16,5 +16,7 @@ import './styles/base.css';
 import './styles/components.css';
 import './styles/mobile.css';
 import { App } from './app';
+import { registerServiceWorker } from './lib/pwa';
 
 render(<App />, document.getElementById('app')!);
+registerServiceWorker();

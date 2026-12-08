@@ -68,6 +68,10 @@ docker compose -f docker-compose.yml -f deploy/compose.https.yml up -d
 
 If you use your own reverse proxy or a tunnel such as `cloudflared`, set `DOCKLET_TRUSTED_PROXIES` to its address. Docklet then takes the visitor's IP address and HTTPS status from that proxy's headers, and from nowhere else.
 
+### Install as an app
+
+On HTTPS, Docklet can be installed as an app: in Chrome or Edge, choose Install from the address bar or the menu; on an iPhone or iPad, choose Share › Add to Home Screen in Safari. It opens in its own window, and shows a "Can't reach Docklet" page when the server is down. Browsers only offer Install over HTTPS (or on `localhost`), so over plain `http://` on a LAN address you get a home-screen shortcut at most.
+
 ## Configuration
 
 ### Mounts

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Docklet mobile — Resources</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.m-scroll::-webkit-scrollbar{width:6px;height:6px}
+.m-scroll::-webkit-scrollbar-track{background:transparent}
+.m-scroll::-webkit-scrollbar-thumb{background:rgba(232,234,237,0.18);border-radius:999px;border:2px solid transparent;background-clip:padding-box}
+@supports not selector(::-webkit-scrollbar){.m-scroll{scrollbar-width:thin;scrollbar-color:rgba(232,234,237,0.18) transparent}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #0A0B0D; color: #E8EAED; font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+<div class="m-scroll" style="position: absolute; inset: 0; overflow-y: auto; padding-bottom: 96px">
+<header style="position: sticky; top: 0; z-index: 3; background: rgba(10,11,13,0.95); backdrop-filter: blur(12px); border-bottom: 1px solid #1E2025; display: flex; flex-direction: column; gap: 10px; padding: 6px 16px 12px">
+<a href="MobileMore.dc.html" style="display: flex; align-items: center; gap: 2px; margin-left: -8px; min-height: 40px; padding: 0 8px; align-self: flex-start; color: #A9C3FF; text-decoration: none; font-size: 15px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>More</a>
+<span style="display: flex; align-items: flex-end; gap: 8px"><span style="display: flex; flex-direction: column; flex: 1"><h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em">{{title}}</h1><span style="font-size: 12px; color: #8A919E">{{subtitle}}</span></span><sc-if value="{{hasAdd}}" hint-placeholder-val="{{ true }}"><button style="height: 36px; padding: 0 14px; border-radius: 18px; border: 0; background: #1E2025; color: #E8EAED; font-size: 13px; font-weight: 600">{{addLabel}}</button></sc-if></span>
+<label style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 12px; background: #141519; border: 1px solid #1E2025"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A919E" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input aria-label="Filter" placeholder="{{searchPh}}" style="flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #E8EAED; font: inherit; font-size: 15px"></label>
+<div role="group" aria-label="Filter" class="m-scroll" style="display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px"><sc-for list="{{chips}}" as="c" hint-placeholder-count="3"><button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.label}}<span style="{{c.countStyle}}">{{c.count}}</span></button></sc-for></div>
+</header>
+<div style="display: flex; flex-direction: column; padding: 4px 12px 16px">
+<sc-if value="{{hasCallout}}" hint-placeholder-val="{{ true }}"><div style="display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 14px; border-radius: 16px; background: rgba(245,165,36,0.08); border: 1px solid rgba(245,165,36,0.28)"><span style="display: flex; flex-direction: column; gap: 2px; flex: 1"><span style="font-size: 15px; font-weight: 600">{{co.title}}</span><span style="font-size: 12px; line-height: 1.4; color: #C4C8CF">{{co.sub}}</span></span><button onClick="{{openPrune}}" style="height: 38px; padding: 0 14px; border-radius: 10px; border: 0; background: #26282D; color: #E8EAED; font-size: 13px; font-weight: 600; flex: none">{{co.action}}</button></div></sc-if>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<span style="display: flex; justify-content: space-between; padding: 14px 6px 6px"><span style="font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #8A919E">{{g.title}}</span><span style="font-size: 12px; color: #8A919E">{{g.note}}</span></span>
+<div style="display: flex; flex-direction: column; border-radius: 16px; background: #141519; border: 1px solid #1E2025; overflow: hidden"><sc-for list="{{g.rows}}" as="r" hint-placeholder-count="4"><a href="{{r.href}}" onClick="{{r.tap}}" style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; box-sizing: border-box; border-top: 1px solid #1E2025; margin-top: -1px; color: #E8EAED; text-decoration: none"><span style="{{r.iconBox}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.icon}}"></path></svg></span><span style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0"><span style="display: flex; align-items: center; gap: 8px; min-width: 0"><span style="{{r.titleStyle}}">{{r.title}}</span><sc-if value="{{r.hasTag}}" hint-placeholder-val="{{ false }}"><span style="{{r.tagStyle}}">{{r.tag}}</span></sc-if></span><span style="font-size: 12px; color: #8A919E; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.sub}}</span></span><span style="{{r.rightStyle}}">{{r.right}}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4A4F59" stroke-width="2.4" aria-hidden="true" style="flex: none"><path d="m9 6 6 6-6 6"></path></svg></a></sc-for></div>
+</sc-for>
+</div>
+</div>
+<nav aria-label="Main" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; height: 64px; padding: 0 6px 10px; box-sizing: border-box">
+<svg aria-hidden="true" width="390" height="82" viewBox="0 0 390 82" style="position: absolute; left: 0; top: -18px; pointer-events: none"><path d="M0 18H148C164 18 168 0 195 0C222 0 226 18 242 18H390V82H0Z" fill="#101114"></path><path d="M0 18.5H148C164 18.5 168 0.5 195 0.5C222 0.5 226 18.5 242 18.5H390" fill="none" stroke="#26282D"></path></svg>
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5"><a href="{{t.href}}" aria-current="{{t.current}}" style="{{t.style}}"><span style="{{t.iconWrap}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{t.sw}}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.icon}}"></path></svg></span><span style="font-size: 10px; font-weight: 500">{{t.label}}</span></a></sc-for>
+</nav>
+<sc-if value="{{pruneOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; justify-content: flex-end">
+<button onClick="{{closeAll}}" aria-label="Close" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(0,0,0,0.6)"></button>
+<div role="dialog" aria-label="{{pr.title}}" style="position: relative; display: flex; flex-direction: column; gap: 12px; padding: 8px 16px 28px; border-radius: 22px 22px 0 0; background: #17181C; border-top: 1px solid #2C2F36">
+<span aria-hidden="true" style="align-self: center; width: 36px; height: 5px; border-radius: 3px; background: #3A3E46"></span>
+<span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 18px; font-weight: 600">{{pr.title}}</span><span style="font-size: 13px; line-height: 1.45; color: #C4C8CF">{{pr.sub}}</span></span>
+<div style="display: flex; flex-direction: column; border-radius: 14px; background: #1E2025; overflow: hidden"><sc-for list="{{pr.items}}" as="p" hint-placeholder-count="3"><button onClick="{{p.toggle}}" role="checkbox" aria-checked="{{p.on}}" style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px; border: 0; border-bottom: 1px solid #26282D; background: none; color: #E8EAED; font: inherit; text-align: left"><span style="{{p.box}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.4" aria-hidden="true" style="{{p.tick}}"><path d="m5 12 5 5 9-10"></path></svg></span><span style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{p.name}}</span><span style="font-size: 12px; color: #8A919E">{{p.sub}}</span></span><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C4C8CF">{{p.size}}</span></button></sc-for></div>
+<button style="height: 52px; border-radius: 14px; border: 0; background: #F0616D; color: #0A0B0D; font-size: 15px; font-weight: 600">{{pr.confirm}}</button>
+<button onClick="{{closeAll}}" style="height: 50px; border-radius: 14px; border: 0; background: #26282D; color: #E8EAED; font-size: 15px; font-weight: 600">Cancel</button>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"kind":{"editor":null,"default":"images"},"prune":{"editor":null,"default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { kind: (p && p.kind) || 'images', filter: 'All', prune: !!(p && p.prune), skip: {} }; }
+  renderVals() {
+    const MUTED = '#8A919E', A = '#F5A524', B = '#4C82FB', G = '#2EBD85';
+    const kind = this.state.kind;
+    const st = this.state;
+    const box = (c, bg) => 'width: 36px; height: 36px; flex: none; border-radius: 10px; display: grid; place-items: center; background: ' + bg + '; color: ' + c;
+    const IC = { images: 'M4 7l8-4 8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4', volumes: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6', networks: 'M12 4v5M5 20v-4h14v4M12 9a2 2 0 1 0 0 .01M12 11v5' };
+    const mk = (title, sub, right, used, tag, href) => ({ title, sub, right, tag: tag || '', hasTag: !!tag, href: href || '#', tap: () => {}, icon: IC[kind], used,
+      titleStyle: "font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: " + (used ? '#E8EAED' : '#C4C8CF'),
+      tagStyle: 'flex: none; padding: 1px 6px; border-radius: 5px; font-size: 11px; font-weight: 600; background: ' + (tag === 'Unused' || tag === 'Dangling' ? 'rgba(245,165,36,0.14); color: ' + A : '#1E2025; color: ' + MUTED),
+      rightStyle: "flex: none; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: " + (used ? '#C4C8CF' : A),
+      iconBox: used ? box('#A9C3FF', 'rgba(76,130,251,0.12)') : box(A, 'rgba(245,165,36,0.12)') });
+    let D;
+    if (kind === 'images') {
+      const unused = [mk('home-assistant:2024.10', 'replaced by 2024.11 · 34 days old', '1.6 GB', false, 'Unused'), mk('nextcloud:28-apache', 'replaced by 29-apache · 52 days old', '1.1 GB', false, 'Unused'), mk('<none>  sha256:3f9a…', 'left over from a build', '96 MB', false, 'Dangling'), mk('<none>  sha256:b21c…', 'left over from a build', '72 MB', false, 'Dangling'), mk('<none>  sha256:e07d…', 'left over from a build', '32 MB', false, 'Dangling')];
+      const inuse = [['home-assistant:2024.11', 'homeassistant', '1.9 GB'], ['nextcloud:29-apache', 'cloud/nextcloud', '1.3 GB'], ['grafana/grafana:11.2', 'monitoring/grafana', '482 MB'], ['postgres:16', 'cloud/postgres', '438 MB'], ['louislam/uptime-kuma:1', 'monitoring/uptime-kuma', '412 MB'], ['pihole/pihole:2024.07', 'pihole', '312 MB'], ['prom/prometheus:v2.54', 'monitoring/prometheus', '271 MB'], ['acme/worker:2.3', 'media/worker', '212 MB']].map(([n, u, s]) => mk(n, 'used by ' + u, s, true));
+      D = { title: 'Images', subtitle: '19 images · 9.8 GB on disk', searchPh: 'Name or tag', addLabel: 'Pull', counts: { All: 19, 'In use': 14, Unused: 5 },
+        groups: [{ title: 'Not used by any container', note: '2.9 GB', rows: unused, k: 'Unused' }, { title: 'In use', note: '14 · showing largest', rows: inuse, k: 'In use' }],
+        co: { title: '2.9 GB can be freed', sub: '2 old versions and 3 leftover build layers', action: 'Clean up' },
+        pr: { title: 'Remove unused images', sub: 'Nothing running uses these. You can pull them again later.', items: unused.map((u) => [u.title, u.sub, u.right]) } };
+    } else if (kind === 'volumes') {
+      const unused = [mk('old_mariadb', 'no container · created Aug 2', '1.2 GB', false, 'Unused')];
+      const inuse = [['cloud_nextcloud', 'cloud/nextcloud → /var/www/html', '38 GB'], ['monitoring_prometheus', 'monitoring/prometheus → /prometheus', '3.1 GB'], ['cloud_db', 'cloud/postgres → /var/lib/postgresql/data', '2.4 GB'], ['homeassistant_config', 'homeassistant → /config', '410 MB'], ['kuma-data', 'monitoring/uptime-kuma → /app/data', '220 MB'], ['worker-cache', 'media/worker → /app/.cache', '120 MB'], ['monitoring_grafana', 'monitoring/grafana → /var/lib/grafana', '64 MB'], ['pihole_etc', 'pihole → /etc/pihole', '18 MB'], ['traefik_certs', 'edge/traefik → /certs', '1 MB']].map(([n, u, s]) => mk(n, u, s, true, '', 'MobileFiles.dc.html'));
+      D = { title: 'Volumes', subtitle: '10 volumes · 46 GB', searchPh: 'Name or container', addLabel: 'New', counts: { All: 10, 'In use': 9, Unused: 1 },
+        groups: [{ title: 'Not attached', note: '1.2 GB', rows: unused, k: 'Unused' }, { title: 'In use', note: 'tap to browse files', rows: inuse, k: 'In use' }],
+        co: { title: 'old_mariadb isn’t attached', sub: '1.2 GB · last used by a container removed Nov 3', action: 'Review' },
+        pr: { title: 'Remove unused volumes', sub: 'Deleting a volume deletes its data. Browse it first if unsure.', items: unused.map((u) => [u.title, u.sub, u.right]) } };
+    } else {
+      const custom = [['cloud_default', 'bridge · 172.20.0.0/16 · nextcloud, postgres, redis', '3'], ['media_default', 'bridge · 172.21.0.0/16 · worker, imgproxy', '2'], ['monitoring_default', 'bridge · 172.22.0.0/16 · grafana, prometheus, uptime-kuma', '3'], ['edge_proxy', 'bridge · 172.23.0.0/16 · traefik, nginx-proxy, nextcloud', '3']].map(([n, s, c]) => mk(n, s, c, true));
+      const unused = [mk('test_net', 'bridge · 172.30.0.0/16 · no containers', '0', false, 'Unused')];
+      const sys = [mk('bridge', 'default · homeassistant, mosquitto', '2', true, 'Built in'), mk('host', 'shares the host’s network · pihole', '1', true, 'Built in'), mk('none', 'no networking', '0', true, 'Built in')];
+      D = { title: 'Networks', subtitle: '8 networks · 1 unused', searchPh: 'Name, subnet or container', addLabel: 'New', counts: { All: 8, 'In use': 7, Unused: 1 },
+        groups: [{ title: 'Compose and custom', note: 'containers', rows: custom, k: 'In use' }, { title: 'Unused', note: '', rows: unused, k: 'Unused' }, { title: 'Built in', note: 'can’t be removed', rows: sys, k: 'In use' }],
+        co: null, pr: { title: 'Remove unused networks', sub: '', items: unused.map((u) => [u.title, u.sub, u.right]) } };
+    }
+    const f = st.filter;
+    const groups = D.groups.filter((g) => f === 'All' || g.k === f);
+    const chips = ['All', 'In use', 'Unused'].map((label) => { const on = f === label;
+      return { label, count: D.counts[label], on: on ? 'true' : 'false', pick: () => this.setState({ filter: label }),
+        countStyle: "margin-left: 6px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: " + (label === 'Unused' ? A : on ? '#C4C8CF' : MUTED),
+        style: 'flex: none; height: 34px; padding: 0 14px; border-radius: 17px; font-size: 13px; font-weight: 500; border: 1px solid ' + (on ? '#3A3E46' : '#1E2025') + '; background: ' + (on ? '#26282D' : 'none') + '; color: ' + (on ? '#E8EAED' : '#C4C8CF') }; });
+    const items = D.pr.items.map(([name, sub, size]) => { const on = !st.skip[name];
+      return { name, sub, size, on: on ? 'true' : 'false', toggle: () => this.setState({ skip: { ...st.skip, [name]: on } }), tick: on ? '' : 'opacity: 0',
+        box: 'width: 20px; height: 20px; flex: none; border-radius: 5px; display: grid; place-items: center; border: 1.5px solid ' + (on ? B : '#4A4F59') + '; background: ' + (on ? B : 'none') }; });
+    const n = items.filter((i) => i.on === 'true').length;
+    const pr = { ...D.pr, items, confirm: n ? (kind === 'images' ? 'Remove ' + n + ' image' + (n > 1 ? 's' : '') : 'Remove ' + n + ' volume' + (n > 1 ? 's' : '')) : 'Nothing selected' };
+    const ic = { home: 'M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', box: 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8', plus: 'M12 5v14M5 12h14', folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', more: 'M5 12h.01M12 12h.01M19 12h.01' };
+    const tabs = [['Home', ic.home, 'MobileDashboard.dc.html'], ['Containers', ic.box, 'MobileContainers.dc.html'], ['Run', ic.plus, 'MobileRun.dc.html'], ['Files', ic.folder, 'MobileFiles.dc.html'], ['More', ic.more, 'MobileMore.dc.html']].map(([label, icon, href]) => {
+      const on = label === 'More', run = label === 'Run';
+      return { label, icon, href, current: on ? 'page' : 'false', sw: run ? '2.6' : on ? '2.2' : '1.8',
+        style: 'position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 44px; justify-content: flex-end; text-decoration: none; color: ' + (on ? '#E8EAED' : run ? '#C4C8CF' : MUTED),
+        iconWrap: run ? 'position: absolute; left: 50%; top: -21px; transform: translateX(-50%); width: 48px; height: 48px; border-radius: 50%; background: ' + B + '; color: #FFFFFF; display: grid; place-items: center; box-shadow: 0 8px 22px rgba(76,130,251,0.45)' : 'display: grid; place-items: center; height: 26px' + (on ? '; color: ' + B : '') };
+    });
+    return { title: D.title, subtitle: D.subtitle, searchPh: D.searchPh, addLabel: D.addLabel, hasAdd: true, chips, groups, tabs,
+      hasCallout: !!D.co && f !== 'In use', co: D.co || { title: '', sub: '', action: '' }, pr, pruneOpen: st.prune,
+      openPrune: () => this.setState({ prune: true }), closeAll: () => this.setState({ prune: false }) };
+  }
+}
+</script>
+</body>
+</html>

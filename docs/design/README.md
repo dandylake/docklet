@@ -33,7 +33,55 @@ Sample data on every board (container names, sizes, IPs, dates) is illustrative.
 | 18-states.png | States.dc.html | Problem, empty, loading and notification states | 3–4 |
 | 19-app-icon-options.png | Icons.dc.html | Icon options; option 06 "Prompt" was chosen | — |
 
-## States the images don't show
+## Mobile boards (390 × 844)
+
+Added 8 Dec 2026. These are the phone layouts used up to 640 px wide; `docs/PLAN-M7.md` is the build plan. Home and its quick actions sheet are already built. The images are in `png/mobile/`.
+
+Several boards are the same component shown in another state through a `<dc-import>` with a prop (`select-mode`, `tab`, `view`, `kind`, `page`, `prune`). The source with the markup and sample data is the component named in the Screen column; the small wrapper files only set the prop.
+
+| Image | Source | Screen |
+| --- | --- | --- |
+| m01-home.png | MobileDashboard.dc.html | Home (built; see design-diff) |
+| m02-quick-actions-sheet.png | MobileDashboardSheet.dc.html | Home › quick actions sheet (built) |
+| m03-home-full-scroll.png | MobileDashboardFull.dc.html | Home, whole page scrolled (built) |
+| m04-containers.png | MobileContainers.dc.html | Containers: filters, project groups, swipe actions, ⋮ sheet |
+| m05-containers-selecting.png | MobileContainersSelect.dc.html | Containers in select mode, bulk action bar |
+| m06-container-logs.png | MobileContainerDetail.dc.html | Container detail › Logs (also the ⋯ sheet) |
+| m07-container-stats.png | MobileContainerDetailStats.dc.html | Container detail › Stats |
+| m08-container-console.png | MobileContainerDetailConsole.dc.html | Container detail › Console |
+| m09-container-details.png | MobileContainerDetailDetails.dc.html | Container detail › Details |
+| m10-run.png | MobileRun.dc.html | Run › Compose (also docker run mode) |
+| m11-run-template-picker.png | MobileRunPicker.dc.html | Run › template picker sheet |
+| m12-run-template-values.png | MobileRunValues.dc.html | Run › Template values |
+| m13-run-templates.png | MobileRunTemplates.dc.html | Run › Templates tab |
+| m14-files.png | MobileFiles.dc.html | Files: folder, path bar, upload card, + sheet |
+| m15-files-zip-actions.png | MobileFilesSheet.dc.html | Files › row actions sheet (archive) |
+| m16-files-selecting.png | MobileFilesSelect.dc.html | Files in select mode, bulk bar |
+| m17-files-move-to.png | MobileFilesMove.dc.html | Files › Move to sheet |
+| m18-editor.png | MobileEditor.dc.html | Editor: full screen, key bar |
+| m19-editor-find-and-replace.png | MobileEditorFind.dc.html | Editor › find and replace |
+| m20-editor-save.png | MobileEditorSave.dc.html | Editor › save sheet for a project compose.yaml |
+| m21-more.png | MobileMore.dc.html | More page (replaces the More sheet) |
+| m22-images.png | MobileResources.dc.html | Images (the shared list component; `kind` prop) |
+| m23-images-clean-up.png | MobileImagesPrune.dc.html | Images › clean-up sheet |
+| m24-volumes.png | MobileVolumes.dc.html | Volumes |
+| m25-networks.png | MobileNetworks.dc.html | Networks |
+| m26-sign-in.png | MobileAuth.dc.html | Sign in (the shared sign-in and setup component; `view` prop) |
+| m27-sign-in-two-factor.png | MobileLogin2FA.dc.html | Sign in › two-factor code |
+| m28-setup-code.png | MobileSetup1.dc.html | Setup › setup code |
+| m29-setup-password.png | MobileSetup2.dc.html | Setup › password |
+| m30-setup-two-factor.png | MobileSetup3.dc.html | Setup › two-factor |
+| m31-settings-security.png | MobileSettings.dc.html | Settings › Security (the shared settings component; `page` prop) |
+| m32-settings-general.png | MobileSettingsGeneral.dc.html | Settings › General |
+| m33-settings-hosts.png | MobileSettingsHosts.dc.html | Settings › Hosts |
+| m34-settings-activity.png | MobileSettingsActivity.dc.html | Settings › Activity |
+| m35-settings-about.png | MobileSettingsAbout.dc.html | Settings › About |
+
+States the mobile images don't show (open them in the source): the Containers ⋮ sheet; the container ⋯ sheet; Wrap, Follow and the level chips in Logs; docker run mode on Run and the "Show compose.yaml" preview; the Files + sheet (upload, new file, new folder); the wrong-password error on Sign in; the QR code and key on Setup › two-factor; 2FA turned off on Security; the Activity filters.
+
+Fonts in the mobile PNGs fell back to the system sans and mono because the renderer had no network; the sources name Inter and JetBrains Mono.
+
+## States the desktop images don't show
 
 The PNGs capture each board's default state. These appear only after a click; find them in the source files:
 

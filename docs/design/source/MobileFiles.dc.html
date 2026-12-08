@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Docklet mobile — Files</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.m-scroll::-webkit-scrollbar{width:6px;height:6px}
+.m-scroll::-webkit-scrollbar-track{background:transparent}
+.m-scroll::-webkit-scrollbar-thumb{background:rgba(232,234,237,0.18);border-radius:999px;border:2px solid transparent;background-clip:padding-box}
+@supports not selector(::-webkit-scrollbar){.m-scroll{scrollbar-width:thin;scrollbar-color:rgba(232,234,237,0.18) transparent}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #0A0B0D; color: #E8EAED; font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+<div class="m-scroll" style="position: absolute; inset: 0; overflow-y: auto; padding-bottom: 150px">
+<header style="position: sticky; top: 0; z-index: 3; background: rgba(10,11,13,0.95); backdrop-filter: blur(12px); border-bottom: 1px solid #1E2025; display: flex; flex-direction: column; gap: 10px; padding: 10px 16px 10px">
+<sc-if value="{{notSelecting}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
+<span style="display: flex; flex-direction: column; flex: 1; min-width: 0"><h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em">media</h1><span style="font-size: 12px; color: #8A919E">9 items · 1.1 GB</span></span>
+<button onClick="{{startSelect}}" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 0; background: #1E2025; color: #E8EAED; font-size: 13px; font-weight: 600">Select</button>
+<button onClick="{{openAdd}}" aria-label="Upload or create" style="width: 36px; height: 36px; border-radius: 18px; border: 0; background: #1E2025; color: #E8EAED; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+</div>
+</sc-if>
+<sc-if value="{{selecting}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
+<button onClick="{{selectAll}}" style="height: 36px; padding: 0 4px; border: 0; background: none; color: #A9C3FF; font-size: 15px">Select all</button>
+<span style="flex: 1; display: flex; flex-direction: column; align-items: center"><span style="font-size: 16px; font-weight: 600">{{selTitle}}</span><span style="font-size: 12px; color: #8A919E">{{selSize}}</span></span>
+<button onClick="{{endSelect}}" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 0; background: #1E2025; color: #E8EAED; font-size: 13px; font-weight: 600">Done</button>
+</div>
+</sc-if>
+<nav aria-label="Path" class="m-scroll" style="display: flex; align-items: center; gap: 2px; overflow-x: auto; margin: 0 -16px; padding: 0 12px; white-space: nowrap"><sc-for list="{{crumbs}}" as="c" hint-placeholder-count="3"><span style="display: flex; align-items: center; gap: 2px"><button style="{{c.style}}">{{c.label}}</button><sc-if value="{{c.sep}}" hint-placeholder-val="{{ true }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#4A4F59" stroke-width="2.5" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></sc-if></span></sc-for></nav>
+<div style="display: flex; gap: 8px"><label style="display: flex; align-items: center; gap: 8px; flex: 1; height: 38px; padding: 0 12px; border-radius: 12px; background: #141519; border: 1px solid #1E2025"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8A919E" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input aria-label="Search this folder" placeholder="Search this folder" style="flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #E8EAED; font: inherit; font-size: 15px"></label><button style="height: 38px; padding: 0 12px; border-radius: 12px; border: 1px solid #1E2025; background: #141519; color: #C4C8CF; font-size: 13px; display: flex; align-items: center; gap: 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M14 6h7M14 12h5M14 18h3"></path></svg>Name</button></div>
+</header>
+
+<div style="display: flex; flex-direction: column; margin: 10px 12px 0; border-radius: 16px; background: #141519; border: 1px solid #1E2025; overflow: hidden">
+<sc-for list="{{files}}" as="f" hint-placeholder-count="9">
+<div style="{{f.rowStyle}}">
+<sc-if value="{{f.selecting}}" hint-placeholder-val="{{ false }}"><button onClick="{{f.toggle}}" role="checkbox" aria-checked="{{f.sel}}" aria-label="{{f.selLabel}}" style="{{f.check}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" aria-hidden="true" style="{{f.checkIcon}}"><path d="m5 12 5 5 9-10"></path></svg></button></sc-if>
+<a href="{{f.href}}" onClick="{{f.tap}}" style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; min-height: 60px; color: #E8EAED; text-decoration: none"><span style="{{f.iconBox}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="{{f.iconFill}}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{f.icon}}"></path></svg></span><span style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0"><span style="font-size: 15px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{f.name}}</span><span style="font-size: 12px; color: #8A919E">{{f.meta}}</span></span></a>
+<sc-if value="{{f.notSelecting}}" hint-placeholder-val="{{ true }}"><button onClick="{{f.menu}}" aria-label="{{f.menuLabel}}" style="width: 40px; height: 44px; flex: none; margin-right: -8px; border: 0; background: none; color: #8A919E; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="12" cy="19" r="1.8"></circle></svg></button></sc-if>
+</div>
+</sc-for>
+</div>
+<span style="display: block; text-align: center; font-size: 11px; color: #5B616B; padding: 14px 0">Long-press a file to start selecting</span>
+</div>
+
+<sc-if value="{{showUpload}}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; left: 12px; right: 12px; bottom: 84px; z-index: 3; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 16px; background: #1A1C21; border: 1px solid #2C2F36; box-shadow: 0 10px 28px rgba(0,0,0,0.55)">
+<span style="display: flex; align-items: center; gap: 10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4C82FB" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"></path></svg><span style="display: flex; flex-direction: column; flex: 1; min-width: 0"><span style="font-size: 14px; font-weight: 600">Uploading photos-2024.zip</span><span style="font-size: 12px; color: #8A919E">310 of 500 MB · 62% · resumes if you lose signal</span></span><button aria-label="Pause upload" style="width: 36px; height: 36px; border-radius: 18px; border: 0; background: #26282D; color: #E8EAED; display: grid; place-items: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z"></path></svg></button></span>
+<span style="height: 4px; border-radius: 2px; background: #26282D; overflow: hidden"><span style="display: block; width: 62%; height: 100%; background: #4C82FB"></span></span>
+</div>
+</sc-if>
+
+<sc-if value="{{notSelecting}}" hint-placeholder-val="{{ true }}">
+<nav aria-label="Main" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; height: 64px; padding: 0 6px 10px; box-sizing: border-box">
+<svg aria-hidden="true" width="390" height="82" viewBox="0 0 390 82" style="position: absolute; left: 0; top: -18px; pointer-events: none"><path d="M0 18H148C164 18 168 0 195 0C222 0 226 18 242 18H390V82H0Z" fill="#101114"></path><path d="M0 18.5H148C164 18.5 168 0.5 195 0.5C222 0.5 226 18.5 242 18.5H390" fill="none" stroke="#26282D"></path></svg>
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5"><a href="{{t.href}}" aria-current="{{t.current}}" style="{{t.style}}"><span style="{{t.iconWrap}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{t.sw}}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.icon}}"></path></svg></span><span style="font-size: 10px; font-weight: 500">{{t.label}}</span></a></sc-for>
+</nav>
+</sc-if>
+
+<sc-if value="{{selecting}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-template-columns: repeat(5, 1fr); padding: 8px 6px 22px; background: #101114; border-top: 1px solid #26282D">
+<sc-for list="{{bulk}}" as="b" hint-placeholder-count="5"><button onClick="{{b.go}}" style="{{b.style}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{b.icon}}"></path></svg><span style="font-size: 11px; font-weight: 500">{{b.label}}</span></button></sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; justify-content: flex-end">
+<button onClick="{{closeAll}}" aria-label="Close" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(0,0,0,0.6)"></button>
+<div role="dialog" aria-label="{{mf.name}}" style="position: relative; display: flex; flex-direction: column; gap: 12px; padding: 8px 16px 28px; border-radius: 22px 22px 0 0; background: #17181C; border-top: 1px solid #2C2F36">
+<span aria-hidden="true" style="align-self: center; width: 36px; height: 5px; border-radius: 3px; background: #3A3E46"></span>
+<span style="display: flex; align-items: center; gap: 12px"><span style="width: 44px; height: 44px; border-radius: 12px; background: rgba(245,165,36,0.14); color: #F5A524; display: grid; place-items: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{mf.icon}}"></path></svg></span><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 17px; font-weight: 600">{{mf.name}}</span><span style="font-size: 12px; color: #8A919E">{{mf.meta}}</span></span></span>
+<div style="display: flex; flex-direction: column; border-radius: 14px; background: #1E2025; overflow: hidden"><sc-for list="{{itemMenu}}" as="m" hint-placeholder-count="5"><button onClick="{{m.go}}" style="{{m.style}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{m.icon}}"></path></svg><span style="flex: 1; text-align: left">{{m.label}}</span><span style="font-size: 12px; color: #8A919E">{{m.note}}</span></button></sc-for></div>
+<button onClick="{{closeAll}}" style="height: 50px; border-radius: 14px; border: 0; background: #26282D; color: #E8EAED; font-size: 15px; font-weight: 600">Cancel</button>
+</div></div>
+</sc-if>
+
+<sc-if value="{{addOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; justify-content: flex-end">
+<button onClick="{{closeAll}}" aria-label="Close" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(0,0,0,0.6)"></button>
+<div role="dialog" aria-label="Add to media" style="position: relative; display: flex; flex-direction: column; gap: 12px; padding: 8px 16px 28px; border-radius: 22px 22px 0 0; background: #17181C; border-top: 1px solid #2C2F36">
+<span aria-hidden="true" style="align-self: center; width: 36px; height: 5px; border-radius: 3px; background: #3A3E46"></span>
+<span style="font-size: 17px; font-weight: 600">Add to media</span>
+<div style="display: flex; flex-direction: column; border-radius: 14px; background: #1E2025; overflow: hidden"><sc-for list="{{addMenu}}" as="m" hint-placeholder-count="5"><button onClick="{{m.go}}" style="{{m.style}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{m.icon}}"></path></svg><span style="flex: 1; text-align: left">{{m.label}}</span><span style="font-size: 12px; color: #8A919E">{{m.note}}</span></button></sc-for></div>
+<span style="font-size: 12px; line-height: 1.45; color: #8A919E">Big files go up in 50 MB pieces and pick up where they stopped if the connection drops.</span>
+</div></div>
+</sc-if>
+
+<sc-if value="{{moveOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; justify-content: flex-end">
+<button onClick="{{closeAll}}" aria-label="Close" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(0,0,0,0.6)"></button>
+<div role="dialog" aria-label="Move 2 items" style="position: relative; height: 640px; display: flex; flex-direction: column; gap: 12px; padding: 8px 16px 28px; border-radius: 22px 22px 0 0; background: #17181C; border-top: 1px solid #2C2F36; box-sizing: border-box">
+<span aria-hidden="true" style="align-self: center; width: 36px; height: 5px; border-radius: 3px; background: #3A3E46"></span>
+<span style="display: flex; align-items: center; justify-content: space-between"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 17px; font-weight: 600">Move 2 items</span><span style="font-size: 12px; color: #8A919E">thumbnails.zip, backup-2026-12-01.tar.gz</span></span><button aria-label="New folder" style="width: 36px; height: 36px; border-radius: 18px; border: 0; background: #26282D; color: #E8EAED; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 10v6M9 13h6"></path></svg></button></span>
+<div style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border-radius: 12px; background: #0E0F12; border: 1px solid #2C2F36"><button aria-label="Up one folder" style="width: 28px; height: 28px; border-radius: 8px; border: 0; background: #26282D; color: #E8EAED; display: grid; place-items: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></button><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #E8EAED">/srv/backups</span></div>
+<div class="m-scroll" style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; border-radius: 14px; background: #1E2025"><sc-for list="{{dests}}" as="d" hint-placeholder-count="5"><button style="{{d.style}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="{{d.fill}}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg><span style="flex: 1; text-align: left">{{d.name}}</span><span style="font-size: 12px; color: #8A919E">{{d.note}}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4A4F59" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button></sc-for></div>
+<span style="font-size: 12px; color: #8A919E">930 MB · 84 GB free on this disk · a name clash asks before replacing</span>
+<div style="display: grid; grid-template-columns: 1fr 2fr; gap: 10px"><button onClick="{{closeAll}}" style="height: 50px; border-radius: 14px; border: 0; background: #26282D; color: #E8EAED; font-size: 15px; font-weight: 600">Cancel</button><button style="height: 50px; border-radius: 14px; border: 0; background: #4C82FB; color: #FFFFFF; font-size: 15px; font-weight: 600">Move to /srv/backups</button></div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":null,"default":"list"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); const v = (p && p.view) || 'list'; const two = { 'thumbnails.zip': true, 'backup-2026-12-01.tar.gz': true };
+    this.state = { selecting: v === 'select' || v === 'move', sel: v === 'select' || v === 'move' ? two : {}, menu: v === 'sheet' ? 'thumbnails.zip' : '', add: false, move: v === 'move', upload: v === 'list' }; }
+  renderVals() {
+    const B = '#4C82FB', R = '#F0616D', A = '#F5A524', MUTED = '#8A919E';
+    const st = this.state, selecting = st.selecting, sel = st.sel;
+    const I = { folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', file: 'M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5', archive: 'M5 4h14v16H5zM12 4v2M12 8v2M12 12v2M10.5 16h3v2h-3z', code: 'M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M10 13l-2 2 2 2M14 13l2 2-2 2', text: 'M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M8 13h8M8 17h5' };
+    const raw = [
+      ['data', 'folder', 'Folder · 1,204 items', 0], ['imgproxy', 'folder', 'Folder · 3 items', 0], ['worker', 'folder', 'Folder · 6 items', 0],
+      ['backup-2026-12-01.tar.gz', 'archive', '812 MB · Dec 1, 03:00', 812], ['thumbnails.zip', 'archive', '48 MB · Nov 29, 18:42', 48],
+      ['compose.yaml', 'code', '1.2 KB · Nov 28, 09:14', 0], ['config.yaml', 'code', '640 B · Nov 28, 09:20', 0], ['README.md', 'text', '2.1 KB · Oct 3', 0], ['worker.log', 'text', '3.4 MB · just now', 3]
+    ];
+    const tone = { folder: ['#A9C3FF', 'rgba(76,130,251,0.14)', 'rgba(76,130,251,0.25)'], archive: [A, 'rgba(245,165,36,0.14)', 'none'], code: ['#C4C8CF', '#1E2025', 'none'], text: ['#C4C8CF', '#1E2025', 'none'] };
+    const files = raw.map(([name, kind, meta, mb]) => { const on = !!sel[name]; const [c, bg, fill] = tone[kind];
+      return { name, meta, icon: I[kind], iconFill: fill, selecting, notSelecting: !selecting, sel: on ? 'true' : 'false', selLabel: 'Select ' + name, menuLabel: 'Actions for ' + name,
+        iconBox: 'width: 40px; height: 40px; flex: none; border-radius: 10px; display: grid; place-items: center; background: ' + bg + '; color: ' + c,
+        rowStyle: 'display: flex; align-items: center; gap: 12px; padding: 0 14px; border-top: 1px solid #1E2025; margin-top: -1px; background: ' + (on ? '#18233A' : '#141519'),
+        check: 'width: 24px; height: 24px; flex: none; border-radius: 50%; padding: 0; display: grid; place-items: center; border: 2px solid ' + (on ? B : '#4A4F59') + '; background: ' + (on ? B : 'none'),
+        checkIcon: on ? '' : 'opacity: 0', toggle: () => this.setState({ sel: { ...sel, [name]: !on } }),
+        href: selecting ? '#' : kind === 'folder' ? '#' : kind === 'archive' ? '#' : 'MobileEditor.dc.html',
+        tap: selecting ? () => this.setState({ sel: { ...sel, [name]: !on } }) : kind === 'archive' ? () => this.setState({ menu: name }) : () => {},
+        menu: () => this.setState({ menu: name }) }; });
+    const crumbs = ['/', 'srv', 'stacks', 'media'].map((label, i, a) => ({ label, sep: i < a.length - 1, style: 'height: 30px; padding: 0 8px; border: 0; border-radius: 8px; font-size: 13px; background: ' + (i === a.length - 1 ? '#1E2025' : 'none') + '; color: ' + (i === a.length - 1 ? '#E8EAED' : '#A9C3FF') + (i === 0 ? "; font-family: 'JetBrains Mono', monospace" : '') }));
+    const picked = raw.filter((r) => sel[r[0]]);
+    const mb = picked.reduce((s, r) => s + r[3], 0);
+    const bi = (label, icon, go, danger) => ({ label, icon, go: go || (() => {}), style: 'display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 52px; justify-content: center; border: 0; background: none; color: ' + (picked.length ? (danger ? R : '#E8EAED') : '#4A4F59') });
+    const bulk = [bi('Move', 'M5 12h14M13 6l6 6-6 6', () => this.setState({ move: true })), bi('Copy', 'M8 8h11v11H8zM5 16V5h11'), bi('Download', 'M12 4v12M7 11l5 5 5-5M5 20h14'), bi('Compress', 'M5 4h14v16H5zM12 4v2M12 8v2M12 12v2M10.5 16h3v2h-3z'), bi('Delete', 'M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3', null, true)];
+    const row = (label, icon, note, go, danger, hi) => ({ label, icon, note: note || '', go: go || (() => {}), style: 'display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 16px; border: 0; border-bottom: 1px solid #26282D; background: ' + (hi ? 'rgba(76,130,251,0.1)' : 'none') + '; font: inherit; font-size: 15px; color: ' + (danger ? R : hi ? '#A9C3FF' : '#E8EAED') });
+    const mr = raw.find((r) => r[0] === st.menu);
+    const isArc = mr && mr[1] === 'archive';
+    const mf = mr ? { name: mr[0], meta: mr[2], icon: I[mr[1]] } : { name: '', meta: '', icon: '' };
+    const itemMenu = [
+      ...(isArc ? [row('Unzip here', 'M5 4h14v16H5zM12 4v2M12 8v2M12 12v2M10.5 16h3v2h-3z', '→ media/thumbnails/', null, false, true), row('Unzip to…', 'M5 12h14M13 6l6 6-6 6')] : [row('Open', 'M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z')]),
+      row('Download', 'M12 4v12M7 11l5 5 5-5M5 20h14', mr ? mr[2].split(' · ')[0] : ''), row('Rename', 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4'),
+      row('Move…', 'M5 12h14M13 6l6 6-6 6', '', () => this.setState({ menu: '', selecting: true, sel: { [st.menu]: true }, move: true })), row('Copy…', 'M8 8h11v11H8zM5 16V5h11'),
+      row('Permissions', 'M6 11h12v9H6zM9 11V7a3 3 0 0 1 6 0v4', '644 · 1000:1000'), row('Delete…', 'M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3', '', null, true)
+    ];
+    const addMenu = [row('Upload files', 'M12 16V4M7 9l5-5 5 5M5 20h14', 'from this phone'), row('Upload a folder', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 16v-5M9.5 13.5 12 11l2.5 2.5'), row('New file', 'M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M12 12v6M9 15h6'), row('New folder', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 10v6M9 13h6')];
+    const dests = [['daily', '14 items'], ['weekly', '6 items'], ['offsite-staging', 'empty'], ['old', '31 items']].map(([name, note], i) => ({ name, note, fill: 'rgba(76,130,251,0.25)', style: 'display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border: 0; border-bottom: 1px solid #26282D; background: none; color: #A9C3FF; font: inherit; font-size: 15px' }));
+    const ic = { home: 'M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', box: 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8', plus: 'M12 5v14M5 12h14', folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', more: 'M5 12h.01M12 12h.01M19 12h.01' };
+    const tabs = [['Home', ic.home, 'MobileDashboard.dc.html'], ['Containers', ic.box, 'MobileContainers.dc.html'], ['Run', ic.plus, 'MobileRun.dc.html'], ['Files', ic.folder, 'MobileFiles.dc.html'], ['More', ic.more, 'MobileMore.dc.html']].map(([label, icon, href]) => {
+      const on = label === 'Files', run = label === 'Run';
+      return { label, icon, href, current: on ? 'page' : 'false', sw: run ? '2.6' : on ? '2.2' : '1.8',
+        style: 'position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 44px; justify-content: flex-end; text-decoration: none; color: ' + (on ? '#E8EAED' : run ? '#C4C8CF' : MUTED),
+        iconWrap: run ? 'position: absolute; left: 50%; top: -21px; transform: translateX(-50%); width: 48px; height: 48px; border-radius: 50%; background: ' + B + '; color: #FFFFFF; display: grid; place-items: center; box-shadow: 0 8px 22px rgba(76,130,251,0.45)' : 'display: grid; place-items: center; height: 26px' + (on ? '; color: ' + B : '') };
+    });
+    return { files, crumbs, bulk, tabs, selecting, notSelecting: !selecting, itemMenu, addMenu, mf, dests,
+      selTitle: picked.length ? picked.length + ' selected' : 'Select items', selSize: picked.length ? (mb >= 1000 ? (mb / 1000).toFixed(1) + ' GB' : mb + ' MB') : 'Tap files to select',
+      startSelect: () => this.setState({ selecting: true, sel: {} }), endSelect: () => this.setState({ selecting: false, sel: {}, move: false }),
+      selectAll: () => this.setState({ sel: Object.fromEntries(raw.map((r) => [r[0], true])) }),
+      showUpload: st.upload && !selecting && !st.menu, menuOpen: !!mr, addOpen: st.add, moveOpen: st.move,
+      openAdd: () => this.setState({ add: true }), closeAll: () => this.setState({ menu: '', add: false, move: false }) };
+  }
+}
+</script>
+</body>
+</html>

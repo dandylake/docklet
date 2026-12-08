@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Docklet mobile — Containers</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.m-scroll::-webkit-scrollbar{width:6px;height:6px}
+.m-scroll::-webkit-scrollbar-track{background:transparent}
+.m-scroll::-webkit-scrollbar-thumb{background:rgba(232,234,237,0.18);border-radius:999px;border:2px solid transparent;background-clip:padding-box}
+@supports not selector(::-webkit-scrollbar){.m-scroll{scrollbar-width:thin;scrollbar-color:rgba(232,234,237,0.18) transparent}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #0A0B0D; color: #E8EAED; font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+<div class="m-scroll" style="position: absolute; inset: 0; overflow-y: auto; padding-bottom: 72px">
+
+<header style="position: sticky; top: 0; z-index: 3; background: rgba(10,11,13,0.94); backdrop-filter: blur(12px); border-bottom: 1px solid #1E2025; display: flex; flex-direction: column; gap: 10px; padding: 10px 16px 12px">
+<div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
+<span style="display: flex; flex-direction: column; flex: 1"><h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em">Containers</h1><span style="font-size: 12px; color: #8A919E">homelab-01 · 11 of 14 running</span></span>
+<button onClick="{{toggleSelect}}" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 0; background: #1E2025; color: #E8EAED; font-size: 13px; font-weight: 600">{{selectLabel}}</button>
+</div>
+<label style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 12px; background: #141519; border: 1px solid #1E2025"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A919E" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input aria-label="Filter containers" placeholder="Name, image or port" style="flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #E8EAED; font: inherit; font-size: 15px"></label>
+<div role="group" aria-label="Filter" class="m-scroll" style="display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px"><sc-for list="{{chips}}" as="c" hint-placeholder-count="4"><button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.label}}<span style="{{c.countStyle}}">{{c.count}}</span></button></sc-for></div>
+</header>
+
+<div style="display: flex; flex-direction: column; padding: 6px 0 16px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+<button onClick="{{g.toggle}}" aria-expanded="{{g.open}}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px 4px; border: 0; background: none; color: #8A919E; font: inherit; text-align: left"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="{{g.chev}}"></path></svg><span style="font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase">{{g.name}}</span><span style="font-size: 12px">{{g.summary}}</span><span style="{{g.flagStyle}}">{{g.flag}}</span></button>
+<sc-if value="{{g.open}}" hint-placeholder-val="{{ true }}">
+<div style="margin: 0 12px; border-radius: 16px; background: #141519; border: 1px solid #1E2025; overflow: hidden">
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+<div style="position: relative; overflow: hidden; border-top: 1px solid #1E2025; margin-top: -1px">
+<sc-if value="{{r.swiped}}" hint-placeholder-val="{{ false }}"><div style="position: absolute; top: 0; right: 0; bottom: 0; display: flex"><button style="width: 76px; border: 0; background: #26282D; color: #E8EAED; font-size: 12px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"></path></svg>Restart</button><button style="width: 76px; border: 0; background: #F0616D; color: #0A0B0D; font-size: 12px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 7h10v10H7z"></path></svg>Stop</button></div></sc-if>
+<div style="{{r.rowStyle}}">
+<sc-if value="{{r.selecting}}" hint-placeholder-val="{{ false }}"><button onClick="{{r.toggleSel}}" role="checkbox" aria-checked="{{r.sel}}" aria-label="{{r.selLabel}}" style="{{r.check}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" aria-hidden="true" style="{{r.checkIcon}}"><path d="m5 12 5 5 9-10"></path></svg></button></sc-if>
+<a href="{{r.href}}" onClick="{{r.tap}}" style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; min-height: 64px; color: #E8EAED; text-decoration: none">
+<span style="{{r.dot}}"></span>
+<span style="display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0"><span style="display: flex; align-items: center; gap: 8px"><span style="font-size: 15px; font-weight: 600">{{r.name}}</span><sc-if value="{{r.hasPill}}" hint-placeholder-val="{{ false }}"><span style="{{r.pill}}">{{r.state}}</span></sc-if></span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.sub}}</span></span>
+<span style="display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none"><span style="{{r.memStyle}}">{{r.mem}}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E">{{r.cpu}}</span></span>
+</a>
+<sc-if value="{{r.notSelecting}}" hint-placeholder-val="{{ true }}"><button onClick="{{r.openSheet}}" aria-label="{{r.moreLabel}}" style="width: 40px; height: 44px; flex: none; margin-right: -8px; border: 0; background: none; color: #8A919E; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="12" cy="19" r="1.8"></circle></svg></button></sc-if>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</sc-for>
+<span style="text-align: center; font-size: 11px; color: #5B616B; padding: 14px 0 6px">Swipe a row left for Restart and Stop · tap for details</span>
+</div>
+</div>
+
+<sc-if value="{{notSelecting}}" hint-placeholder-val="{{ true }}">
+<nav aria-label="Main" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; height: 64px; padding: 0 6px 10px; box-sizing: border-box">
+<svg aria-hidden="true" width="390" height="82" viewBox="0 0 390 82" style="position: absolute; left: 0; top: -18px; pointer-events: none"><path d="M0 18H148C164 18 168 0 195 0C222 0 226 18 242 18H390V82H0Z" fill="#101114"></path><path d="M0 18.5H148C164 18.5 168 0.5 195 0.5C222 0.5 226 18.5 242 18.5H390" fill="none" stroke="#26282D"></path></svg>
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5"><a href="{{t.href}}" aria-current="{{t.current}}" style="{{t.style}}"><span style="{{t.iconWrap}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{t.sw}}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.icon}}"></path></svg></span><span style="font-size: 10px; font-weight: 500">{{t.label}}</span></a></sc-for>
+</nav>
+</sc-if>
+
+<sc-if value="{{selecting}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 20px; background: #101114; border-top: 1px solid #26282D">
+<span style="text-align: center; font-size: 13px; color: #C4C8CF">{{selCount}}</span>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px"><sc-for list="{{bulk}}" as="b" hint-placeholder-count="4"><button style="{{b.style}}">{{b.label}}</button></sc-for></div>
+</div>
+</sc-if>
+
+<sc-if value="{{sheetOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; justify-content: flex-end">
+<button onClick="{{closeSheet}}" aria-label="Close" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(0,0,0,0.6)"></button>
+<div role="dialog" aria-label="{{sh.name}}" style="position: relative; display: flex; flex-direction: column; gap: 12px; padding: 8px 16px 28px; border-radius: 22px 22px 0 0; background: #17181C; border-top: 1px solid #2C2F36">
+<span aria-hidden="true" style="align-self: center; width: 36px; height: 5px; border-radius: 3px; background: #3A3E46"></span>
+<span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 18px; font-weight: 600">{{sh.name}}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8A919E">{{sh.sub}}</span></span>
+<div style="display: flex; flex-direction: column; border-radius: 14px; background: #1E2025; overflow: hidden"><sc-for list="{{sheetItems}}" as="m" hint-placeholder-count="6"><a href="{{m.href}}" style="{{m.style}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{m.icon}}"></path></svg><span style="flex: 1">{{m.label}}</span></a></sc-for></div>
+<button onClick="{{closeSheet}}" style="height: 50px; border-radius: 14px; border: 0; background: #26282D; color: #E8EAED; font-size: 15px; font-weight: 600">Cancel</button>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"selectMode":{"editor":null,"default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); const sel = !!(p && p.selectMode); this.state = { filter: 'All', selecting: sel, sel: sel ? { worker: true, imgproxy: true } : {}, collapsed: {}, sheet: '' }; }
+  renderVals() {
+    const G = '#2EBD85', R = '#F0616D', A = '#F5A524', B = '#4C82FB', MUTED = '#8A919E';
+    const st = this.state;
+    const all = [
+      ['cloud', 'nextcloud', 'nextcloud:29-apache', 'unhealthy', '1.5%', '1.2 GB', true, '8080'],
+      ['cloud', 'postgres', 'postgres:16', 'running', '0.3%', '412 MB', false, '5432'],
+      ['cloud', 'redis', 'redis:7-alpine', 'running', '0.1%', '9 MB', false, ''],
+      ['media', 'worker', 'acme/worker:2.3', 'restarting', '—', '4 restarts', false, ''],
+      ['media', 'imgproxy', 'darthsim/imgproxy:v3', 'oom', '—', 'stopped', false, '8081'],
+      ['monitoring', 'grafana', 'grafana/grafana:11.2', 'running', '0.1%', '96 MB', false, '3000'],
+      ['monitoring', 'prometheus', 'prom/prometheus:v2.54', 'running', '0.1%', '210 MB', false, '9090'],
+      ['monitoring', 'uptime-kuma', 'louislam/uptime-kuma:1', 'running', '0.1%', '88 MB', false, '3001'],
+      ['edge', 'traefik', 'traefik:v3.1', 'running', '0.1%', '41 MB', false, '80, 443'],
+      ['edge', 'nginx-proxy', 'nginx:1.27-alpine', 'running', '0.1%', '18 MB', false, '8443'],
+      ['', 'homeassistant', 'home-assistant:2024.11', 'running', '0.6%', '340 MB', false, '8123'],
+      ['', 'pihole', 'pihole/pihole:2024.07', 'running', '0.1%', '64 MB', false, '53'],
+      ['', 'mosquitto', 'eclipse-mosquitto:2', 'running', '0.1%', '6 MB', false, '1883'],
+      ['', 'backup-job', 'restic/restic:0.17', 'exited', '—', 'exited 0', false, '']
+    ];
+    const K = { running: ['', G, null], unhealthy: ['Unhealthy', A, 'rgba(245,165,36,0.16)'], restarting: ['Crash loop', R, 'rgba(240,97,109,0.16)'], oom: ['Out of memory', R, 'rgba(240,97,109,0.16)'], exited: ['Stopped', '#4A4F59', '#1E2025'] };
+    const attn = (k) => k === 'unhealthy' || k === 'restarting' || k === 'oom';
+    const f = st.filter;
+    const pass = (k) => f === 'All' || (f === 'Running' && (k === 'running' || k === 'unhealthy')) || (f === 'Attention' && attn(k)) || (f === 'Stopped' && k === 'exited');
+    const counts = { All: 14, Running: 11, Attention: 3, Stopped: 1 };
+    const chips = ['All', 'Attention', 'Running', 'Stopped'].map((label) => { const on = f === label;
+      return { label: label === 'Attention' ? 'Needs attention' : label, count: counts[label], on: on ? 'true' : 'false', pick: () => this.setState({ filter: label }),
+        countStyle: "margin-left: 6px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: " + (label === 'Attention' ? A : on ? '#C4C8CF' : MUTED),
+        style: 'flex: none; height: 34px; padding: 0 14px; border-radius: 17px; font-size: 13px; font-weight: 500; border: 1px solid ' + (on ? '#3A3E46' : '#1E2025') + '; background: ' + (on ? '#26282D' : 'none') + '; color: ' + (on ? '#E8EAED' : '#C4C8CF') }; });
+    const sel = st.sel, selecting = st.selecting;
+    const groups = ['media', 'cloud', 'monitoring', 'edge', ''].map((p) => {
+      const items = all.filter((c) => c[0] === p && pass(c[3]));
+      const total = all.filter((c) => c[0] === p);
+      const bad = total.filter((c) => attn(c[3])).length;
+      const open = !st.collapsed[p];
+      return { name: p || 'Standalone', summary: '· ' + total.filter((c) => c[3] === 'running' || c[3] === 'unhealthy').length + ' of ' + total.length + ' running', flag: bad ? bad + ' need attention' : '', flagStyle: 'margin-left: auto; font-size: 12px; color: ' + A,
+        open: open && items.length > 0, chev: open ? 'm6 9 6 6 6-6' : 'm9 6 6 6-6 6', toggle: () => this.setState({ collapsed: { ...st.collapsed, [p]: open } }), hasItems: items.length > 0,
+        rows: items.map(([proj, name, image, kind, cpu, mem, near, ports]) => { const [label, c, bg] = K[kind]; const on = !!sel[name]; const swiped = !selecting && name === 'grafana';
+          return { name, state: label, hasPill: !!label, pill: 'padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 600; background: ' + bg + '; color: ' + c,
+            sub: image + (ports ? ' · :' + ports.split(',')[0] : ''), mem, cpu: kind === 'running' || kind === 'unhealthy' ? cpu + ' CPU' : '', swiped,
+            memStyle: "font-family: 'JetBrains Mono', monospace; font-size: 12px; color: " + (near ? A : kind === 'running' || kind === 'unhealthy' ? '#E8EAED' : c),
+            dot: 'width: 10px; height: 10px; flex: none; border-radius: 50%; background: ' + c + (kind === 'running' ? '; box-shadow: 0 0 0 3px rgba(46,189,133,0.15)' : ''),
+            rowStyle: 'position: relative; display: flex; align-items: center; gap: 12px; padding: 0 14px; background: ' + (on ? '#18233A' : '#141519') + (swiped ? '; transform: translateX(-152px)' : ''),
+            href: selecting ? '#' : 'MobileContainerDetail.dc.html', tap: selecting ? () => this.setState({ sel: { ...sel, [name]: !on } }) : () => {},
+            sel: on ? 'true' : 'false', selLabel: 'Select ' + name, toggleSel: () => this.setState({ sel: { ...sel, [name]: !on } }),
+            check: 'width: 24px; height: 24px; flex: none; border-radius: 50%; padding: 0; display: grid; place-items: center; border: 2px solid ' + (on ? B : '#4A4F59') + '; background: ' + (on ? B : 'none'),
+            checkIcon: on ? '' : 'opacity: 0', selecting, notSelecting: !selecting, moreLabel: 'More actions for ' + name, openSheet: () => this.setState({ sheet: name }) }; }) };
+    }).filter((g) => g.hasItems);
+    const n = Object.values(sel).filter(Boolean).length;
+    const bb = (label, c, bg) => ({ label, style: 'height: 48px; border-radius: 12px; border: 0; font-size: 14px; font-weight: 600; background: ' + bg + '; color: ' + c });
+    const bulk = [bb('Start', '#E8EAED', '#26282D'), bb('Stop', '#E8EAED', '#26282D'), bb('Restart', '#E8EAED', '#26282D'), bb('Remove', '#0A0B0D', R)];
+    const shRow = all.find((c) => c[1] === st.sheet);
+    const sh = shRow ? { name: shRow[1], sub: shRow[2] } : { name: '', sub: '' };
+    const mi = (label, icon, href, danger) => ({ label, icon, href, style: 'display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 16px; border-bottom: 1px solid #26282D; text-decoration: none; font-size: 15px; color: ' + (danger ? R : '#E8EAED') });
+    const sheetItems = [mi('Restart', 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7', '#'), mi('Stop', 'M7 7h10v10H7z', '#'), mi('Logs', 'M4 6h16M4 12h16M4 18h10', 'MobileContainerDetail.dc.html'), mi('Console', 'm5 8 4 4-4 4M12 16h7', 'MobileContainerDetail.dc.html'), mi('Files', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'MobileFiles.dc.html'), mi('Remove…', 'M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3', '#', true)];
+    const ic = { home: 'M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', box: 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8', plus: 'M12 5v14M5 12h14', folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', more: 'M5 12h.01M12 12h.01M19 12h.01' };
+    const tabs = [['Home', ic.home, 'MobileDashboard.dc.html'], ['Containers', ic.box, 'MobileContainers.dc.html'], ['Run', ic.plus, 'MobileRun.dc.html'], ['Files', ic.folder, 'MobileFiles.dc.html'], ['More', ic.more, 'MobileMore.dc.html']].map(([label, icon, href]) => {
+      const on = label === 'Containers', run = label === 'Run';
+      return { label, icon, href, current: on ? 'page' : 'false', sw: run ? '2.6' : on ? '2.2' : '1.8',
+        style: 'position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 44px; justify-content: flex-end; text-decoration: none; color: ' + (on ? '#E8EAED' : run ? '#C4C8CF' : MUTED),
+        iconWrap: run ? 'position: absolute; left: 50%; top: -21px; transform: translateX(-50%); width: 48px; height: 48px; border-radius: 50%; background: ' + B + '; color: #FFFFFF; display: grid; place-items: center; box-shadow: 0 8px 22px rgba(76,130,251,0.45)' : 'display: grid; place-items: center; height: 26px' + (on ? '; color: ' + B : '') };
+    });
+    return { chips, groups, tabs, selecting, notSelecting: !selecting, selectLabel: selecting ? 'Done' : 'Select',
+      toggleSelect: () => this.setState({ selecting: !selecting, sel: {} }), selCount: n ? n + ' selected' : 'Tap containers to select them', bulk,
+      sheetOpen: !!shRow, sh, sheetItems, closeSheet: () => this.setState({ sheet: '' }) };
+  }
+}
+</script>
+</body>
+</html>

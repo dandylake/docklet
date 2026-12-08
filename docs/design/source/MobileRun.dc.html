@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Docklet mobile — Run</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.m-scroll::-webkit-scrollbar{width:6px;height:6px}
+.m-scroll::-webkit-scrollbar-track{background:transparent}
+.m-scroll::-webkit-scrollbar-thumb{background:rgba(232,234,237,0.18);border-radius:999px;border:2px solid transparent;background-clip:padding-box}
+@supports not selector(::-webkit-scrollbar){.m-scroll{scrollbar-width:thin;scrollbar-color:rgba(232,234,237,0.18) transparent}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #0A0B0D; color: #E8EAED; font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+<div class="m-scroll" style="position: absolute; inset: 0; overflow-y: auto; padding-bottom: 150px">
+<header style="position: sticky; top: 0; z-index: 3; background: rgba(10,11,13,0.95); backdrop-filter: blur(12px); border-bottom: 1px solid #1E2025; display: flex; flex-direction: column; gap: 12px; padding: 10px 16px 12px">
+<span style="display: flex; flex-direction: column; min-height: 44px; justify-content: center"><h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em">Run</h1><span style="font-size: 12px; color: #8A919E">on homelab-01</span></span>
+<div role="tablist" aria-label="Run views" style="display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 12px; background: #141519"><sc-for list="{{top}}" as="t" hint-placeholder-count="2"><button role="tab" onClick="{{t.pick}}" aria-selected="{{t.on}}" style="{{t.style}}">{{t.label}}</button></sc-for></div>
+</header>
+
+<sc-if value="{{isRun}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 14px; padding: 14px 12px">
+<div role="group" aria-label="Source" style="display: flex; gap: 8px"><sc-for list="{{modes}}" as="m" hint-placeholder-count="2"><button onClick="{{m.pick}}" aria-pressed="{{m.on}}" style="{{m.style}}">{{m.label}}</button></sc-for></div>
+
+<sc-if value="{{isCompose}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{openPicker}}" style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px; border-radius: 14px; border: 1px solid #1E2025; background: #141519; color: #E8EAED; font: inherit; text-align: left"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{tplIconColor}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 16.5h7M16.5 13v7"></path></svg><span style="display: flex; flex-direction: column; gap: 1px; flex: 1"><span style="font-size: 12px; color: #8A919E">Template</span><span style="font-size: 15px; font-weight: 600">{{tplName}}</span></span><span style="font-size: 13px; color: #A9C3FF">{{tplAction}}</span></button>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 500; color: #C4C8CF">Project name</span><input value="{{project}}" aria-label="Project name" style="height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid #2C2F36; background: #141519; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 15px; outline: none"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E">{{savePath}}</span></label>
+</sc-if>
+
+<sc-if value="{{showValues}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="padding: 4px 4px 2px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #8A919E">Template values</span>
+<div style="display: flex; flex-direction: column; gap: 14px; padding: 14px; border-radius: 16px; background: #141519; border: 1px solid #1E2025">
+<sc-for list="{{fields}}" as="f" hint-placeholder-count="5"><label style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; align-items: center; gap: 8px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C4C8CF">{{f.name}}</span><sc-if value="{{f.secret}}" hint-placeholder-val="{{ false }}"><span style="padding: 1px 6px; border-radius: 5px; font-size: 10px; font-weight: 600; background: rgba(245,165,36,0.16); color: #F5A524">SECRET</span></sc-if></span><span style="{{f.boxStyle}}"><input value="{{f.value}}" placeholder="{{f.ph}}" aria-label="{{f.name}}" type="{{f.type}}" style="flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 15px"><sc-if value="{{f.secret}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A919E" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></sc-if></span><span style="{{f.helpStyle}}">{{f.help}}</span></label></sc-for>
+</div></div>
+<button onClick="{{togglePreview}}" aria-expanded="{{previewOpen}}" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; border: 0; background: none; color: #A9C3FF; font: inherit; font-size: 14px; font-weight: 500"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="{{previewChev}}"></path></svg>{{previewLabel}}</button>
+</sc-if>
+
+<sc-if value="{{showEditor}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; border-radius: 16px; background: #0E0F12; border: 1px solid #1E2025; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 8px 0 14px; border-bottom: 1px solid #1E2025"><span style="flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8A919E">{{fileLabel}}</span><sc-for list="{{edBtns}}" as="b" hint-placeholder-count="2"><button style="height: 32px; padding: 0 12px; border-radius: 8px; border: 0; background: #1E2025; color: #E8EAED; font-size: 13px; font-weight: 500">{{b}}</button></sc-for></div>
+<div class="m-scroll" style="overflow-x: auto; padding: 8px 0"><sc-for list="{{code}}" as="l" hint-placeholder-count="12"><div style="display: flex; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.6; white-space: pre"><span style="width: 34px; flex: none; text-align: right; padding-right: 10px; color: #4A4F59">{{l.n}}</span><span style="color: #8A919E">{{l.ind}}</span><span style="color: #A9C3FF">{{l.key}}</span><span style="{{l.restStyle}}">{{l.rest}}</span></div></sc-for></div>
+<div class="m-scroll" style="display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px; border-top: 1px solid #1E2025; background: #141519"><sc-for list="{{keys}}" as="k" hint-placeholder-count="7"><button style="flex: none; min-width: 40px; height: 34px; padding: 0 10px; border-radius: 8px; border: 0; background: #26282D; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 14px">{{k}}</button></sc-for></div>
+</div>
+<span style="{{checkStyle}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>{{checkText}}</span>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{isTemplates}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 14px 12px">
+<span style="font-size: 13px; line-height: 1.45; color: #8A919E; padding: 0 4px">Compose files with <span style="font-family: 'JetBrains Mono', monospace; color: #C4C8CF">${VAR:-default}</span> fill-ins. Kept in /state/templates. Secrets are asked for at deploy and never saved here.</span>
+<sc-for list="{{tpls}}" as="t" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: #141519; border: 1px solid #1E2025">
+<span style="display: flex; align-items: center; gap: 12px"><span style="width: 40px; height: 40px; flex: none; border-radius: 10px; background: #1E2025; display: grid; place-items: center; font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 600; color: #A9C3FF">{{t.mono}}</span><span style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0"><span style="font-size: 15px; font-weight: 600">{{t.name}}</span><span style="font-size: 12px; color: #8A919E">{{t.sub}}</span></span><button aria-label="{{t.moreLabel}}" style="width: 40px; height: 40px; flex: none; margin-right: -8px; border: 0; background: none; color: #8A919E; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="12" cy="19" r="1.8"></circle></svg></button></span>
+<span style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{t.vars}}" as="v" hint-placeholder-count="3"><span style="{{v.style}}">{{v.name}}</span></sc-for></span>
+<button onClick="{{t.use}}" style="height: 40px; border-radius: 10px; border: 0; background: #1E2025; color: #E8EAED; font-size: 14px; font-weight: 600">Use template</button>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+
+<div style="position: absolute; left: 0; right: 0; bottom: 64px; z-index: 3; padding: 12px 12px 30px; background: linear-gradient(rgba(10,11,13,0), #0A0B0D 30%)">
+<sc-if value="{{isRun}}" hint-placeholder-val="{{ true }}"><button style="width: 100%; height: 52px; border-radius: 14px; border: 0; background: #4C82FB; color: #FFFFFF; font-size: 16px; font-weight: 600; box-shadow: 0 8px 22px rgba(76,130,251,0.3)">{{deployLabel}}</button></sc-if>
+<sc-if value="{{isTemplates}}" hint-placeholder-val="{{ false }}"><button style="width: 100%; height: 52px; border-radius: 14px; border: 0; background: #26282D; color: #E8EAED; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New template</button></sc-if>
+</div>
+
+<nav aria-label="Main" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; height: 64px; padding: 0 6px 10px; box-sizing: border-box">
+<svg aria-hidden="true" width="390" height="82" viewBox="0 0 390 82" style="position: absolute; left: 0; top: -18px; pointer-events: none"><path d="M0 18H148C164 18 168 0 195 0C222 0 226 18 242 18H390V82H0Z" fill="#101114"></path><path d="M0 18.5H148C164 18.5 168 0.5 195 0.5C222 0.5 226 18.5 242 18.5H390" fill="none" stroke="#26282D"></path></svg>
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5"><a href="{{t.href}}" aria-current="{{t.current}}" style="{{t.style}}"><span style="{{t.iconWrap}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{t.sw}}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.icon}}"></path></svg></span><span style="font-size: 10px; font-weight: 500">{{t.label}}</span></a></sc-for>
+</nav>
+
+<sc-if value="{{pickerOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; justify-content: flex-end">
+<button onClick="{{closePicker}}" aria-label="Close" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(0,0,0,0.6)"></button>
+<div role="dialog" aria-label="Choose a template" style="position: relative; display: flex; flex-direction: column; gap: 12px; padding: 8px 16px 28px; border-radius: 22px 22px 0 0; background: #17181C; border-top: 1px solid #2C2F36">
+<span aria-hidden="true" style="align-self: center; width: 36px; height: 5px; border-radius: 3px; background: #3A3E46"></span>
+<span style="display: flex; align-items: center; justify-content: space-between"><span style="font-size: 18px; font-weight: 600">Start from a template</span><button onClick="{{goTemplates}}" style="height: 36px; padding: 0 4px; border: 0; background: none; color: #A9C3FF; font-size: 14px">Manage</button></span>
+<div style="display: flex; flex-direction: column; border-radius: 14px; background: #1E2025; overflow: hidden"><sc-for list="{{pick}}" as="p" hint-placeholder-count="4"><button onClick="{{p.choose}}" style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 14px; border: 0; border-bottom: 1px solid #26282D; background: none; color: #E8EAED; font: inherit; text-align: left"><span style="display: flex; flex-direction: column; gap: 2px; flex: 1"><span style="font-size: 15px; font-weight: 500">{{p.name}}</span><span style="font-size: 12px; color: #8A919E">{{p.sub}}</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4C82FB" stroke-width="2.6" aria-hidden="true" style="{{p.checkStyle}}"><path d="m5 12 5 5 9-10"></path></svg></button></sc-for></div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":null,"default":"compose"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); const v = (p && p.view) || 'compose';
+    this.state = { tab: v === 'templates' ? 'templates' : 'run', mode: 'compose', tpl: v === 'values' ? 'postgres' : '', picker: v === 'picker', preview: false }; }
+  renderVals() {
+    const B = '#4C82FB', G = '#2EBD85', A = '#F5A524', MUTED = '#8A919E';
+    const st = this.state;
+    const seg = (on) => 'height: 36px; border: 0; border-radius: 9px; font-size: 14px; font-weight: 600; background: ' + (on ? '#26282D' : 'none') + '; color: ' + (on ? '#E8EAED' : MUTED);
+    const top = [['run', 'Run'], ['templates', 'Templates 3']].map(([k, label]) => ({ label, on: st.tab === k ? 'true' : 'false', style: seg(st.tab === k), pick: () => this.setState({ tab: k, picker: false }) }));
+    const modes = [['compose', 'Compose'], ['cli', 'docker run']].map(([k, label]) => { const on = st.mode === k;
+      return { label, on: on ? 'true' : 'false', pick: () => this.setState({ mode: k }), style: 'height: 34px; padding: 0 14px; border-radius: 17px; font-size: 13px; font-weight: 500; border: 1px solid ' + (on ? '#3A3E46' : '#1E2025') + '; background: ' + (on ? '#26282D' : 'none') + '; color: ' + (on ? '#E8EAED' : '#C4C8CF') + (k === 'cli' ? "; font-family: 'JetBrains Mono', monospace" : '') }; });
+    const T = {
+      postgres: { name: 'Postgres', mono: 'Pg', sub: '1 service · used 3 times · edited Nov 30', vars: ['VERSION', 'PORT', 'POSTGRES_USER', 'POSTGRES_PASSWORD', 'DATA_DIR'], secret: 'POSTGRES_PASSWORD' },
+      web: { name: 'Static site (nginx)', mono: 'Ng', sub: '1 service · used once · edited Nov 12', vars: ['SITE', 'PORT', 'ROOT'], secret: '' },
+      backup: { name: 'Restic backup job', mono: 'Rb', sub: '1 service · never used · edited Dec 2', vars: ['REPO', 'RESTIC_PASSWORD', 'SCHEDULE', 'PATHS'], secret: 'RESTIC_PASSWORD' }
+    };
+    const tpl = T[st.tpl];
+    const isCompose = st.mode === 'compose';
+    const showValues = isCompose && !!tpl;
+    const yaml = st.mode === 'cli'
+      ? ['docker run -d \\', '  --name vaultwarden \\', '  --restart unless-stopped \\', '  -e DOMAIN=https://vault.home.lan \\', '  -e SIGNUPS_ALLOWED=false \\', '  -p 8222:80 \\', '  -v /srv/appdata/vaultwarden:/data \\', '  vaultwarden/server:1.32']
+      : tpl ? ['services:', '  postgres:', '    image: postgres:16', '    restart: unless-stopped', '    environment:', '      POSTGRES_USER: app', '      POSTGRES_PASSWORD: ••••••••', '    ports:', '      - "5433:5432"', '    volumes:', '      - /srv/appdata/pg-app:/var/lib/postgresql/data']
+      : ['services:', '  vaultwarden:', '    image: vaultwarden/server:1.32', '    restart: unless-stopped', '    environment:', '      DOMAIN: "https://vault.home.lan"', '      SIGNUPS_ALLOWED: "false"', '    ports:', '      - "8222:80"', '    volumes:', '      - ./data:/data', '', '# data lands in /srv/stacks/vaultwarden/data'];
+    const code = yaml.map((ln, i) => { const m = ln.match(/^(\s*(?:- )?)([\w.-]+:)?(.*)$/) || ['', '', '', ln]; const isCli = st.mode === 'cli'; const comment = /^\s*#/.test(ln);
+      return { n: i + 1, ind: m[1], key: isCli || comment ? '' : (m[2] || ''), rest: isCli || comment ? ln.slice(m[1].length) : m[3], restStyle: 'color: ' + (comment ? '#5B616B' : isCli && i === 0 ? '#A9C3FF' : '#E8EAED') }; });
+    const project = tpl ? 'pg-app' : 'vaultwarden';
+    const fields = tpl ? [
+      ['VERSION', '16', '', 'Default 16'], ['PORT', '5433', '', '5432 is taken by cloud/postgres — 5433 is free', 'amber'], ['POSTGRES_USER', 'app', '', 'Default app'],
+      ['POSTGRES_PASSWORD', '••••••••••••', '', 'Written into compose.yaml only. Not kept in the template.'], ['DATA_DIR', '/srv/appdata/pg-app', '', 'Default /srv/appdata/${PROJECT}']
+    ].map(([name, value, ph, help, tone]) => { const secret = name === tpl.secret;
+      return { name, value, ph, help, secret, type: secret ? 'password' : 'text', helpStyle: 'font-size: 12px; line-height: 1.4; color: ' + (tone ? A : MUTED),
+        boxStyle: 'display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 12px; border-radius: 12px; background: #0E0F12; border: 1px solid ' + (tone ? 'rgba(245,165,36,0.5)' : '#2C2F36') }; }) : [];
+    const pick = [{ k: '', name: 'None', sub: 'Paste or write your own Compose file' }, ...Object.entries(T).map(([k, t]) => ({ k, name: t.name, sub: t.vars.length + ' fill-ins · ' + t.sub.split(' · ')[1] }))]
+      .map((p) => ({ ...p, checkStyle: st.tpl === p.k ? '' : 'opacity: 0', choose: () => this.setState({ tpl: p.k, picker: false, preview: false }) }));
+    const tpls = Object.entries(T).map(([k, t]) => ({ name: t.name, mono: t.mono, sub: t.sub, moreLabel: 'More for ' + t.name, use: () => this.setState({ tab: 'run', mode: 'compose', tpl: k }),
+      vars: t.vars.map((v) => ({ name: v, style: "padding: 2px 7px; border-radius: 6px; font-family: 'JetBrains Mono', monospace; font-size: 11px; background: " + (v === t.secret ? 'rgba(245,165,36,0.12)' : '#1E2025') + '; color: ' + (v === t.secret ? A : '#C4C8CF') })) }));
+    const ic = { home: 'M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', box: 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8', plus: 'M12 5v14M5 12h14', folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', more: 'M5 12h.01M12 12h.01M19 12h.01' };
+    const tabs = [['Home', ic.home, 'MobileDashboard.dc.html'], ['Containers', ic.box, 'MobileContainers.dc.html'], ['Run', ic.plus, 'MobileRun.dc.html'], ['Files', ic.folder, 'MobileFiles.dc.html'], ['More', ic.more, 'MobileMore.dc.html']].map(([label, icon, href]) => {
+      const on = label === 'Run', run = label === 'Run';
+      return { label, icon, href, current: on ? 'page' : 'false', sw: run ? '2.6' : on ? '2.2' : '1.8',
+        style: 'position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 44px; justify-content: flex-end; text-decoration: none; color: ' + (on ? '#E8EAED' : run ? '#C4C8CF' : MUTED),
+        iconWrap: run ? 'position: absolute; left: 50%; top: -21px; transform: translateX(-50%); width: 48px; height: 48px; border-radius: 50%; background: ' + B + '; color: #FFFFFF; display: grid; place-items: center; box-shadow: 0 8px 22px rgba(76,130,251,0.45)' : 'display: grid; place-items: center; height: 26px' + (on ? '; color: ' + B : '') };
+    });
+    return { top, modes, isRun: st.tab === 'run', isTemplates: st.tab === 'templates', isCompose, showValues,
+      showEditor: !showValues || st.preview, code, fields, project, tpls, pick, tabs,
+      tplName: tpl ? tpl.name : 'None', tplAction: tpl ? 'Change' : 'Choose', tplIconColor: tpl ? B : MUTED,
+      savePath: '→ /srv/stacks/' + project + '/compose.yaml',
+      fileLabel: st.mode === 'cli' ? 'docker run' : tpl ? 'compose.yaml · preview' : 'compose.yaml',
+      edBtns: st.mode === 'cli' || !tpl ? ['Paste', 'Clear'] : ['Copy'],
+      keys: st.mode === 'cli' ? ['-d', '-p', '-v', '-e', '\\', '"', '='] : ['⇥', '⇤', '-', ':', '"', '#', '${ }'],
+      checkStyle: 'display: flex; align-items: center; gap: 8px; padding: 0 4px; font-size: 13px; color: ' + G,
+      checkText: st.mode === 'cli' ? 'Valid · runs as standalone container vaultwarden' : tpl ? 'Valid · 1 service · publishes 5433' : 'Valid · 1 service · publishes 8222 · port is free',
+      previewOpen: st.preview ? 'true' : 'false', previewChev: st.preview ? 'm6 9 6 6 6-6' : 'm9 6 6 6-6 6', previewLabel: st.preview ? 'Hide compose.yaml' : 'Show compose.yaml with these values',
+      togglePreview: () => this.setState({ preview: !st.preview }),
+      deployLabel: st.mode === 'cli' ? 'Run container' : 'Deploy ' + project,
+      pickerOpen: st.picker, openPicker: () => this.setState({ picker: true }), closePicker: () => this.setState({ picker: false }), goTemplates: () => this.setState({ tab: 'templates', picker: false }) };
+  }
+}
+</script>
+</body>
+</html>

@@ -167,6 +167,286 @@
       "w": 1440,
       "x": 3372,
       "y": 5700
+    },
+    "MobileDashboard.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Home",
+      "w": 390,
+      "x": 0,
+      "y": 8240
+    },
+    "MobileDashboardSheet.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Quick actions sheet",
+      "w": 390,
+      "x": 470,
+      "y": 8240
+    },
+    "MobileDashboardFull.dc.html": {
+      "h": 1500,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Home, full scroll",
+      "w": 390,
+      "x": 940,
+      "y": 8240
+    },
+    "MobileContainers.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Containers",
+      "w": 390,
+      "x": 1410,
+      "y": 8240
+    },
+    "MobileContainersSelect.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Containers, selecting",
+      "w": 390,
+      "x": 1880,
+      "y": 8240
+    },
+    "MobileContainerDetail.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Container, Logs",
+      "w": 390,
+      "x": 2350,
+      "y": 8240
+    },
+    "MobileContainerDetailStats.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Container, Stats",
+      "w": 390,
+      "x": 2820,
+      "y": 8240
+    },
+    "MobileContainerDetailConsole.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Container, Console",
+      "w": 390,
+      "x": 3290,
+      "y": 8240
+    },
+    "MobileContainerDetailDetails.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Container, Details",
+      "w": 390,
+      "x": 3760,
+      "y": 8240
+    },
+    "MobileRun.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Run",
+      "w": 390,
+      "x": 4230,
+      "y": 8240
+    },
+    "MobileRunPicker.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Run, template picker",
+      "w": 390,
+      "x": 4700,
+      "y": 8240
+    },
+    "MobileRunValues.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Run, template values",
+      "w": 390,
+      "x": 5170,
+      "y": 8240
+    },
+    "MobileRunTemplates.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Run, templates",
+      "w": 390,
+      "x": 5640,
+      "y": 8240
+    },
+    "MobileFiles.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Files",
+      "w": 390,
+      "x": 6110,
+      "y": 8240
+    },
+    "MobileFilesSheet.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Files, zip actions",
+      "w": 390,
+      "x": 6580,
+      "y": 8240
+    },
+    "MobileFilesSelect.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Files, selecting",
+      "w": 390,
+      "x": 7050,
+      "y": 8240
+    },
+    "MobileFilesMove.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Files, move to",
+      "w": 390,
+      "x": 7520,
+      "y": 8240
+    },
+    "MobileEditor.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Editor",
+      "w": 390,
+      "x": 7990,
+      "y": 8240
+    },
+    "MobileEditorFind.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Editor, find and replace",
+      "w": 390,
+      "x": 8460,
+      "y": 8240
+    },
+    "MobileEditorSave.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Editor, save",
+      "w": 390,
+      "x": 8930,
+      "y": 8240
+    },
+    "MobileMore.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 More",
+      "w": 390,
+      "x": 9400,
+      "y": 8240
+    },
+    "MobileImagesPrune.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Images, clean up",
+      "w": 390,
+      "x": 10340,
+      "y": 8240
+    },
+    "MobileVolumes.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Volumes",
+      "w": 390,
+      "x": 10810,
+      "y": 8240
+    },
+    "MobileNetworks.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Networks",
+      "w": 390,
+      "x": 11280,
+      "y": 8240
+    },
+    "MobileLogin2FA.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Sign in, two-factor",
+      "w": 390,
+      "x": 12220,
+      "y": 8240
+    },
+    "MobileSetup1.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Setup, code",
+      "w": 390,
+      "x": 12690,
+      "y": 8240
+    },
+    "MobileSetup2.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Setup, password",
+      "w": 390,
+      "x": 13160,
+      "y": 8240
+    },
+    "MobileSetup3.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Setup, two-factor",
+      "w": 390,
+      "x": 13630,
+      "y": 8240
+    },
+    "MobileResources.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Images",
+      "w": 390,
+      "x": 9870,
+      "y": 8240
+    },
+    "MobileAuth.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Sign in",
+      "w": 390,
+      "x": 11750,
+      "y": 8240
+    },
+    "MobileSettings.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Settings, Security",
+      "w": 390,
+      "x": 14100,
+      "y": 8240
+    },
+    "MobileSettingsGeneral.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Settings, General",
+      "w": 390,
+      "x": 14570,
+      "y": 8240
+    },
+    "MobileSettingsHosts.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Settings, Hosts",
+      "w": 390,
+      "x": 15040,
+      "y": 8240
+    },
+    "MobileSettingsActivity.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Settings, Activity",
+      "w": 390,
+      "x": 15510,
+      "y": 8240
+    },
+    "MobileSettingsAbout.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Settings, About",
+      "w": 390,
+      "x": 15980,
+      "y": 8240
     }
   },
   "createdOnFiles": {
@@ -177,7 +457,15 @@
   "launch": {
     "view": "canvas"
   },
-  "notes": {},
+  "notes": {
+    "mobile": {
+      "x": 0,
+      "y": 7990,
+      "text": "Mobile",
+      "kind": "title1",
+      "maxW": 1800
+    }
+  },
   "order": [
     "Main.dc.html",
     "Icons.dc.html",
@@ -197,7 +485,42 @@
     "Volumes.dc.html",
     "Networks.dc.html",
     "Dialogs.dc.html",
-    "States.dc.html"
+    "States.dc.html",
+    "MobileDashboard.dc.html",
+    "MobileDashboardSheet.dc.html",
+    "MobileDashboardFull.dc.html",
+    "MobileContainers.dc.html",
+    "MobileContainersSelect.dc.html",
+    "MobileContainerDetail.dc.html",
+    "MobileContainerDetailStats.dc.html",
+    "MobileContainerDetailConsole.dc.html",
+    "MobileContainerDetailDetails.dc.html",
+    "MobileRun.dc.html",
+    "MobileRunPicker.dc.html",
+    "MobileRunValues.dc.html",
+    "MobileRunTemplates.dc.html",
+    "MobileFiles.dc.html",
+    "MobileFilesSheet.dc.html",
+    "MobileFilesSelect.dc.html",
+    "MobileFilesMove.dc.html",
+    "MobileEditor.dc.html",
+    "MobileEditorFind.dc.html",
+    "MobileEditorSave.dc.html",
+    "MobileMore.dc.html",
+    "MobileResources.dc.html",
+    "MobileImagesPrune.dc.html",
+    "MobileVolumes.dc.html",
+    "MobileNetworks.dc.html",
+    "MobileAuth.dc.html",
+    "MobileLogin2FA.dc.html",
+    "MobileSetup1.dc.html",
+    "MobileSetup2.dc.html",
+    "MobileSetup3.dc.html",
+    "MobileSettings.dc.html",
+    "MobileSettingsGeneral.dc.html",
+    "MobileSettingsHosts.dc.html",
+    "MobileSettingsActivity.dc.html",
+    "MobileSettingsAbout.dc.html"
   ],
   "pages": [],
   "title": "Docklet"

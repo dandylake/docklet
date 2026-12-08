@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Docklet mobile — Editor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.m-scroll::-webkit-scrollbar{width:6px;height:6px}
+.m-scroll::-webkit-scrollbar-track{background:transparent}
+.m-scroll::-webkit-scrollbar-thumb{background:rgba(232,234,237,0.18);border-radius:999px;border:2px solid transparent;background-clip:padding-box}
+@supports not selector(::-webkit-scrollbar){.m-scroll{scrollbar-width:thin;scrollbar-color:rgba(232,234,237,0.18) transparent}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #0A0B0D; color: #E8EAED; font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; display: flex; flex-direction: column">
+<header style="flex: none; z-index: 3; background: #0A0B0D; border-bottom: 1px solid #1E2025; display: flex; flex-direction: column; gap: 4px; padding: 6px 12px 10px">
+<div style="display: flex; align-items: center; gap: 6px; min-height: 44px">
+<a href="MobileFiles.dc.html" aria-label="Back to media" style="display: flex; align-items: center; margin-left: -4px; min-height: 44px; min-width: 36px; color: #A9C3FF; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></a>
+<span style="display: flex; flex-direction: column; flex: 1; min-width: 0"><span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 17px; font-weight: 600">compose.yaml</span><span title="Unsaved changes" style="width: 8px; height: 8px; border-radius: 50%; background: #F5A524"></span></span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8A919E; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">/srv/stacks/media</span></span>
+<button onClick="{{toggleFind}}" aria-label="Find and replace" aria-pressed="{{findOn}}" style="{{findBtn}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button>
+<button onClick="{{openSave}}" style="height: 36px; padding: 0 16px; border-radius: 18px; border: 0; background: #4C82FB; color: #FFFFFF; font-size: 14px; font-weight: 600">Save</button>
+</div>
+<span style="display: flex; gap: 10px; font-size: 11px; color: #8A919E; padding-left: 32px"><span>YAML</span><span>UTF-8</span><span>LF</span><span>Spaces: 2</span><span style="color: #F5A524">+6 lines</span></span>
+</header>
+
+<sc-if value="{{findOpen}}" hint-placeholder-val="{{ false }}">
+<div style="flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: #141519; border-bottom: 1px solid #1E2025">
+<div style="display: flex; gap: 6px; align-items: center"><label style="display: flex; align-items: center; gap: 8px; flex: 1; height: 40px; padding: 0 10px; border-radius: 10px; background: #0E0F12; border: 1px solid #4C82FB"><input value="redis" aria-label="Find" style="flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 15px"><span style="font-size: 12px; color: #8A919E; white-space: nowrap">2 of 3</span></label><button aria-label="Previous match" style="width: 40px; height: 40px; border-radius: 10px; border: 0; background: #26282D; color: #E8EAED; display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 15 6-6 6 6"></path></svg></button><button aria-label="Next match" style="width: 40px; height: 40px; border-radius: 10px; border: 0; background: #26282D; color: #E8EAED; display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></div>
+<div style="display: flex; gap: 6px; align-items: center"><label style="display: flex; align-items: center; flex: 1; height: 40px; padding: 0 10px; border-radius: 10px; background: #0E0F12; border: 1px solid #2C2F36"><input placeholder="Replace with" aria-label="Replace with" style="flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #E8EAED; font-family: 'JetBrains Mono', monospace; font-size: 15px"></label><button style="height: 40px; padding: 0 12px; border-radius: 10px; border: 0; background: #26282D; color: #E8EAED; font-size: 13px; font-weight: 600">Replace</button><button style="height: 40px; padding: 0 12px; border-radius: 10px; border: 0; background: #26282D; color: #E8EAED; font-size: 13px; font-weight: 600">All</button></div>
+<div style="display: flex; gap: 6px"><sc-for list="{{opts}}" as="o" hint-placeholder-count="3"><button aria-pressed="{{o.on}}" style="{{o.style}}">{{o.label}}</button></sc-for></div>
+</div>
+</sc-if>
+
+<div class="m-scroll" style="flex: 1; min-height: 0; overflow: auto; padding: 8px 0 16px; background: #0E0F12">
+<sc-for list="{{lines}}" as="l" hint-placeholder-count="20"><div style="{{l.rowStyle}}"><span style="{{l.gutter}}">{{l.n}}</span><span style="white-space: pre; padding-right: 16px"><sc-for list="{{l.segs}}" as="s" hint-placeholder-count="3"><span style="{{s.style}}">{{s.t}}</span></sc-for></span></div></sc-for>
+</div>
+
+<div style="flex: none; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 14px; background: #101114; border-top: 1px solid #1E2025; font-size: 12px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2EBD85" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg><span style="color: #2EBD85">Valid Compose file</span><span style="margin-left: auto; color: #8A919E; font-family: 'JetBrains Mono', monospace">Ln 27, Col 19</span></div>
+<div class="m-scroll" style="flex: none; display: flex; align-items: center; gap: 6px; overflow-x: auto; padding: 8px 10px 26px; background: #17181C; border-top: 1px solid #26282D">
+<sc-for list="{{keys}}" as="k" hint-placeholder-count="10"><button aria-label="{{k.label}}" style="{{k.style}}"><sc-if value="{{k.icon}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{k.icon}}"></path></svg></sc-if>{{k.text}}</button></sc-for>
+</div>
+
+<sc-if value="{{saveOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; justify-content: flex-end">
+<button onClick="{{closeSave}}" aria-label="Close" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(0,0,0,0.6)"></button>
+<div role="dialog" aria-label="Save compose.yaml" style="position: relative; display: flex; flex-direction: column; gap: 12px; padding: 8px 16px 28px; border-radius: 22px 22px 0 0; background: #17181C; border-top: 1px solid #2C2F36">
+<span aria-hidden="true" style="align-self: center; width: 36px; height: 5px; border-radius: 3px; background: #3A3E46"></span>
+<span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 18px; font-weight: 600">Save compose.yaml</span><span style="font-size: 13px; line-height: 1.45; color: #C4C8CF">This file runs the <b style="color: #E8EAED">media</b> project. Saving alone changes nothing until it's redeployed.</span></span>
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 14px; background: #1E2025; font-family: 'JetBrains Mono', monospace; font-size: 12px">
+<span style="font-family: Inter, sans-serif; font-size: 12px; color: #8A919E">Redeploy will</span>
+<span style="display: flex; gap: 8px"><span style="color: #F5A524">~</span><span>recreate worker <span style="color: #8A919E">· joins cloud_default</span></span></span>
+<span style="display: flex; gap: 8px"><span style="color: #8A919E">=</span><span style="color: #8A919E">leave imgproxy as is</span></span>
+</div>
+<button style="height: 54px; border-radius: 14px; border: 0; background: #4C82FB; color: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px"><span style="font-size: 15px; font-weight: 600">Save and redeploy media</span><span style="font-size: 11px; opacity: 0.8; font-family: 'JetBrains Mono', monospace">docker compose up -d</span></button>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px"><button style="height: 50px; border-radius: 14px; border: 0; background: #26282D; color: #E8EAED; font-size: 15px; font-weight: 600">Save only</button><button onClick="{{closeSave}}" style="height: 50px; border-radius: 14px; border: 0; background: #26282D; color: #E8EAED; font-size: 15px; font-weight: 600">Keep editing</button></div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":null,"default":"edit"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); const v = (p && p.view) || 'edit'; this.state = { find: v === 'find', save: v === 'save' }; }
+  renderVals() {
+    const B = '#4C82FB', G = '#2EBD85', MUTED = '#8A919E';
+    const st = this.state;
+    const src = [
+      'services:', '  worker:', '    image: acme/worker:2.3', '    restart: unless-stopped', '    environment:', '      REDIS_URL: redis://redis:6379/0', '      QUEUE: jobs', '      CONCURRENCY: "4"', '    mem_limit: 256m', '    volumes:', '      - /srv/media/uploads:/data', '      - worker-cache:/app/.cache',
+      '    networks:', '      - default', '      - cloud_default', '', '  imgproxy:', '    image: darthsim/imgproxy:v3', '    restart: unless-stopped', '    mem_limit: 512m', '    ports:', '      - "8081:8080"', '', 'volumes:', '  worker-cache:', '', 'networks:', '  cloud_default:', '    external: true'
+    ];
+    const added = new Set([13, 14, 15, 27, 28, 29]);
+    const cur = 29;
+    const q = st.find ? 'redis' : '';
+    let k = 0;
+    const lines = src.map((ln, i) => { const n = i + 1;
+      const m = ln.match(/^(\s*(?:- )?)([\w.-]+:)?(.*)$/);
+      const rest = m[3]; const val = rest.trim();
+      const vc = /^"/.test(val) ? '#F5C27A' : /^(true|false|\d+[a-z]*)$/.test(val) ? '#C792EA' : '#E8EAED';
+      let base = [[m[1], MUTED], [m[2] || '', '#A9C3FF'], [rest, vc]].filter((s) => s[0]);
+      const segs = [];
+      base.forEach(([t, c]) => {
+        if (!q) { segs.push({ t, style: 'color: ' + c }); return; }
+        const parts = t.split(/(redis)/i);
+        parts.forEach((p) => { if (!p) return; if (/^redis$/i.test(p)) { k += 1; const now = k === 2;
+          segs.push({ t: p, style: 'color: ' + (now ? '#0A0B0D' : c) + '; border-radius: 3px; background: ' + (now ? '#F5A524' : 'rgba(245,165,36,0.28)') }); }
+          else segs.push({ t: p, style: 'color: ' + c }); });
+      });
+      if (n === cur && !st.find) segs.push({ t: '', style: 'display: inline-block; width: 2px; height: 16px; margin-left: 1px; vertical-align: -3px; background: ' + B });
+      const isAdd = added.has(n);
+      return { n, segs,
+        rowStyle: "display: flex; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 21px; min-width: max-content; background: " + (n === cur && !st.find ? 'rgba(76,130,251,0.08)' : 'none'),
+        gutter: 'position: sticky; left: 0; width: 40px; flex: none; padding-right: 10px; box-sizing: border-box; text-align: right; background: #0E0F12; color: ' + (n === cur ? '#C4C8CF' : '#4A4F59') + '; box-shadow: inset 3px 0 0 ' + (isAdd ? G : 'transparent') };
+    });
+    const kb = (label, text, icon, hi) => ({ label, text: text || '', icon: icon || '', style: "flex: none; min-width: 40px; height: 38px; padding: 0 10px; border-radius: 9px; border: 0; display: grid; place-items: center; font-family: 'JetBrains Mono', monospace; font-size: 15px; background: " + (hi ? '#26282D' : '#232529') + '; color: #E8EAED' });
+    const keys = [kb('Undo', '', 'M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3'), kb('Redo', '', 'm15 14 5-5-5-5M20 9H9a5 5 0 0 0 0 10h3'), kb('Indent', '⇥'), kb('Outdent', '⇤'), kb('Dash', '-'), kb('Colon', ':'), kb('Quote', '"'), kb('Comment', '#'), kb('Toggle comment', '//'), kb('Go to line', '', 'M4 6h16M4 12h10M4 18h16'), kb('Hide keyboard', '', 'M4 6h16v9H4zM7 9h.01M11 9h.01M15 9h.01M8 12h8M10 19l2 2 2-2')];
+    const opts = [['Aa', true], ['Whole word', false], ['.*', false]].map(([label, on]) => ({ label, on: on ? 'true' : 'false', style: 'height: 30px; padding: 0 10px; border-radius: 8px; font-size: 12px; font-family: ' + (label === 'Whole word' ? 'Inter, sans-serif' : "'JetBrains Mono', monospace") + '; border: 1px solid ' + (on ? 'rgba(76,130,251,0.5)' : '#26282D') + '; background: ' + (on ? '#18233A' : 'none') + '; color: ' + (on ? '#A9C3FF' : '#C4C8CF') }));
+    return { lines, keys, opts, findOpen: st.find, findOn: st.find ? 'true' : 'false', saveOpen: st.save,
+      findBtn: 'width: 36px; height: 36px; border-radius: 18px; border: 0; display: grid; place-items: center; background: ' + (st.find ? '#18233A' : '#1E2025') + '; color: ' + (st.find ? '#A9C3FF' : '#E8EAED'),
+      toggleFind: () => this.setState({ find: !st.find }), openSave: () => this.setState({ save: true }), closeSave: () => this.setState({ save: false }) };
+  }
+}
+</script>
+</body>
+</html>

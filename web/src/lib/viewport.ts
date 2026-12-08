@@ -9,3 +9,16 @@ const mq = typeof window !== 'undefined' && typeof window.matchMedia === 'functi
 /** True while the window is phone-sized. */
 export const narrow = signal(mq?.matches ?? false);
 mq?.addEventListener('change', (e) => (narrow.value = e.matches));
+
+/**
+ * The visible height while the on-screen keyboard is up (visualViewport.height),
+ * so a full-screen page can keep its toolbar and key bar above the keyboard.
+ * undefined where the browser has no visualViewport.
+ */
+export const viewportHeight = signal<number | undefined>(undefined);
+const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+if (vv) {
+  const update = () => (viewportHeight.value = Math.round(vv.height));
+  update();
+  vv.addEventListener('resize', update);
+}

@@ -8,6 +8,12 @@
   --hover: #1B1D22;     /* table row hover, selection bar */
   --border: #2C2F36;    /* outlined buttons */
   --border-strong: #4A4F59;
+  /* Phone surfaces (Mobile boards). */
+  --sheet: #17181C;     /* bottom sheets */
+  --tabbar: #101114;    /* the tab bar and the select-mode action bar */
+  --selected: #18233A;  /* a selected row in select mode */
+  --code: #0E0F12;      /* code blocks and the editor on a phone */
+  --faint: #5B616B;     /* chevrons and footnotes on a phone */
 
   --text: #E8EAED;
   --text-2: #C4C8CF;

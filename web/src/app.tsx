@@ -9,7 +9,8 @@ import { awayHost, hostFromQuery, loadHosts, watchHosts, withHost } from './lib/
 import { jobViewers, watchJobs } from './lib/jobs';
 import { watchNotices } from './lib/notices';
 import { Header } from './components/Header';
-import { MobileHeader, TabBar } from './components/MobileShell';
+import { MobileHeader, TabBar, bars } from './components/MobileShell';
+import { selectMode } from './components/SelectBar';
 import { narrow } from './lib/viewport';
 import { ExposureBar } from './components/ExposureBar';
 import { OfflineBanner, pauseActions } from './components/OfflineBanner';
@@ -28,6 +29,7 @@ import { Setup } from './pages/Setup';
 import { DialogHost } from './components/Dialog';
 import { Toasts } from './components/Toasts';
 import { RunPage } from './pages/run/RunPage';
+import { More } from './pages/More';
 
 // A deploy's notification reopens its output on the Run page.
 jobViewers.deploy = (j) => navigate(withHost(`/run?job=${encodeURIComponent(j.id)}`, j.host));
@@ -110,16 +112,17 @@ function SignedIn() {
   }, []);
 
   const phone = narrow.value;
+  const show = phone ? bars(path.value, selectMode.value) : null;
   return (
     <div class={phone ? 'shell phone' : 'shell'}>
-      {phone ? <MobileHeader /> : <Header />}
+      {!show ? <Header /> : show.top ? <MobileHeader /> : null}
       <ConnectionBanner />
       <ExposureBar />
       {ready.value ? <OfflineBanner /> : null}
       <main class={awayHost.value ? 'content away' : 'content'} onClickCapture={awayHost.value ? pauseActions : undefined}>
         {ready.value ? <Route /> : null}
       </main>
-      {phone ? <TabBar /> : null}
+      {show?.tabs ? <TabBar /> : null}
       <DialogHost />
       <Toasts />
     </div>
@@ -141,6 +144,7 @@ function Route() {
   if (match('/files', p)) return <Files />;
   if ((m = match('/run/:section?', p))) return <RunPage section={m.section} />;
   if ((m = match('/settings/:section?', p))) return <Settings section={m.section} />;
+  if (match('/more', p)) return <More />;
   return <NotFound />;
 }
 

@@ -71,3 +71,31 @@ export const FolderIcon = stroke(<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2
 export const MoreIcon = stroke(<path d="M5 12h.01M12 12h.01M19 12h.01" />, 2.6);
 export const BellIcon = stroke(<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0" />);
 export const TrashIcon = stroke(<path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3" />);
+// Phone pages (Mobile boards).
+export function KebabIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="12" cy="5" r="1.8" />
+      <circle cx="12" cy="12" r="1.8" />
+      <circle cx="12" cy="19" r="1.8" />
+    </svg>
+  );
+}
+export function StopIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M7 7h10v10H7z" />
+    </svg>
+  );
+}
+export const PencilIcon = stroke(<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" />, 1.8);
+export const ArrowRightIcon = stroke(<path d="M5 12h14m0 0-6-6m6 6-6 6" />, 1.8);
+export const PulseIcon = stroke(<path d="M4 12h4l3-8 4 16 3-8h2" />, 1.7);
+export const UploadIcon = stroke(<path d="M12 20V8m0 0-5 5m5-5 5 5M5 4h14" />, 1.8);
+export const SortIcon = stroke(<path d="M7 4v16m0 0-3-3m3 3 3-3M13 6h7M13 12h5M13 18h3" />, 1.8);
+export const UndoIcon = stroke(<path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3" />);
+export const RedoIcon = stroke(<path d="m15 14 5-5-5-5M20 9H9a5 5 0 0 0 0 10h3" />);
+export const KeyboardDownIcon = stroke(<path d="M4 6h16v9H4zM7 9h.01M11 9h.01M15 9h.01M8 12h8M10 19l2 2 2-2" />);
+export const ArchiveIcon = stroke(<path d="M5 3h14v18H5zM12 3v2M12 7v2M12 11v2M10 15h4v3h-4z" />, 1.8);
+export const FileIcon = stroke(<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6" />, 1.8);
+export const CodeFileIcon = stroke(<path d="M6 3h8l4 4v14H6zM14 3v4h4M10.5 12 9 14l1.5 2M13.5 12l1.5 2-1.5 2" />, 1.8);

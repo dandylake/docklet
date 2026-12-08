@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { CloseIcon } from './icons';
 import { Button } from './Button';
 import { ErrorAlert } from './form';
+import { narrow } from '../lib/viewport';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -53,6 +54,32 @@ export function Dialog(p: DialogProps) {
       {p.footer ? <footer>{p.footer}</footer> : null}
     </>
   );
+
+  // On a phone the same dialog rises from the bottom as a sheet: the words, fields
+  // and buttons stay; the buttons stack full width with the confirm on top.
+  if (narrow.value) {
+    return (
+      <div class="sheetwrap">
+        <button type="button" class="sheetback" aria-label="Close" tabIndex={-1} onClick={() => !p.busy && p.onClose()} />
+        <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="dlg-title" aria-label={p.label} tabIndex={-1} class={['dialog', 'sheet', 'dsheet', p.size, p.class].filter(Boolean).join(' ')}>
+          <span class="grab" aria-hidden="true" />
+          {p.onSubmit ? (
+            <form
+              style="display: contents"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!p.busy) p.onSubmit!();
+              }}
+            >
+              {content}
+            </form>
+          ) : (
+            content
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div class="overlay" onMouseDown={(e) => e.target === e.currentTarget && !p.busy && p.onClose()}>

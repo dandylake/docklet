@@ -1,6 +1,6 @@
 // The phone's shell (board Mobile · Home): a top bar with the host, search and the
 // notifications bell, and a tab bar at the bottom with Run raised in the middle.
-// More holds the pages that don't get a tab.
+// More is a page (/more) with the pages that don't get a tab.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { type Host, awayHost, containerHref, currentHost, dotTone, hostById, hostLabel, hostStatus, hosts, isAway, manyHosts } from '../lib/hosts';
@@ -13,7 +13,7 @@ import { MenuButton, type MenuItem } from './Menu';
 import { hostMeta, switchHost } from './HostSwitcher';
 import { openDialog } from './Dialog';
 import { Sheet } from './Sheet';
-import { BellIcon, BoxIcon, ChevronDown, ChevronRight, DiskIcon, FolderIcon, GearIcon, HomeIcon, LayersIcon, MoreIcon, NetworkIcon, PlusIcon, SearchIcon } from './icons';
+import { BellIcon, BoxIcon, CheckIcon, ChevronDown, ChevronRight, FolderIcon, HomeIcon, MoreIcon, PlusIcon, SearchIcon } from './icons';
 
 // ---- top bar ----
 
@@ -144,36 +144,60 @@ export function NoticesSheet(props: { onClose: () => void }) {
   );
 }
 
-// ---- tab bar ----
+// ---- hosts ----
 
-const MORE: [string, string, ComponentChildren][] = [
-  ['Images', '/images', <LayersIcon size={20} />],
-  ['Volumes', '/volumes', <DiskIcon size={20} />],
-  ['Networks', '/networks', <NetworkIcon size={20} />],
-  ['Settings', '/settings/security', <GearIcon size={20} />],
-];
-
-function MoreSheet(props: { onClose: () => void }) {
-  const p = path.value;
+/** The hosts as a sheet: a page subtitle's host and More's Switch open it. */
+export function HostSheet(props: { onClose: () => void }) {
+  const host = currentHost.value;
   return (
-    <Sheet label="More" onClose={props.onClose} class="mlist">
-      <h2>More</h2>
+    <Sheet label="Hosts" onClose={props.onClose} class="mlist">
+      <h2>Switch host</h2>
       <ul>
-        {MORE.map(([label, href, icon]) => (
-          <li key={label}>
-            <a class="nrow" href={href} onClick={props.onClose} aria-current={p.startsWith(href.replace(/\/security$/, '')) ? 'page' : undefined}>
-              <span class="micon">{icon}</span>
+        {(hosts.value ?? []).map((x) => (
+          <li key={x.id}>
+            <button
+              type="button"
+              class="nrow hrow"
+              aria-current={x.id === host ? 'true' : undefined}
+              onClick={() => {
+                props.onClose();
+                switchHost(x.id);
+              }}
+            >
+              <i style={`background: var(--${dotTone(x)})`} />
               <span class="ntext">
-                <b>{label}</b>
+                <b>{x.name}</b>
+                <span>{hostMeta(x)}</span>
               </span>
-              <ChevronRight size={16} />
-            </a>
+              {x.id === host ? <CheckIcon size={18} /> : null}
+            </button>
           </li>
         ))}
       </ul>
     </Sheet>
   );
 }
+
+// ---- which bars show ----
+
+/** Pages with a phone layout of their own, under their own MobilePage header. */
+const OWN_HEADER = ['/more'];
+/** Full-screen pages: no top bar and no tab bar. */
+const FULL_SCREEN: string[] = [];
+
+/**
+ * Which of the shell's bars show on a phone (PLAN-M7 section 2): the top bar only
+ * on Home, where the host, search and the bell live; pages with a phone layout have
+ * their own header. The tab bar shows except on full-screen pages and while a page
+ * is in select mode, whose action bar takes its place.
+ */
+export function bars(p: string, selecting: boolean): { top: boolean; tabs: boolean } {
+  const full = FULL_SCREEN.some((h) => under(p, h));
+  const own = full || OWN_HEADER.some((h) => under(p, h));
+  return { top: !own, tabs: !full && !selecting };
+}
+
+// ---- tab bar ----
 
 const under = (p: string, href: string) => p === href || p.startsWith(href + '/');
 
@@ -185,7 +209,7 @@ export function TabBar() {
       <span>{label}</span>
     </a>
   );
-  const moreOn = ['/images', '/volumes', '/networks', '/settings'].some((h) => under(p, h));
+  const moreOn = ['/more', '/images', '/volumes', '/networks', '/settings'].some((h) => under(p, h));
   const away = awayHost.value;
   return (
     <nav class="mtabs" aria-label="Main">
@@ -213,12 +237,7 @@ export function TabBar() {
         tab('Run', '/run', <PlusIcon size={22} />, under(p, '/run'), ' run')
       )}
       {tab('Files', '/files', <FolderIcon size={22} />, under(p, '/files'))}
-      <button type="button" class="mtab" aria-current={moreOn ? 'page' : undefined} aria-haspopup="dialog" onClick={() => openDialog((close) => <MoreSheet onClose={close} />)}>
-        <span class="mticon">
-          <MoreIcon size={22} />
-        </span>
-        <span>More</span>
-      </button>
+      {tab('More', '/more', <MoreIcon size={22} />, moreOn)}
     </nav>
   );
 }

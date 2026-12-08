@@ -67,6 +67,10 @@ export function MobileDetail(props: { host: string; name: string; tab: string; i
   const [busy, setBusy] = useState<Action | null>(null);
   const tab = props.tab;
   const fill = tab === 'logs' || tab === 'console';
+  // The ⋯ sheet's Edit Compose file needs the host's folders, which only Files loads.
+  useEffect(() => {
+    if (proj && !locations.peek()[host]?.data) void refreshLocations(host);
+  }, [host, proj]);
 
   const act = async (a: Action) => {
     setBusy(a);

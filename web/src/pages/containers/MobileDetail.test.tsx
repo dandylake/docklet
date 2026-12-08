@@ -9,6 +9,7 @@ import { DialogHost, closeAllDialogs } from '../../components/Dialog';
 import { ContainerDetail } from './Detail';
 import { LogBuffer, startMark, stopMark } from './LogsTab';
 import { SECRET_NAME } from './MobileDetail';
+import { locations } from '../files/Files';
 
 const st = { reachable: true, dockerHost: '', agentVersion: '1.0.0', dockerVersion: '27.3.1' };
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'Content-Type': 'application/json' } });
@@ -171,5 +172,21 @@ describe('container detail on a phone', () => {
     await act(() => root.querySelector<HTMLButtonElement>('[aria-label="More actions for worker"]')!.click());
     const labels = [...root.querySelectorAll('[role=dialog] .malabel')].map((a) => a.firstChild!.textContent);
     expect(labels).toEqual(['Edit Compose file', 'Pull image and recreate', 'Download logs', 'Download filesystem (.tar)', 'Copy ID', 'Rename', 'Remove…']);
+  });
+
+  it("links Edit Compose file to the editor when the project's folder is one Docklet opens", async () => {
+    locations.value = {};
+    const labels = { 'com.docker.compose.project': 'media', 'com.docker.compose.service': 'worker', 'com.docker.compose.project.config_files': '/srv/stacks/media/compose.yaml' };
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url.endsWith('/containers/worker/json')) return json(inspect({ Config: { ...inspect().Config, Labels: labels } }));
+      if (url.endsWith('/fs/locations')) return json({ folders: [{ t: 'host:stacks', name: 'stacks', path: '/srv/stacks' }], volumes: [], containers: [] });
+      return json({});
+    });
+    // Straight to Logs: nothing has loaded the host's folders yet.
+    const root = await mount('logs');
+    await act(async () => new Promise((r) => setTimeout(r, 0)));
+    await act(() => root.querySelector<HTMLButtonElement>('[aria-label="More actions for worker"]')!.click());
+    const edit = [...root.querySelectorAll<HTMLAnchorElement>('[role=dialog] a.maction')].find((a) => a.textContent?.includes('Edit Compose file'));
+    expect(edit?.getAttribute('href')).toBe('/files/edit?t=host%3Astacks&path=%2Fmedia%2Fcompose.yaml');
   });
 });

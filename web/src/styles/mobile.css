@@ -481,4 +481,4 @@ button.msrow:disabled { opacity: .5; }
 .mkv .v.amber { color: var(--amber); }
 .mkvbtn { flex: none; height: 32px; padding: 0 12px; border-radius: 8px; background: var(--control); color: var(--text); font-size: 13px; font-weight: 600; display: grid; place-items: center; }
 .mkvbtn:hover { color: var(--text); }
-.mmore { width: 100%; min-height: 44px; border: 0; background: none; color: #A9C3FF; font-size: 13px; font-weight: 500; }
+.mkvmore { width: 100%; min-height: 44px; border: 0; background: none; color: #A9C3FF; font-size: 13px; font-weight: 500; }

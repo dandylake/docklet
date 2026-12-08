@@ -690,7 +690,7 @@ function MobileDetails(props: { host: string; ins: Inspect }) {
       <GroupList title="Labels" note={labels.length ? String(labels.length) : ''}>
         {labels.length ? (allLabels ? labels : labels.slice(0, 6)).map(([k, v]) => <KV key={k} k={k} v={v || '""'} />) : <KV k="None" v="No labels" />}
         {labels.length > 6 ? (
-          <button type="button" class="mmore" onClick={() => setAllLabels(!allLabels)}>
+          <button type="button" class="mkvmore" onClick={() => setAllLabels(!allLabels)}>
             {allLabels ? 'Show fewer' : `Show all ${labels.length}`}
           </button>
         ) : null}

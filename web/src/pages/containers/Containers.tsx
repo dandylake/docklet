@@ -37,6 +37,8 @@ import { locationHref } from '../../lib/files';
 import { navigate } from '../../lib/router';
 import { RemoveDialog } from './RemoveDialog';
 import { pauseActions } from '../../components/OfflineBanner';
+import { narrow } from '../../lib/viewport';
+import { MobileContainers } from './MobileContainers';
 
 interface Brief {
   cpu: number;
@@ -64,7 +66,7 @@ export async function runAction(host: string, c: Pick<Container, 'id' | 'name'>,
 }
 
 /** What a host's rows need: live CPU and memory, which rows are busy, and actions. */
-interface RowTools {
+export interface RowTools {
   stats: Signal<Record<string, Brief>>;
   busy: Record<string, Action>;
   setBusy: (f: (b: Record<string, Action>) => Record<string, Action>) => void;
@@ -72,7 +74,7 @@ interface RowTools {
   groupAct: (items: Container[], a: Action, label: string) => Promise<void>;
 }
 
-function useRowTools(host: string, reload: () => Promise<void>): RowTools {
+export function useRowTools(host: string, reload: () => Promise<void>): RowTools {
   const stats = useSignal<Record<string, Brief>>({});
   const [busy, setBusy] = useState<Record<string, Action>>({});
   useEffect(
@@ -276,7 +278,25 @@ return keys.map((k) => {
   });
 }
 
+/** The selected containers' bulk Start, Stop or Restart; ones already there are skipped. */
+export async function bulkAction(host: string, chosen: Container[], a: Action, setBusy: RowTools['setBusy'], reload: () => unknown) {
+  const todo = chosen.filter((c) => (a === 'start' ? !isUp(c.kind) : a === 'stop' ? isUp(c.kind) || c.kind === 'crashloop' : true));
+  if (!todo.length) {
+    notify.info(a === 'start' ? 'Already running' : a === 'stop' ? 'Already stopped' : 'Nothing to do');
+    return;
+  }
+  setBusy((b) => ({ ...b, ...Object.fromEntries(todo.map((c) => [c.id, a])) }));
+  const failed: string[] = [];
+  await Promise.all(todo.map((c) => containerAction(host, c.id, a).catch((e: Error) => failed.push(`${c.name}: ${e.message}`))));
+  setBusy(() => ({}));
+  reload();
+  if (failed.length) notify.err(`Couldn't ${a} ${plural(failed.length, 'container')}`, failed.join('\n'));
+  else notify.ok(`${PAST[a]} ${plural(todo.length, 'container')}`);
+}
+
 export function Containers() {
+  // A phone shows one host at a time, in its own layout.
+  if (narrow.value) return <MobileContainers />;
   return showingAll() ? <AllContainers /> : <HostContainers />;
 }
 
@@ -315,21 +335,7 @@ function HostContainers() {
     [all, filter, text, project],
   );
 
-  const bulk = async (a: Action) => {
-    const chosen = (all ?? []).filter((c) => selection.value.has(c.id));
-    const todo = chosen.filter((c) => (a === 'start' ? !isUp(c.kind) : a === 'stop' ? isUp(c.kind) || c.kind === 'crashloop' : true));
-    if (!todo.length) {
-      notify.info(a === 'start' ? 'Already running' : a === 'stop' ? 'Already stopped' : 'Nothing to do');
-      return;
-    }
-    setBusy((b) => ({ ...b, ...Object.fromEntries(todo.map((c) => [c.id, a])) }));
-    const failed: string[] = [];
-    await Promise.all(todo.map((c) => containerAction(host, c.id, a).catch((e: Error) => failed.push(`${c.name}: ${e.message}`))));
-    setBusy(() => ({}));
-    list.reload();
-    if (failed.length) notify.err(`Couldn't ${a} ${plural(failed.length, 'container')}`, failed.join('\n'));
-    else notify.ok(`${PAST[a]} ${plural(todo.length, 'container')}`);
-  };
+  const bulk = (a: Action) => bulkAction(host, (all ?? []).filter((c) => selection.value.has(c.id)), a, setBusy, list.reload);
 
   const remove = (cs: Container[]) =>
     openDialog((close) => (

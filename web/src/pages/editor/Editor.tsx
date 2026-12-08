@@ -22,7 +22,9 @@ import { notify } from '../../components/Toasts';
 import { ChevronDown, ChevronLeft, CloseIcon } from '../../components/icons';
 import { FileIcon } from '../files/FileIcon';
 import { filesHref, locationName, locations, refreshLocations } from '../files/Files';
-import { engine, loadEngine, value } from './buffers';
+import { engine, loadEngine, plainEngine, value } from './buffers';
+import { narrow } from '../../lib/viewport';
+import { MobileEditor } from './MobileEditor';
 import { CodeView, type Cursor, type ViewControl } from './CodeView';
 import {
   checkDisk,
@@ -46,6 +48,34 @@ const WRAP = 'docklet.editor.wrap';
 /** How often the open file is checked for changes on disk while the page is visible. */
 const CHECK_EVERY = 30_000;
 
+/** Monaco on a desktop; on a phone the plain text box, for the whole visit. */
+const startEngine = () => (narrow.peek() ? plainEngine() : loadEngine());
+
+/** Shows another open file in place of this one. */
+export function pickTab(k: string) {
+  const to = tabOf(k);
+  if (!to) return;
+  if (to.host !== currentHost.value) currentHost.value = to.host;
+  navigate(editorHref(to.t, to.path, to.host), { replace: true });
+}
+
+/** Closes a file (asking first when it has unsaved changes); closing the one shown shows the next, else its folder. */
+export function closeTabAsking(k: string, shown: string) {
+  const tb = tabOf(k);
+  if (!tb) return;
+  const go = () => {
+    const list = tabs.value;
+    const i = list.findIndex((x) => x.key === k);
+    closeTab(k);
+    if (k !== shown) return;
+    const next = tabs.value[i] ?? tabs.value[i - 1];
+    if (next) pickTab(next.key);
+    else navigate(filesHref(tb.t, parentPath(tb.path), tb.host), { replace: true });
+  };
+  if (tb.dirty) openDialog((done) => <UnsavedDialog tab={tb} onDone={done} onDiscard={go} />);
+  else go();
+}
+
 export function Editor() {
   const host = currentHost.value;
   // Only the editor's own address counts (not the Files address it may have just gone to).
@@ -60,7 +90,7 @@ export function Editor() {
   const control = useRef<ViewControl | null>(null);
 
   useEffect(() => {
-    void loadEngine();
+    void startEngine();
     if (!locations.value[host]?.data) void refreshLocations(host);
   }, [host]);
 
@@ -80,7 +110,7 @@ export function Editor() {
   // Monaco first (its models hold the text), then the file.
   useEffect(() => {
     if (tab?.status !== 'idle') return;
-    void loadEngine().then(() => loadTab(key));
+    void startEngine().then(() => loadTab(key));
   }, [key, tab?.status]);
 
   // Coming back to the tab or the page checks whether the file changed on disk.
@@ -111,7 +141,8 @@ export function Editor() {
     return () => window.removeEventListener('keydown', onKey);
   }, [key]);
 
-  if (!key || !tab) return <section class="page editor" aria-label="Editor" />;
+  if (!key || !tab) return <section class={narrow.value ? 'medit' : 'page editor'} aria-label="Editor" />;
+  if (narrow.value) return <MobileEditor tab={tab} />;
 
   const name = baseName(path);
   const loc = locationName(locations.value[host]?.data, t);
@@ -123,27 +154,8 @@ export function Editor() {
     setWrap(!wrap);
   };
 
-  const pick = (k: string) => {
-    const to = tabOf(k);
-    if (!to) return;
-    if (to.host !== currentHost.value) currentHost.value = to.host;
-    navigate(editorHref(to.t, to.path, to.host), { replace: true });
-  };
-  const close = (k: string) => {
-    const tb = tabOf(k);
-    if (!tb) return;
-    const go = () => {
-      const list = tabs.value;
-      const i = list.findIndex((x) => x.key === k);
-      closeTab(k);
-      if (k !== key) return;
-      const next = tabs.value[i] ?? tabs.value[i - 1];
-      if (next) pick(next.key);
-      else navigate(filesHref(tb.t, parentPath(tb.path), tb.host), { replace: true });
-    };
-    if (tb.dirty) openDialog((done) => <UnsavedDialog tab={tb} onDone={done} onDiscard={go} />);
-    else go();
-  };
+  const pick = pickTab;
+  const close = (k: string) => closeTabAsking(k, key);
 
   return (
     <section class="page editor" aria-label="Editor">
@@ -228,7 +240,7 @@ export function Editor() {
 }
 
 /** "at 05:24", or "on 3 Dec at 05:24" before today. */
-function changedAt(ms: number) {
+export function changedAt(ms: number) {
   const hm = time(ms);
   return daysAgo(ms) === 0 ? `at ${hm}` : `on ${dayMonth(ms)} at ${hm}`;
 }
@@ -362,7 +374,7 @@ function UnsavedDialog(p: { tab: Tab; onDone: () => void; onDiscard: () => void 
   );
 }
 
-function Banners({ tab, focus }: { tab: Tab; focus: () => void }) {
+export function Banners({ tab, focus, noCompare }: { tab: Tab; focus: () => void; noCompare?: boolean }) {
   const name = baseName(tab.path);
   if (tab.status !== 'ready') return null;
   const out = [];
@@ -395,6 +407,7 @@ function Banners({ tab, focus }: { tab: Tab; focus: () => void }) {
         <span class="edmsg">
           {name} changed on disk {changedAt(c.entry.mtime)} (by another session or a process on the host). Saving now would overwrite that change.
         </span>
+        {noCompare ? null : (
         <button
           type="button"
           class="btn sm"
@@ -405,6 +418,7 @@ function Banners({ tab, focus }: { tab: Tab; focus: () => void }) {
         >
           {tab.comparing ? 'Close compare' : 'Compare'}
         </button>
+        )}
         <button type="button" class="btn sm" onClick={() => reloadFromDisk(tab.key).then(focus)} title="Undo brings your changes back">
           Reload from disk
         </button>
@@ -542,7 +556,7 @@ function SaveCopyDialog(p: { tab: Tab; onClose: () => void }) {
 }
 
 /** Files the editor won't open (States board): binary, too large, or an error reading it. */
-function Refusal({ tab }: { tab: Tab }) {
+export function Refusal({ tab }: { tab: Tab }) {
   const name = baseName(tab.path);
   const download = () => tab.entry && startDownload(downloadUrl(tab.host, tab.t, parentPath(tab.path), [tab.entry]));
   if (tab.status === 'idle' || tab.status === 'loading') {

@@ -7,8 +7,11 @@ import { lineChanges, lines } from '../../lib/editor';
 
 export type MonacoApi = typeof Monaco;
 
-/** Monaco's state: loading on first use, then ready, or failed (the textarea is used). */
-export const engine = signal<'idle' | 'loading' | 'ready' | 'failed'>('idle');
+/**
+ * Monaco's state: loading on first use, then ready, or failed (the textarea is used).
+ * plain: a phone, where the textarea is used by choice and Monaco never loads.
+ */
+export const engine = signal<'idle' | 'loading' | 'ready' | 'failed' | 'plain'>('idle');
 let mon: MonacoApi | null = null;
 let loading: Promise<void> | null = null;
 
@@ -25,6 +28,14 @@ export function loadEngine(load: () => Promise<{ monaco: MonacoApi }> = () => im
       engine.value = 'failed';
     },
   );
+  return loading;
+}
+
+/** Phones edit in a textarea with its own colouring: Monaco's touch editing fights iOS. */
+export function plainEngine(): Promise<void> {
+  if (loading) return loading;
+  engine.value = 'plain';
+  loading = Promise.resolve();
   return loading;
 }
 
@@ -77,6 +88,9 @@ export function openBuffer(key: string, text: string, lang: string, onDirty: (di
 }
 
 export const model = (key: string) => bufs.get(key)?.model;
+
+/** The text as last saved (or read): the changed-line marks are measured against it. */
+export const savedText = (key: string) => bufs.get(key)?.saved ?? '';
 
 export function value(key: string): string {
   const b = bufs.get(key);

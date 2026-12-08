@@ -16,9 +16,15 @@ mq?.addEventListener('change', (e) => (narrow.value = e.matches));
  * undefined where the browser has no visualViewport.
  */
 export const viewportHeight = signal<number | undefined>(undefined);
+/** How far the visible part is scrolled down the page (iOS scrolls it to show the field being typed in). */
+export const viewportTop = signal(0);
 const vv = typeof window !== 'undefined' ? window.visualViewport : null;
 if (vv) {
-  const update = () => (viewportHeight.value = Math.round(vv.height));
+  const update = () => {
+    viewportHeight.value = Math.round(vv.height);
+    viewportTop.value = Math.max(0, Math.round(vv.offsetTop));
+  };
   update();
   vv.addEventListener('resize', update);
+  vv.addEventListener('scroll', update);
 }

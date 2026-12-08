@@ -36,6 +36,11 @@ export function KeyBar(props: { keys: Key[]; label?: string; class?: string }) {
 
 type Field = HTMLTextAreaElement | HTMLInputElement;
 
+/** Lets the field's owner note the selection before a key-bar edit, as typing does. */
+function before(el: Field) {
+  el.dispatchEvent(new Event('beforeinput', { bubbles: true }));
+}
+
 /** Fires input so the field's owner sees the change, as typing would. */
 function changed(el: Field) {
   el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -46,6 +51,7 @@ export function typeText(el: Field | null, text: string, caret = text.length) {
   if (!el) return;
   const a = el.selectionStart ?? el.value.length;
   const b = el.selectionEnd ?? a;
+  before(el);
   el.setRangeText(text, a, b, 'end');
   el.setSelectionRange(a + caret, a + caret);
   changed(el);
@@ -93,6 +99,7 @@ export function indentLines(el: HTMLTextAreaElement | null, dir: 1 | -1, unit = 
     }
   }
   if (out === v) return;
+  before(el);
   el.value = out;
   el.setSelectionRange(Math.max(starts[0], a + shiftA), Math.max(starts[0], b + shiftB));
   changed(el);
@@ -128,6 +135,7 @@ export function toggleComment(el: HTMLTextAreaElement | null, prefix = '# ') {
       if (k === 0) first = prefix.length;
     }
   }
+  before(el);
   el.value = out;
   el.setSelectionRange(Math.max(starts[0], a + first), Math.max(starts[0], b + delta));
   changed(el);

@@ -96,7 +96,7 @@ export async function refreshLocations(host: string) {
 /** A location's name for paths and messages: the folder's, volume's or container's. */
 export function locationName(locs: Locations | undefined, t: string) {
   return (
-    locs?.folders.find((f) => f.t === t)?.name ?? locs?.volumes.find((v) => v.t === t)?.name ?? locs?.containers.find((c) => c.t === t)?.name ?? t.split(':')[1]
+    locs?.folders.find((f) => f.t === t)?.name ?? locs?.volumes.find((v) => v.t === t)?.name ?? locs?.containers.find((c) => c.t === t)?.name ?? t.split(':')[1] ?? t
   );
 }
 

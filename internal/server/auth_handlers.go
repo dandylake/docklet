@@ -136,6 +136,10 @@ func (s *Server) handleSetup(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, err)
 		return
 	}
+	if token == "" { // a password reset with 2FA on: sign in as usual next
+		httpx.JSON(w, http.StatusOK, map[string]string{"status": "sign_in"})
+		return
+	}
 	s.setCookie(w, r, cookieSession, token, auth.SessionMax)
 	httpx.JSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
@@ -204,8 +208,8 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleSession(w http.ResponseWriter, r *http.Request) {
 	se, err := s.auth.Authenticate(cookieValue(r, cookieSession), s.client(r))
 	if err != nil {
-		httpx.JSON(w, http.StatusOK, map[string]any{"authenticated": false, "needsSetup": s.auth.NeedsSetup(), "hostName": s.hostName(),
-			"displayName": s.displayName()})
+		httpx.JSON(w, http.StatusOK, map[string]any{"authenticated": false, "needsSetup": s.auth.NeedsSetup(), "passwordReset": s.auth.PasswordReset(),
+			"hostName": s.hostName(), "displayName": s.displayName()})
 		return
 	}
 	st := s.auth.Status()

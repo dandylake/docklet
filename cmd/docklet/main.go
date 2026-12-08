@@ -2,6 +2,7 @@
 //
 //	docklet              run the panel (with the built-in local agent)
 //	docklet reset-2fa    turn off two-factor sign-in for the admin
+//	docklet reset-password  clear a forgotten password and print a code to choose a new one
 //	docklet agent ...    agent mode: serve this machine to a panel elsewhere
 package main
 
@@ -50,6 +51,12 @@ func main() {
 				os.Exit(1)
 			}
 			return
+		case "reset-password":
+			if err := resetPassword(); err != nil {
+				fmt.Fprintln(os.Stderr, "docklet reset-password:", err)
+				os.Exit(1)
+			}
+			return
 		case "agent":
 			if err := runAgent(os.Args[2:]); err != nil {
 				fmt.Fprintln(os.Stderr, "docklet agent:", err)
@@ -60,7 +67,7 @@ func main() {
 			fmt.Println(version.Version)
 			return
 		case "-h", "--help", "help":
-			fmt.Println("usage: docklet [agent --panel <url> | reset-2fa | version]")
+			fmt.Println("usage: docklet [agent --panel <url> | reset-2fa | reset-password | version]")
 			return
 		default:
 			fmt.Fprintf(os.Stderr, "docklet: unknown command %q\n", os.Args[1])
@@ -243,12 +250,16 @@ func printSetupCode(code string, expires time.Time) {
 // setupBox draws the setup code in a box sized to its lines. The expiry names its
 // time zone, since a container's clock is often UTC while its reader's isn't.
 func setupBox(code string, expires time.Time) string {
-	lines := []string{
+	return box([]string{
 		"Setup code: " + code,
 		"Open Docklet in a browser and enter this code to claim the",
 		"install. It expires at " + expires.Format("15:04 MST") + " (in " + untilText(time.Until(expires)) + ")",
 		"or when setup ends.",
-	}
+	})
+}
+
+// box draws lines in a frame sized to the longest.
+func box(lines []string) string {
 	w := 0
 	for _, l := range lines {
 		w = max(w, utf8.RuneCountInString(l))
@@ -297,6 +308,38 @@ func reset2FA() error {
 	}
 	fmt.Println("Two-factor sign-in is off. Sign in with your password, then set it up again in Settings.")
 	return nil
+}
+
+// resetPassword clears a forgotten password and prints a one-time code. The sign-in
+// screen asks for it before a new password can be chosen. Run it on the server:
+// docker exec docklet docklet reset-password
+func resetPassword() error {
+	cfg, err := config.FromEnv()
+	if err != nil {
+		return err
+	}
+	store, err := state.Open(cfg.StateDir)
+	if err != nil {
+		return err
+	}
+	code, expires, twoFactor, err := auth.ResetPassword(store, activity.Open(cfg.StateDir), time.Now())
+	if err != nil {
+		return err
+	}
+	fmt.Print(resetBox(code, expires))
+	fmt.Println("The password is cleared and every session is signed out.")
+	if twoFactor {
+		fmt.Println("Two-factor sign-in stays on: after choosing the password, sign in with your authenticator code.")
+	}
+	return nil
+}
+
+func resetBox(code string, expires time.Time) string {
+	return box([]string{
+		"Reset code: " + code,
+		"Open Docklet in a browser, enter this code and choose a new",
+		"password. It expires at " + expires.Format("15:04 MST") + " (in " + untilText(time.Until(expires)) + ").",
+	})
 }
 
 // hostLabel names this machine on the sign-in screen: Docker's host name, cached, or

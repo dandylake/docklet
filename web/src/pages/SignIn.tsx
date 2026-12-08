@@ -1,15 +1,18 @@
-// Sign in: email and password, then the 2FA code (or a recovery code).
+// Sign in: email and password, then the 2FA code (or a recovery code). After
+// `docklet reset-password` on the server, the reset code and a new password first.
 import { useState } from 'preact/hooks';
 import { ApiError, post } from '../lib/api';
 import { loadSession, session } from '../lib/session';
 import { Logo } from '../components/Logo';
 import { Button } from '../components/Button';
 import { Checkbox, CodeInput, ErrorAlert, Field, PasswordInput, TextInput } from '../components/form';
+import { StrengthMeter } from '../components/StrengthMeter';
 import { notify } from '../components/Toasts';
 import { navigate } from '../lib/router';
 import { time } from '../lib/format';
 
-type View = 'password' | 'code' | 'recovery';
+type View = 'password' | 'code' | 'recovery' | 'reset';
+const MIN = 12;
 
 /** A lock's end in the reader's own time: the server only knows how long is left. */
 export function lockedMessage(a: Pick<ApiError, 'code' | 'message' | 'retryAfter'>, now = Date.now()) {
@@ -18,7 +21,9 @@ export function lockedMessage(a: Pick<ApiError, 'code' | 'message' | 'retryAfter
 }
 
 export function SignIn() {
-  const [view, setView] = useState<View>('password');
+  const s = session.value;
+  const [view, setView] = useState<View>(s && !s.authenticated && s.passwordReset ? 'reset' : 'password');
+  const [note, setNote] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
@@ -32,6 +37,10 @@ export function SignIn() {
     const a = e as ApiError;
     if (a.code === 'pending_expired') {
       setView('password');
+      setPassword('');
+    }
+    if (a.code === 'password_reset') {
+      setView('reset');
       setPassword('');
     }
     setErr(lockedMessage(a));
@@ -85,12 +94,27 @@ export function SignIn() {
         Docklet
       </div>
       <div class="card">
-        {view === 'password' ? (
+        {view === 'reset' ? (
+          <ResetForm
+            onDone={(signedIn) => {
+              setPassword('');
+              setErr('');
+              if (signedIn) return;
+              setView('password');
+              setNote('Password set. Sign in with it, then enter your authenticator code.');
+            }}
+          />
+        ) : view === 'password' ? (
           <form onSubmit={(e) => (e.preventDefault(), signIn())}>
             <div class="intro">
               <h1>Sign in</h1>
               <span>{[host, location.host].filter(Boolean).join(' · ')}</span>
             </div>
+            {note ? (
+              <p class="note" role="status">
+                {note}
+              </p>
+            ) : null}
             <Field label="Email">
               {(id) => <TextInput id={id} lg type="email" value={email} onValue={setEmail} autocomplete="username" autoFocus spellcheck={false} autocapitalize="off" />}
             </Field>
@@ -148,8 +172,55 @@ export function SignIn() {
         )}
       </div>
       <p class="foot">
-        Lost both your authenticator and recovery codes? Run <span class="mono text-2">docker exec docklet docklet reset-2fa</span> on the server.
+        {view === 'password' ? 'Forgot the password?' : view === 'reset' ? 'No code, or it expired?' : 'Lost both your authenticator and recovery codes?'} Run{' '}
+        <span class="mono text-2">docker exec docklet docklet {view === 'code' || view === 'recovery' ? 'reset-2fa' : 'reset-password'}</span> on the server.
       </p>
     </div>
+  );
+}
+
+/** The code `docklet reset-password` printed, and the new password. onDone says whether it signed in (it doesn't with 2FA on). */
+function ResetForm(p: { onDone: (signedIn: boolean) => void }) {
+  const [code, setCode] = useState('');
+  const [pw, setPw] = useState('');
+  const [pw2, setPw2] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const submit = async () => {
+    if (!code.trim()) return setErr('Enter the reset code.');
+    if ([...pw].length < MIN) return setErr(`The password needs at least ${MIN} characters.`);
+    if (pw !== pw2) return setErr("The passwords don't match.");
+    setBusy(true);
+    setErr('');
+    try {
+      const r = await post<{ status: string }>('/api/setup', { code: code.trim(), password: pw }, { public: true });
+      await loadSession();
+      p.onDone(r.status === 'ok');
+    } catch (e) {
+      setErr(lockedMessage(e as ApiError));
+      setBusy(false);
+    }
+  };
+  return (
+    <form onSubmit={(e) => (e.preventDefault(), submit())}>
+      <div class="intro">
+        <h1>Choose a new password</h1>
+        <span>The password was reset on the server. Enter the code it printed, then a new password.</span>
+      </div>
+      <Field label="Reset code">
+        {(id) => <TextInput id={id} class="codebox" value={code} onValue={setCode} placeholder="XXXX-XXXX" autocomplete="one-time-code" spellcheck={false} autocapitalize="characters" autoFocus />}
+      </Field>
+      <Field label="New password">
+        {(id) => <PasswordInput id={id} lg value={pw} onValue={setPw} autocomplete="new-password" />}
+      </Field>
+      <StrengthMeter password={pw} minLen={MIN} />
+      <Field label="Confirm password">
+        {(id) => <PasswordInput id={id} lg value={pw2} onValue={setPw2} autocomplete="new-password" />}
+      </Field>
+      <ErrorAlert>{err}</ErrorAlert>
+      <Button type="submit" variant="primary" class="go" busy={busy}>
+        Set password
+      </Button>
+    </form>
   );
 }

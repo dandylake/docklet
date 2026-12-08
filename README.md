@@ -167,6 +167,16 @@ docker exec docklet docklet reset-2fa
 
 This turns off two-factor sign-in. Sign in with your password, then set it up again in Settings · Security.
 
+## Forgot the password?
+
+On the machine running Docklet:
+
+```bash
+docker exec docklet docklet reset-password
+```
+
+This clears the password, signs out every session and prints a one-time reset code that lasts an hour. Open Docklet, enter the code and choose a new password. Two-factor sign-in stays as it was. If the password comes from `DOCKLET_PASSWORD`, change it there and restart Docklet instead.
+
 ## Uninstall
 
 ```bash

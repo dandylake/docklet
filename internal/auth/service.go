@@ -5,6 +5,7 @@ package auth
 
 import (
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -150,6 +151,23 @@ func (s *Service) NeedsSetup() bool {
 	return needs
 }
 
+// PasswordReset reports whether `docklet reset-password` cleared the password and its
+// code is waiting to be used.
+func (s *Service) PasswordReset() bool {
+	return s.pendingReset() != nil
+}
+
+func (s *Service) pendingReset() *state.Reset {
+	var r *state.Reset
+	_ = s.store.View(func(st *state.State) {
+		if st.Admin != nil && st.Admin.Reset != nil {
+			c := *st.Admin.Reset
+			r = &c
+		}
+	})
+	return r
+}
+
 // SetupCode returns the current setup code for printing, if setup is pending.
 func (s *Service) SetupCode() (string, time.Time, bool) {
 	s.mu.Lock()
@@ -169,6 +187,9 @@ var (
 	errWrongSetup    = httpx.Errorf(http.StatusUnauthorized, "wrong_setup_code", "That setup code isn't right. Copy it from Docklet's logs.")
 	errSetupExpired  = httpx.Errorf(http.StatusGone, "setup_expired", "The setup code has expired. Restart Docklet to get a new one.")
 	errSetupDone     = httpx.Errorf(http.StatusConflict, "setup_done", "This Docklet is already set up. Sign in instead.")
+	errWrongReset    = httpx.Errorf(http.StatusUnauthorized, "wrong_reset_code", "That reset code isn't right. Copy it from where you ran docklet reset-password.")
+	errResetExpired  = httpx.Errorf(http.StatusGone, "reset_expired", "The reset code has expired. Run docklet reset-password on the server again.")
+	errPasswordReset = httpx.Errorf(http.StatusConflict, "password_reset", "The password was reset on the server. Enter the code it printed to choose a new one.")
 	errPendingGone   = httpx.Errorf(http.StatusUnauthorized, "pending_expired", "Too slow: sign in with your password again.")
 	ErrNoSession     = httpx.Errorf(http.StatusUnauthorized, "signed_out", "You're signed out.")
 )
@@ -237,10 +258,19 @@ func (s *Service) record(c Client, action, result, detail string) {
 
 // ---- setup ----
 
-// CheckSetupCode is setup step 1.
+// CheckSetupCode is setup step 1, or the first half of a password reset.
 func (s *Service) CheckSetupCode(c Client, code string) error {
 	if err := s.throttled(c); err != nil {
 		return err
+	}
+	if r := s.pendingReset(); r != nil {
+		if s.now().After(r.Expires) {
+			return errResetExpired
+		}
+		if !resetMatches(r, code) {
+			return s.fail(c, "unknown", errWrongReset, "Failed password reset", "Wrong reset code")
+		}
+		return nil
 	}
 	s.mu.Lock()
 	want, exp := s.setupCode, s.setupExpires
@@ -257,10 +287,15 @@ func (s *Service) CheckSetupCode(c Client, code string) error {
 	return nil
 }
 
-// CompleteSetup is setup step 2: it creates the admin and signs in.
+// CompleteSetup is setup step 2: it creates the admin and signs in. After a password
+// reset it sets the new password instead, and signs in only when 2FA is off: with 2FA
+// on, the token is empty and the admin signs in as usual, code and all.
 func (s *Service) CompleteSetup(c Client, code, email, password string) (string, error) {
 	if err := s.CheckSetupCode(c, code); err != nil {
 		return "", err
+	}
+	if s.PasswordReset() {
+		return s.completeReset(c, code, password)
 	}
 	email = strings.ToLower(strings.TrimSpace(email))
 	if err := config.ValidEmail(email); err != nil {
@@ -290,6 +325,70 @@ func (s *Service) CompleteSetup(c Client, code, email, password string) (string,
 	s.record(c, "Claimed install", "ok", "Setup finished, admin "+email)
 	s.log.Info("setup finished; the setup code is no longer valid")
 	return token, nil
+}
+
+func (s *Service) completeReset(c Client, code, password string) (string, error) {
+	if err := validPassword(password); err != nil {
+		return "", err
+	}
+	hash := HashPassword(password)
+	var token string
+	err := s.store.Update(func(st *state.State) error {
+		// Checked again inside the update, so a code can't be used twice at once.
+		if st.Admin == nil || st.Admin.Reset == nil || !resetMatches(st.Admin.Reset, code) {
+			return errWrongReset
+		}
+		st.Admin.PasswordHash = hash
+		st.Admin.PasswordChangedAt = s.now().UTC()
+		st.Admin.Reset = nil
+		if st.Admin.TOTP == nil {
+			token = s.newSession(st, c, false, "")
+		}
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
+	s.Throttle.Succeed(c.IP)
+	s.record(c, "Reset the password", "ok", "New password chosen with the code from docklet reset-password")
+	return token, nil
+}
+
+func resetMatches(r *state.Reset, code string) bool {
+	return subtle.ConstantTimeCompare([]byte(hashResetCode(code)), []byte(r.CodeHash)) == 1
+}
+
+func hashResetCode(code string) string {
+	sum := sha256.Sum256([]byte(normalizeCode(code)))
+	return hex.EncodeToString(sum[:])
+}
+
+// ResetPassword is `docklet reset-password`, for an admin who forgot the password. It
+// clears the password, signs out every session and remembered device, and returns a
+// one-time code that the sign-in screen asks for before a new password can be chosen.
+// Two-factor sign-in stays as it was.
+func ResetPassword(store *state.Store, act *activity.Log, now time.Time) (code string, expires time.Time, twoFactor bool, err error) {
+	code = newCode()
+	expires = now.Add(SetupCodeTTL)
+	err = store.Update(func(st *state.State) error {
+		if st.Admin == nil {
+			return errors.New("this Docklet hasn't been set up yet: open it in a browser and use the setup code from its logs")
+		}
+		if st.Admin.Preset {
+			return errors.New("the password comes from DOCKLET_PASSWORD: change it there and restart Docklet")
+		}
+		st.Admin.PasswordHash = ""
+		st.Admin.Reset = &state.Reset{CodeHash: hashResetCode(code), Expires: expires.UTC()}
+		st.Sessions, st.Devices = nil, nil
+		twoFactor = st.Admin.TOTP != nil
+		return nil
+	})
+	if err != nil {
+		return "", time.Time{}, false, err
+	}
+	act.Add(activity.Entry{Who: "system", Type: "signin", Action: "Cleared the password", Result: "ok", Host: activity.PanelHost,
+		Detail: "docklet reset-password on the server; every session signed out"})
+	return code, expires, twoFactor, nil
 }
 
 func validPassword(p string) error {
@@ -325,6 +424,9 @@ func (s *Service) Login(c Client, email, password, deviceToken string) (LoginRes
 	})
 	if !has {
 		return LoginResult{}, httpx.Errorf(http.StatusConflict, "needs_setup", "This Docklet hasn't been set up yet.")
+	}
+	if admin.Reset != nil || admin.PasswordHash == "" {
+		return LoginResult{}, errPasswordReset
 	}
 	hash := admin.PasswordHash
 	emailOK := email == admin.Email

@@ -278,6 +278,7 @@ a.btn.row { height: 26px; }
 .auth .linkish.blue { color: var(--blue); }
 .auth .codebox { height: 44px; font-family: var(--mono); font-size: 18px; letter-spacing: 0.15em; text-align: center; text-transform: uppercase; }
 .auth .cmd { background: var(--base); border-radius: var(--radius); padding: 10px 12px; font-family: var(--mono); font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; }
+.auth .note { margin: 0; padding: 10px 12px; border-radius: var(--radius); background: rgba(46, 189, 133, 0.1); color: var(--green); font-size: 13px; line-height: 1.45; }
 .auth .codes input { height: 48px; font-size: 20px; }
 .auth.signin .codes input { height: 52px; font-size: 22px; }
 .steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; list-style: none; margin: 0; padding: 0; }

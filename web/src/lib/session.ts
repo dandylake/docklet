@@ -14,7 +14,7 @@ export interface Account {
 
 export type Session =
   | { authenticated: true; email: string; account: Account; hostName: string; displayName?: string }
-  | { authenticated: false; needsSetup: boolean; hostName: string; displayName?: string };
+  | { authenticated: false; needsSetup: boolean; passwordReset?: boolean; hostName: string; displayName?: string };
 
 /** undefined while loading. */
 export const session = signal<Session | undefined>(undefined);

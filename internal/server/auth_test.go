@@ -15,6 +15,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -519,6 +520,79 @@ func TestReset2FA(t *testing.T) {
 	entries := activity.Open(h.dir).Recent(10, func(e activity.Entry) bool { return e.Who == "system" })
 	if len(entries) != 1 || !strings.Contains(entries[0].Detail, "reset-2fa") {
 		t.Fatalf("reset not in activity log: %+v", entries)
+	}
+}
+
+func TestResetPassword(t *testing.T) {
+	h := newHarness(t, "")
+	a := h.claim()
+	key, _ := h.enable2FA(a)
+	// What `docker exec docklet docklet reset-password` does, from another process's view.
+	cli, _ := state.Open(h.dir)
+	code, _, twoFactor, err := auth.ResetPassword(cli, activity.Open(h.dir), h.clock.Now())
+	if err != nil || !twoFactor {
+		t.Fatalf("reset: %v %v", twoFactor, err)
+	}
+	if r := a.do("GET", "/api/session", nil); r.body["authenticated"] != false || r.body["passwordReset"] != true {
+		t.Fatalf("session after reset: %v", r.body)
+	}
+	b := h.browser()
+	if r := b.do("POST", "/api/login", map[string]string{"email": email, "password": password}); r.str("code") != "password_reset" {
+		t.Fatalf("old password: %d %v", r.status, r.body)
+	}
+	if r := b.do("POST", "/api/setup", map[string]string{"code": "AAAA-AAAA"}); r.str("code") != "wrong_reset_code" {
+		t.Fatalf("wrong code: %d %v", r.status, r.body)
+	}
+	if r := b.do("POST", "/api/setup", map[string]string{"code": strings.ToLower(code)}); r.str("status") != "code_ok" {
+		t.Fatalf("code check: %d %v", r.status, r.body)
+	}
+	if r := b.do("POST", "/api/setup", map[string]string{"code": code, "password": "short"}); r.status != 400 {
+		t.Fatalf("short password: %d %v", r.status, r.body)
+	}
+	next := "a-brand-new-passphrase"
+	// 2FA is on, so choosing the password doesn't sign in: the code is still asked for.
+	if r := b.do("POST", "/api/setup", map[string]string{"code": code, "password": next}); r.str("status") != "sign_in" {
+		t.Fatalf("new password: %d %v", r.status, r.body)
+	}
+	if r := b.do("POST", "/api/setup", map[string]string{"code": code, "password": "and-once-more-please"}); r.status == 200 {
+		t.Fatal("the reset code worked twice")
+	}
+	r := b.do("POST", "/api/login", map[string]string{"email": email, "password": next})
+	if r.str("status") != "2fa" {
+		t.Fatalf("login with the new password: %v", r.body)
+	}
+	h.clock.Add(31 * time.Second)
+	if r := b.do("POST", "/api/2fa/verify", map[string]any{"code": totpNow(t, key, h.clock.Now())}); r.str("status") != "ok" {
+		t.Fatalf("2fa after reset: %d %v", r.status, r.body)
+	}
+	var actions []string
+	for _, e := range activity.Open(h.dir).Recent(10, func(e activity.Entry) bool { return strings.Contains(e.Action, "password") }) {
+		actions = append(actions, e.Who+": "+e.Action)
+	}
+	if want := []string{"admin: Reset the password", "unknown: Failed password reset", "system: Cleared the password"}; !slices.Equal(actions, want) {
+		t.Fatalf("activity: %q", actions)
+	}
+}
+
+func TestResetPasswordWithout2FASignsIn(t *testing.T) {
+	h := newHarness(t, "")
+	h.claim()
+	cli, _ := state.Open(h.dir)
+	code, _, _, err := auth.ResetPassword(cli, activity.Open(h.dir), h.clock.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := h.browser()
+	if r := b.do("POST", "/api/setup", map[string]string{"code": code, "password": "a-brand-new-passphrase"}); r.str("status") != "ok" {
+		t.Fatalf("new password: %d %v", r.status, r.body)
+	}
+	if r := b.do("GET", "/api/session", nil); r.body["authenticated"] != true {
+		t.Fatalf("not signed in: %v", r.body)
+	}
+	h.clock.Add(auth.SetupCodeTTL + time.Minute)
+	code, _, _, _ = auth.ResetPassword(cli, activity.Open(h.dir), h.clock.Now().Add(-auth.SetupCodeTTL-time.Second))
+	if r := h.browser().do("POST", "/api/setup", map[string]string{"code": code}); r.str("code") != "reset_expired" {
+		t.Fatalf("expired code: %d %v", r.status, r.body)
 	}
 }
 

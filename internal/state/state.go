@@ -77,6 +77,15 @@ type Admin struct {
 	TOTP              *TOTP     `json:"totp,omitempty"`
 	PendingTOTP       *Pending  `json:"pendingTotp,omitempty"`
 	Recovery          []Code    `json:"recovery,omitempty"`
+	// Reset is set by `docklet reset-password`: the password is cleared until someone
+	// enters its code on the sign-in screen and chooses a new one.
+	Reset *Reset `json:"reset,omitempty"`
+}
+
+// Reset is a pending password reset. Only the code's hash is kept.
+type Reset struct {
+	CodeHash string    `json:"codeHash"`
+	Expires  time.Time `json:"expires"`
 }
 
 // TOTP is an enabled authenticator. Secret is encrypted with the state secret.

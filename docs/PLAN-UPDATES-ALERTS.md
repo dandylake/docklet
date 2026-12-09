@@ -6,7 +6,7 @@ Scope: the boards handed off on 9 Dec 2026 (`docs/design/CHANGES.md`, entry "Ima
 
 Both features are new. They answer two of SPEC's open questions: "Image update checks against registries" and "Notifications outside the app".
 
-Status: planned, 9 Dec 2026. Open questions in section 7 need answers before building.
+Status: planned, 9 Dec 2026. Questions 7 and 8 are answered; the others in section 7 need answers before building.
 
 **Done when:**
 - the daily check (and Check now) finds, without pulling, new builds of the tag a container uses and newer tags in its version line, on every online host, and the Image updates page lists them grouped by Compose project;
@@ -107,9 +107,9 @@ web/
 - **Reminders:** a critical alert that's still true is sent again every hour until it clears.
 - **Recent alerts** keeps the last 100 in memory and every alert goes to the activity log, with where it went.
 
-**Web Push without a dependency.** VAPID keys (P-256) are made on first use and kept in the state file. Each browser's subscription (endpoint and keys) is stored with a name from its user agent ("David's iPhone" comes from the user; question 8). Payloads are encrypted with `crypto/ecdh`, `crypto/hkdf` and AES-GCM (RFC 8291, aes128gcm), and signed with an ES256 JWT (RFC 8292). A subscription the push service answers 404 or 410 for is removed.
+**Web Push without a dependency.** VAPID keys (P-256) are made on first use and kept in the state file. Each browser's subscription (endpoint and keys) is stored with a name detected from its user agent: "iPhone", "Android", or the browser and system on a computer ("Chrome on Windows"). There's no Rename (question 8). Payloads are encrypted with `crypto/ecdh`, `crypto/hkdf` and AES-GCM (RFC 8291, aes128gcm), and signed with an ES256 JWT (RFC 8292). A subscription the push service answers 404 or 410 for is removed.
 
-**The service worker** shows the alert with the Docklet icon, a title and a body, and on tap opens the URL in the payload (`/containers/worker/logs?host=…` or `/settings/hosts`), focusing an open Docklet window if there is one. Actions (Open logs, Restart) are added where the browser supports them; iOS doesn't (question 7).
+**The service worker** shows the alert with the Docklet icon, a title and a body, and on tap opens the URL in the payload (`/containers/worker/logs?host=…` or `/settings/hosts`), focusing an open Docklet window if there is one. Every alert links to the resource it's about: the container, the host, the job or the Image updates page. There are no action buttons (question 7).
 
 **Where push can't turn on:**
 - **iOS Safari, not from the Home Screen:** the Turn on push guide (m45).
@@ -156,10 +156,10 @@ New SSE topics: `updates` (a host's check finished or an update changed somethin
   - **What sends an alert:** the rules table. The switch turns a rule on; the "Sends to" chips toggle where it goes (question 6).
   - **Quiet hours** and **Recent alerts**, as the board. "All in Activity →" opens the activity log filtered to Alerts.
 - **Phone Notifications** (m43), the same URL, reached from More › Notifications:
-  - **Top card:** "Push on this iPhone" uses the device name for this browser, with a switch that subscribes or unsubscribes. Other devices opens a sheet with the device list and the channels.
+  - **Top card:** "Push on this iPhone" (or "this Android") uses the detected device name, with a switch that subscribes or unsubscribes. Other devices opens a sheet with the device list and the channels.
   - **Groups:** Alerts, Quiet hours, Other places.
 - **Turn on push** (m45), `/settings/notifications/push`: shown when Turn on push is tapped in iOS Safari outside the Home Screen. On other browsers that route asks for permission in place and returns to Notifications. The permission prompt in the board is an illustration and is not built; the steps' icons are.
-- **Lock screen** (m44) is not a screen: it sets the payload. Title "worker is crash-looping", body "homelab-01 · 4 restarts in 10 min. Last error: getaddrinfo ENOTFOUND redis", where the last error is the container's last log line at error level, when there is one.
+- **Lock screen** (m44) is not a screen: it sets the payload. Title "worker is crash-looping", body "homelab-01 · 4 restarts in 10 min. Last error: getaddrinfo ENOTFOUND redis", where the last error is the container's last log line at error level, when there is one. The board's Open logs and Restart buttons aren't built (question 7): tapping the alert opens the container.
 - **Activity:** new types Updates and Alerts in the filter on both layouts.
 
 ## 5. Build order
@@ -194,8 +194,8 @@ One commit per step, `make test` before each.
 4. **Database dumps.** The board has Docklet dump postgres to `/srv/backups/postgres` first. **Recommended:** postgres (`pg_dumpall`), mysql and mariadb (`mysqldump --all-databases`) via exec, written under a new `DOCKLET_BACKUPS` (default `/srv/backups`, mounted like the stacks folder), keeping the last 3 per container; a failed dump stops the update. Without the folder mounted, the step is skipped with an amber "No backups folder; not dumped" note.
 5. **Unpin.** For an image pinned by digest, Unpin changes `name@sha256:…` to `name:<tag>` in compose.yaml, which needs a tag to go back to. **Recommended:** use the tag in the reference when there is one (`eclipse-mosquitto:2@sha256:…`), and hide Unpin otherwise.
 6. **Editable rules.** The board shows When as text and Sends to as chips. **Recommended:** v1 thresholds are fixed; the switch and the Sends to chips (Push and each connected channel) are editable per rule.
-7. **Restart from a notification.** iOS web push has no action buttons, and a Restart that runs from a lock screen without signing in would act on a stale cookie. **Recommended:** Open logs and Restart appear where supported (Android, desktop Chrome), and Restart opens the container with its restart confirm rather than restarting blind.
-8. **Device names.** "David's iPhone" can't be read from a browser. **Recommended:** name devices from the user agent ("iPhone · Safari", "MacBook · Firefox"), with Rename in the device's menu.
+7. **Restart from a notification.** iOS web push has no action buttons, and a Restart that runs from a lock screen without signing in would act on a stale cookie. **Answered 9 Dec 2026:** no action buttons. Tapping a notification opens the resource it's about (a container's logs, a host, a job, Image updates).
+8. **Device names.** "David's iPhone" can't be read from a browser. **Answered 9 Dec 2026:** detected, with no Rename: "iPhone" and "Android" on phones, and the browser and system on a computer ("Chrome on Windows", as the board's This browser row already does).
 9. **Release notes.** **Recommended:** GitHub releases only, found through the image's source label; no notes section otherwise. "Full notes ↗" opens the release page.
 10. **Decisions table.** Add: image update checks read registries without pulling; Docklet only updates when asked, never on its own; Web Push is built in with no third-party service; alerts are kept in memory (the last 100) plus the activity log.
 

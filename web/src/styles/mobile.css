@@ -107,26 +107,38 @@ button.mtile[aria-pressed=true] { border-color: #3A3E46; background: var(--hover
 .mevents li.mempty { border-top: 0; }
 .mfoot { text-align: center; font-size: 11px; color: #5B616B; padding: 4px 0 8px; }
 
-/* The tab bar: five equal icon-only tabs; Run's icon sits in a blue circle. */
+/* The tab bar: Run is a raised round button in a bump of the bar. */
 .mtabs {
-  position: relative; z-index: 4; flex: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center;
-  height: calc(56px + env(safe-area-inset-bottom)); padding: 0 6px env(safe-area-inset-bottom);
-  background: var(--tabbar); border-top: 1px solid var(--control);
+  position: relative; z-index: 4; flex: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end;
+  height: calc(64px + env(safe-area-inset-bottom)); padding: 0 6px calc(10px + env(safe-area-inset-bottom));
 }
-.mtab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); }
+.mtbg { position: absolute; left: 0; right: 0; top: -18px; bottom: 0; display: flex; pointer-events: none; isolation: isolate; }
+.mtbg > i { flex: 1; margin-top: 18px; background: var(--group); border-top: 1px solid var(--control); }
+.mtbg > b { position: relative; z-index: 1; flex: none; width: 94px; display: flex; flex-direction: column; }
+.mtbg > b > svg { position: relative; z-index: 1; display: block; flex: none; margin: 0 -2px; }
+.mtbg > b::after { content: ''; flex: 1; margin-top: -1px; background: var(--group); }
+.mtab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 10px; font-weight: 500; }
 .mtab:hover { color: var(--text); }
 .mtab .mticon { display: grid; place-items: center; height: 26px; }
 .mtab[aria-current=page] { color: var(--text); }
 .mtab[aria-current=page] .mticon { color: var(--blue); }
-.mtab[aria-disabled=true] { opacity: .5; cursor: default; }
-.mtab.run .mticon { width: 30px; height: 30px; margin: -2px 0; border-radius: 50%; background: var(--blue); color: #FFFFFF; }
-.mtab.run .mticon > svg { width: 20px; height: 20px; }
+.mtab.run { color: var(--text-2); }
+.mtab.run .mticon { position: absolute; left: 50%; top: -21px; transform: translateX(-50%); width: 48px; height: 48px; border-radius: 50%; background: var(--blue); color: #FFFFFF; box-shadow: 0 8px 22px rgba(76, 130, 251, 0.45); }
+.mtab.run[aria-current=page] { color: var(--text); }
+.mtab.run[aria-disabled=true] { opacity: .5; cursor: default; }
 
 /* Pressing a tab: no grey tap square. A circle spreads across the bar from the press
    (made in TabBar) and the icon dips a little. */
 .mtab { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; }
 .mtab:focus:not(:focus-visible) { outline: none; }
-.mtripple { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+/* The ripple layer covers the bar and its bump, masked to their outline: the bump's
+   shape centred on top, plus the full-width bar from the border line down. */
+.mtripple {
+  position: absolute; left: 0; right: 0; top: -18px; bottom: 0; overflow: hidden; pointer-events: none;
+  --mtbump: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='94' height='19' viewBox='0 0 94 19'%3E%3Cpath d='M0 18C16 18 20 0 47 0C74 0 78 18 94 18V19H0Z'/%3E%3C/svg%3E");
+  -webkit-mask: var(--mtbump) center top / 94px 19px no-repeat, linear-gradient(#000, #000) 0 18px / 100% calc(100% - 18px) no-repeat;
+  mask: var(--mtbump) center top / 94px 19px no-repeat, linear-gradient(#000, #000) 0 18px / 100% calc(100% - 18px) no-repeat;
+}
 .mtripple > i {
   position: absolute; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle, rgba(76, 130, 251, 0.22) 0%, rgba(76, 130, 251, 0.12) 60%, rgba(76, 130, 251, 0) 72%);

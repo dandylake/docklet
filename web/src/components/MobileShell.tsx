@@ -1,5 +1,5 @@
 // The phone's shell (board Mobile · Home): a top bar with the host, search and the
-// notifications bell, and a tab bar at the bottom.
+// notifications bell, and a tab bar at the bottom with Run raised in the middle.
 // More is a page (/more) with the pages that don't get a tab.
 import type { ComponentChildren } from 'preact';
 import { useRef } from 'preact/hooks';
@@ -189,8 +189,9 @@ function ripple(layer: HTMLElement | null, e: PointerEvent) {
 export function TabBar() {
   const p = path.value;
   const tab = (label: string, href: string, icon: ComponentChildren, on: boolean, cls = '') => (
-    <a class={'mtab' + cls} href={href} aria-label={label} title={label} aria-current={on ? 'page' : undefined}>
+    <a class={'mtab' + cls} href={href} aria-current={on ? 'page' : undefined}>
       <span class="mticon">{icon}</span>
+      <span>{label}</span>
     </a>
   );
   const moreOn = ['/more', '/images', '/volumes', '/networks', '/settings'].some((h) => under(p, h));
@@ -199,14 +200,27 @@ export function TabBar() {
   return (
     // The empty touchstart handler makes iOS Safari apply :active, which the press effect uses.
     <nav class="mtabs" aria-label="Main" onTouchStart={() => {}} onPointerDown={(e) => ripple(waves.current, e)}>
+      {/* The bar, with a bump for Run: the bump keeps its shape at any width and the bars either side stretch. */}
+      <span class="mtbg" aria-hidden="true">
+        <i />
+        <b>
+          {/* Runs 2px into the bars either side, so no seam shows where they meet on a half pixel. */}
+          <svg width="98" height="19" viewBox="-2 0 98 19">
+            <path d="M-2 18H0C16 18 20 0 47 0C74 0 78 18 94 18H96V19H-2Z" fill="#101114" />
+            <path d="M-2 18.5H0C16 18.5 20 0.5 47 0.5C74 0.5 78 18.5 94 18.5H96" fill="none" stroke="#26282D" />
+          </svg>
+        </b>
+        <i />
+      </span>
       <span class="mtripple" ref={waves} aria-hidden="true" />
       {tab('Home', '/', <HomeIcon size={22} />, p === '/')}
       {tab('Containers', '/containers', <BoxIcon size={22} />, under(p, '/containers'))}
       {away ? (
-        <span class="mtab run" role="link" aria-disabled="true" aria-label="Run" title={`${away.name} is offline`}>
+        <span class="mtab run" aria-disabled="true" title={`${away.name} is offline`}>
           <span class="mticon">
             <PlusIcon size={22} />
           </span>
+          <span>Run</span>
         </span>
       ) : (
         tab('Run', '/run', <PlusIcon size={22} />, under(p, '/run'), ' run')

@@ -942,3 +942,51 @@ button.msrow:disabled { opacity: .5; }
 .msr-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 40px 16px; text-align: center; }
 .msr-empty span { font-size: 13px; color: var(--muted); }
 .msr-foot { margin: 0; text-align: center; font-size: 11px; line-height: 1.5; color: var(--faint); padding: 18px 16px 6px; }
+
+/* Updates on a phone (m41, m42) */
+.mupd .mbody { gap: 0; padding-top: 12px; }
+.mupdcard { display: flex; flex-direction: column; gap: 10px; padding: 14px; margin-bottom: 4px; border-radius: 16px; background: var(--panel); border: 1px solid var(--raised); }
+.mupdcard.green { border-color: rgba(46, 189, 133, 0.35); color: var(--text); }
+.mupdcard + .mupdcard { margin-top: 8px; }
+.mupdcardtext { display: flex; flex-direction: column; gap: 3px; }
+.mupdcardtext b { font-size: 15px; font-weight: 600; }
+.mupdcardtext span { font-size: 13px; line-height: 1.45; color: var(--text-2); }
+.mupdbtn { height: 44px; border-radius: 12px; border: 0; background: var(--control); color: var(--text); font-size: 15px; font-weight: 600; padding: 0 14px; }
+.mupdbtn.btn { height: 44px; border-radius: 12px; font-size: 15px; font-weight: 600; }
+.mupdbtn.sm { flex: none; height: 36px; border-radius: 10px; font-size: 14px; }
+.mupdbtn:disabled { opacity: .5; }
+.mupdrow { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.mupdmain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; border: 0; background: none; padding: 0; color: inherit; text-align: left; }
+.mupdname { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mupdname b { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mupdname .kpill { flex: none; padding: 1px 7px; border-radius: 5px; }
+.mupdvers { display: flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; overflow: hidden; }
+.mupdvers.big { font-size: 15px; gap: 8px; }
+.mupdvers .faint { color: var(--border-strong); }
+.mupd .small, .mupdsheet .small { font-size: 12px; }
+.mupdother { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 14px; }
+.mupdother > span { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.mupdother b { font-size: 15px; font-weight: 500; color: var(--text-2); }
+.mupdlink { height: 44px; padding: 0 4px; border: 0; background: none; color: var(--blue-light); font-size: 14px; }
+.sheet.mupdsheet { padding: 8px 0 0; gap: 0; max-height: calc(100% - 64px); overflow: hidden; }
+.mupdsheetbody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 14px; padding: 10px 16px 12px; }
+.mupdtop { display: flex; flex-direction: column; gap: 6px; }
+.mupdtop .mupdname b { font-size: 18px; flex: 1; }
+.mupdbox { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; background: var(--raised); }
+.mupdbox .updlabel { font-size: 12px; }
+.updstep.m .n { width: 22px; height: 22px; font-size: 12px; background: var(--border); }
+.updstep.m .t { font-size: 14px; }
+.upddiff.m { background: var(--code); border-radius: 8px; font-size: 11.5px; }
+.updnotes.m { font-size: 14px; line-height: 1.5; }
+.mupdroll { flex-direction: row; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; cursor: pointer; }
+.mupdroll > span:first-child { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
+.mupdsheetfoot { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 16px calc(28px + env(safe-area-inset-bottom)); border-top: 1px solid var(--control); }
+.mupdsheetfoot > span { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mupdsheetfoot .mupdbtn { font-size: 14px; }
+.mupdgo.btn { height: 52px; border-radius: 14px; font-size: 16px; font-weight: 600; }
+.mupdentry { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; margin-bottom: 4px; border-radius: 16px; background: var(--panel); border: 1px solid var(--raised); color: var(--text); text-decoration: none; }
+.mupdentry > span { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.mupdentry b { font-size: 15px; font-weight: 600; }
+.mupdentry > span > span { font-size: 12px; color: var(--blue-light); }
+.mupdentry > svg { color: var(--faint); }
+.mupd .mgsum { margin-left: auto; }

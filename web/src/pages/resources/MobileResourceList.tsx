@@ -56,6 +56,8 @@ export interface MobileResourceListProps {
   host: string;
   sub?: ComponentChildren;
   action: { label: string; onClick: () => void };
+  /** Above the list, on the All filter: Images' link to Updates. */
+  top?: ComponentChildren;
   search: { label: string; placeholder: string };
   icon: ComponentChildren;
   list: HostList<unknown>;
@@ -108,6 +110,7 @@ export function MobileResourceList(p: MobileResourceListProps) {
   } else {
     body = (
       <>
+        {filter === 'all' && !s ? p.top : null}
         {p.callout && filter === 'all' && !s ? (
           <div class="mcallout">
             <span>

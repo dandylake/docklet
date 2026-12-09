@@ -29,7 +29,7 @@ import { useUpdates } from '../../lib/updates';
 /** "Updates 7": the Image updates page, with how many the last check found. */
 export function UpdatesLink({ host, class: cls = 'btn' }: { host: string; class?: string }) {
   const { data } = useUpdates(host);
-  const n = data?.updates.length ?? 0;
+  const n = data?.updates?.length ?? 0;
   return (
     <a class={cls} href={withHost('/images/updates', host)}>
       Updates

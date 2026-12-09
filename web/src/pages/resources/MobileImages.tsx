@@ -21,6 +21,8 @@ import { DownloadIcon, LayersIcon, PlayIcon, TrashIcon } from '../../components/
 import { ImageDetails, RemoveImages, removeImageRows } from '../images/Images';
 import { PullDialog } from '../images/PullDialog';
 import { MobileResourceList, type ResGroup, type ResRow } from './MobileResourceList';
+import { useUpdates } from '../../lib/updates';
+import { ChevronRight } from '../../components/icons';
 
 const who = (c: Container) => (c.project && c.service ? `${c.project}/${c.service}` : c.name);
 const imageName = (r: ImageRow) => (r.dangling ? `<none> ${shortId(r.id)}` : r.key);
@@ -85,6 +87,7 @@ export function MobileImages(p: { host: string; list: HostList<ImageSummary[]>; 
       host={host}
       sub={<HostLine host={host}>{rows ? `${plural(rows.length, 'image')} · ${bytes(total)} on disk` : null}</HostLine>}
       action={{ label: 'Pull', onClick: pull }}
+      top={<UpdatesRow host={host} />}
       search={{ label: 'Filter images', placeholder: 'Name or tag' }}
       icon={<LayersIcon size={18} />}
       list={p.list}
@@ -193,5 +196,21 @@ function CleanUpSheet(p: { host: string; rows: ImageRow[]; subOf: (r: ImageRow) 
         Cancel
       </button>
     </Sheet>
+  );
+}
+
+/** "Updates · 7 available ›": the Updates page, when the last check found any. */
+function UpdatesRow({ host }: { host: string }) {
+  const { data } = useUpdates(host);
+  const n = data?.updates?.length ?? 0;
+  if (!n) return null;
+  return (
+    <a class="mupdentry" href={withHost('/images/updates', host)}>
+      <span>
+        <b>Updates</b>
+        <span>{plural(n, 'image update')} available</span>
+      </span>
+      <ChevronRight size={16} />
+    </a>
   );
 }

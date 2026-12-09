@@ -32,14 +32,16 @@ Sample data on every board (container names, sizes, IPs, dates) is illustrative.
 | 17-dialogs.png | Dialogs.dc.html | All confirmations and small forms | 2–4 |
 | 18-states.png | States.dc.html | Problem, empty, loading and notification states | 3–4 |
 | 19-app-icon-options.png | Icons.dc.html | Icon options; option 06 "Prompt" was chosen | — |
-| — | Search.dc.html | Search results (Show, Hosts, Data options, Recent, Best match, groups). Added 8 Dec 2026; no PNG | search page, `docs/PLAN-SEARCH-PAGE.md` |
-| — | SearchData.dc.html | Search results › Data, names and contents (the Search component with `facet`, `contents`) | search page |
+| 20-search.png | Search.dc.html | Search results (Show, Hosts, Data options, Recent, Best match, groups). Added 8 Dec 2026 | search page, `docs/PLAN-SEARCH-PAGE.md` |
+| 21-search-data.png | SearchData.dc.html | Search results › Data, names and contents (the Search component with `facet`, `contents`) | search page |
+| 22-review-and-prune.png | Prune.dc.html | Review and prune: the review dialog (a category per row, each opening to its items), while it runs, and when it's done. Added 9 Dec 2026; replaces the Review and prune dialog on Dialogs.dc.html | 4 |
+| 23-review-and-prune-volumes.png | PruneVolumes.dc.html | Review and prune with a volume ticked: red, and the confirm check (the Prune component with `stage`) | 4 |
 
 ## Mobile boards (390 × 844)
 
 Added 8 Dec 2026. These are the phone layouts used up to 640 px wide; `docs/PLAN-M7.md` is the build plan, built in M7. The images are in `png/mobile/`. Screenshots of the built app, named the same, are in `docs/screenshots/mobile/`, and `docs/design-diff.md` lists the differences.
 
-Several boards are the same component shown in another state through a `<dc-import>` with a prop (`select-mode`, `tab`, `view`, `kind`, `page`, `prune`). The source with the markup and sample data is the component named in the Screen column; the small wrapper files only set the prop.
+Several boards are the same component shown in another state through a `<dc-import>` with a prop (`select-mode`, `tab`, `view`, `kind`, `page`, `prune`, `facet`, `contents`, `stage`). The source with the markup and sample data is the component named in the Screen column; the small wrapper files only set the prop.
 
 | Image | Source | Screen |
 | --- | --- | --- |
@@ -78,12 +80,46 @@ Several boards are the same component shown in another state through a `<dc-impo
 | m33-settings-hosts.png | MobileSettingsHosts.dc.html | Settings › Hosts |
 | m34-settings-activity.png | MobileSettingsActivity.dc.html | Settings › Activity |
 | m35-settings-about.png | MobileSettingsAbout.dc.html | Settings › About |
-| — | MobileSearch.dc.html | Search (added 8 Dec 2026; no PNG) |
-| — | MobileSearchData.dc.html | Search › Data, names and contents (`facet`, `contents`) |
+| m36-search.png | MobileSearch.dc.html | Search (added 8 Dec 2026) |
+| m37-search-data.png | MobileSearchData.dc.html | Search › Data, names and contents (`facet`, `contents`) |
+| m38-review-and-prune.png | MobilePrune.dc.html | Review and prune sheet (added 9 Dec 2026; `stage` prop) |
+| m39-review-and-prune-volumes.png | MobilePruneVolumes.dc.html | Review and prune with a volume ticked and confirmed |
+| m40-review-and-prune-done.png | MobilePruneDone.dc.html | Review and prune, done |
 
 States the mobile images don't show (open them in the source): the Containers ⋮ sheet; the container ⋯ sheet; Wrap, Follow and the level chips in Logs; docker run mode on Run and the "Show compose.yaml" preview; the Files + sheet (upload, new file, new folder); the wrong-password error on Sign in; the QR code and key on Setup › two-factor; 2FA turned off on Security; the Activity filters.
 
 Fonts in the mobile PNGs fell back to the system sans and mono because the renderer had no network; the sources name Inter and JetBrains Mono.
+
+
+## Review and prune (9 Dec 2026)
+
+The boards above change what the spec's Dashboard section says about Review and prune (`docs/SPEC.md`, the "Review and prune" bullet):
+
+- **Review per item, not per category.**
+  - **Category rows:** each category has a checkbox that can be all, some or none, its size, and how much of it is selected.
+  - **Items:** a category opens to list its items, each with a checkbox, a one-line reason and its size.
+- **Defaults:**
+  - **Ticked:** untagged images and build cache not used in 7 days.
+  - **Unticked:**
+    - tagged images that no container uses;
+    - build cache used in the last 7 days;
+    - stopped containers that look scheduled (the row says why);
+    - unused networks;
+    - unused volumes.
+- **Summary:** shows the selected size out of the reclaimable total, a bar split by category, and how much of the disk will be free afterwards.
+- **Volumes:**
+  - **Each volume row:** has Browse and Download backup.
+  - **Ticking a volume:** turns the category, the bar and the button red ("Delete and prune 2.9 GB"). The button stays disabled until "I understand the ticked volumes and the data in them are deleted for good" is ticked.
+- **While it runs:**
+  - **Progress:** one line per category.
+  - **Background job:** it keeps going if the dialog is closed, and the result goes to Activity.
+- **When it's done:**
+  - **Summary:** what was freed, with how long it took and the free space now.
+  - **Lines:** one per category.
+  - **Skipped items:** each comes with a reason, for example an image a container started using while the prune ran.
+- **Phone:** the same review is a tall sheet with each category as a card. The Prune button is pinned at the bottom, with the volume check above it.
+
+Sample sizes match the dashboard's Reclaimable space card (2.9 GB, plus 640 MB in volumes). Fonts in these PNGs fell back to the system sans and mono because the renderer had no network.
 
 ## States the desktop images don't show
 

@@ -447,6 +447,80 @@
       "w": 390,
       "x": 15980,
       "y": 8240
+    },
+    "Search.dc.html": {
+      "expand": "fill",
+      "h": 1340,
+      "is_interactive": true,
+      "title": "Search results",
+      "w": 1440,
+      "x": 5058,
+      "y": 5700
+    },
+    "SearchData.dc.html": {
+      "expand": "fill",
+      "h": 1340,
+      "is_interactive": true,
+      "title": "Search results, data",
+      "w": 1440,
+      "x": 6744,
+      "y": 5700
+    },
+    "MobileSearch.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Search",
+      "w": 390,
+      "x": 16450,
+      "y": 8240
+    },
+    "MobileSearchData.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Search, data",
+      "w": 390,
+      "x": 16920,
+      "y": 8240
+    },
+    "Prune.dc.html": {
+      "h": 960,
+      "is_interactive": true,
+      "title": "Review and prune",
+      "w": 1440,
+      "x": 8430,
+      "y": 5700
+    },
+    "PruneVolumes.dc.html": {
+      "h": 960,
+      "is_interactive": true,
+      "title": "Review and prune, volumes ticked",
+      "w": 1440,
+      "x": 10116,
+      "y": 5700
+    },
+    "MobilePrune.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Review and prune",
+      "w": 390,
+      "x": 17390,
+      "y": 8240
+    },
+    "MobilePruneVolumes.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Review and prune, volumes",
+      "w": 390,
+      "x": 17860,
+      "y": 8240
+    },
+    "MobilePruneDone.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Review and prune, done",
+      "w": 390,
+      "x": 18330,
+      "y": 8240
     }
   },
   "createdOnFiles": {
@@ -520,7 +594,16 @@
     "MobileSettingsGeneral.dc.html",
     "MobileSettingsHosts.dc.html",
     "MobileSettingsActivity.dc.html",
-    "MobileSettingsAbout.dc.html"
+    "MobileSettingsAbout.dc.html",
+    "Search.dc.html",
+    "SearchData.dc.html",
+    "MobileSearch.dc.html",
+    "MobileSearchData.dc.html",
+    "Prune.dc.html",
+    "PruneVolumes.dc.html",
+    "MobilePrune.dc.html",
+    "MobilePruneVolumes.dc.html",
+    "MobilePruneDone.dc.html"
   ],
   "pages": [],
   "title": "Docklet"

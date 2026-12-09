@@ -5,6 +5,7 @@ Exported from the Docklet design canvas on 3 Dec 2026. Read together with `docs/
 ## What's here
 
 - `png/` — one image per board, showing its default state.
+- `CHANGES.md` — the log of design changes handed off from the canvas, newest first. Each entry starts as `Status: pending`; `/sync-design` in Claude Code (`.claude/skills/sync-design/SKILL.md`) builds them and marks them built.
 - `source/` — each board's design source (`*.dc.html`) plus `canvas.json` (board list and sizes). Use these for exact colours, spacing, font sizes, copy, sample data and every interactive state. They are a design format, not app code: markup lives inside `<x-dc>`, and the sample data and click behaviour live in the `renderVals()` script at the bottom. They need the design canvas runtime (`support.js`), so they won't render if opened directly in a browser. Read them as text.
 
 Sample data on every board (container names, sizes, IPs, dates) is illustrative.

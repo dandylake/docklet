@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Docklet mobile — Review and prune</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.m-scroll::-webkit-scrollbar{width:6px;height:6px}
+.m-scroll::-webkit-scrollbar-track{background:transparent}
+.m-scroll::-webkit-scrollbar-thumb{background:rgba(232,234,237,0.18);border-radius:999px;border:2px solid transparent;background-clip:padding-box}
+@supports not selector(::-webkit-scrollbar){.m-scroll{scrollbar-width:thin;scrollbar-color:rgba(232,234,237,0.18) transparent}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #0A0B0D; color: #E8EAED; font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+<div aria-hidden="true" style="position: absolute; inset: 0; padding: 18px 16px; display: flex; flex-direction: column; gap: 12px; opacity: 0.5"><span style="font-size: 17px; font-weight: 600">homelab-01</span><span style="height: 120px; border-radius: 16px; background: #141519"></span><span style="height: 80px; border-radius: 16px; background: #141519"></span></div>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(0,0,0,0.6)"></div>
+<div role="dialog" aria-label="Review and prune" style="position: absolute; left: 0; right: 0; top: 40px; bottom: 0; display: flex; flex-direction: column; border-radius: 22px 22px 0 0; background: #17181C; border-top: 1px solid #2C2F36; overflow: hidden">
+<span aria-hidden="true" style="align-self: center; flex: none; width: 36px; height: 5px; margin-top: 8px; border-radius: 3px; background: #3A3E46"></span>
+
+<sc-if value="{{isReview}}" hint-placeholder-val="{{ true }}">
+<div style="flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px 12px"><span style="display: flex; flex-direction: column; gap: 2px; flex: 1"><span style="font-size: 18px; font-weight: 600">Review and prune</span><span style="font-size: 12px; color: #8A919E">homelab-01 · sizes from 5 min ago</span></span><button style="height: 34px; padding: 0 12px; border-radius: 17px; border: 0; background: #26282D; color: #E8EAED; font-size: 13px; font-weight: 500">Recalculate</button></div>
+<div class="m-scroll" style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 0 12px 16px">
+<div style="flex: none; display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 16px; background: #1E2025">
+<span style="display: flex; align-items: baseline; gap: 8px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 26px; font-weight: 500">{{selSize}}</span><span style="font-size: 13px; color: #8A919E">of {{allSize}} · {{selCount}}</span></span>
+<span style="display: flex; height: 8px; border-radius: 4px; background: #2C2F36; overflow: hidden; gap: 2px"><sc-for list="{{segs}}" as="s" hint-placeholder-count="5"><span style="{{s.style}}"></span></sc-for></span>
+<span style="font-size: 12px; color: #C4C8CF">{{freeAfter}} · 250 GB disk</span>
+</div>
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="5">
+<div style="{{c.card}}">
+<div style="display: flex; align-items: center; gap: 12px; padding: 0 14px; min-height: 60px"><button onClick="{{c.toggle}}" role="checkbox" aria-checked="{{c.box.aria}}" aria-label="Select all {{c.title}}" style="{{c.box.style}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{c.box.mark}}"></path></svg></button>
+<button onClick="{{c.flipOpen}}" aria-expanded="{{c.openStr}}" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 60px; border: 0; background: none; color: inherit; padding: 0; text-align: left"><span style="display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0"><span style="{{c.titleStyle}}">{{c.title}} <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 400; color: #8A919E">{{c.count}}</span></span><span style="{{c.selStyle}}">{{c.selSize}}</span></span><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #C4C8CF">{{c.size}}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A919E" stroke-width="2.4" aria-hidden="true"><path d="{{c.chev}}"></path></svg></button>
+</div>
+<sc-if value="{{c.open}}" hint-placeholder-val="{{ false }}">
+<span style="padding: 0 14px 10px; font-size: 12px; line-height: 1.45; color: #8A919E">{{c.why}}</span>
+<sc-for list="{{c.items}}" as="i" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 10px 14px; border-top: 1px solid #26282D">
+<div style="display: flex; align-items: center; gap: 12px"><button onClick="{{i.flip}}" role="checkbox" aria-checked="{{i.box.aria}}" aria-label="Select {{i.name}}" style="{{i.box.style}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{i.box.mark}}"></path></svg></button><span style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0"><span style="{{i.nameStyle}}">{{i.name}}</span><span style="font-size: 12px; line-height: 1.4; color: #8A919E">{{i.detail}}</span></span><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C4C8CF">{{i.size}}</span></div>
+<sc-if value="{{i.hasWarn}}" hint-placeholder-val="{{ false }}"><span style="margin-left: 36px; font-size: 12px; line-height: 1.45; color: #F5A524">{{i.warn}}</span></sc-if>
+<sc-if value="{{i.hasLinks}}" hint-placeholder-val="{{ false }}"><span style="display: flex; gap: 8px; margin-left: 36px"><a href="MobileFiles.dc.html" style="height: 32px; padding: 0 12px; border-radius: 8px; background: #26282D; color: #E8EAED; text-decoration: none; display: grid; place-items: center; font-size: 13px">Browse</a><a href="#" style="height: 32px; padding: 0 12px; border-radius: 8px; background: #26282D; color: #E8EAED; text-decoration: none; display: grid; place-items: center; font-size: 13px">Download backup</a></span></sc-if>
+</div>
+</sc-for>
+</sc-if>
+</div>
+</sc-for>
+<span style="text-align: center; font-size: 12px; line-height: 1.45; color: #8A919E; padding: 4px 12px 0">Ticked by default: untagged images and build cache older than 7 days. Volumes stay unless you tick them.</span>
+</div>
+<div style="flex: none; display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 28px; border-top: 1px solid #26282D; background: #17181C">
+<sc-if value="{{volOn}}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(240,97,109,0.08); border: 1px solid rgba(240,97,109,0.35)"><button onClick="{{flipConfirm}}" role="checkbox" aria-checked="{{confirmBox.aria}}" aria-label="Confirm deleting volume data" style="{{confirmBox.style}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{confirmBox.mark}}"></path></svg></button><span style="font-size: 13px; line-height: 1.4">I understand the ticked volumes and their data are deleted for good.</span></div></sc-if>
+<button style="{{pruneBtn}}">{{pruneLabel}}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 24px 16px 28px">
+<span style="display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 12px 0 4px"><span style="width: 56px; height: 56px; border-radius: 50%; background: rgba(46,189,133,0.14); display: grid; place-items: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2EBD85" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg></span><span style="font-size: 24px; font-weight: 700; letter-spacing: -0.02em">Freed 2.1 GB</span><span style="font-size: 13px; color: #8A919E">homelab-01 · took 14 s · 85.9 GB free now</span></span>
+<div style="display: flex; flex-direction: column; border-radius: 16px; background: #1E2025; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2EBD85" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg><span style="flex: 1; font-size: 15px">2 unused images</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #C4C8CF">690 MB</span></div>
+<div style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border-top: 1px solid #26282D"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2EBD85" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg><span style="flex: 1; font-size: 15px">Build cache, older than 7 days</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #C4C8CF">1.4 GB</span></div>
+<div style="display: flex; align-items: flex-start; gap: 12px; padding: 14px; border-top: 1px solid #26282D"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F5A524" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 8v5M12 16h.01"></path><circle cx="12" cy="12" r="9"></circle></svg><span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px">1 image skipped</span><span style="font-size: 12px; line-height: 1.45; color: #8A919E">A container started using it while this ran.</span></span><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #8A919E">182 MB</span></div>
+</div>
+<span style="flex: 1"></span>
+<a href="MobileSettingsActivity.dc.html" style="height: 48px; border-radius: 14px; display: grid; place-items: center; color: #A9C3FF; text-decoration: none; font-size: 15px">View in Activity</a>
+<a href="MobileDashboard.dc.html" style="height: 52px; border-radius: 14px; background: #26282D; color: #E8EAED; display: grid; place-items: center; text-decoration: none; font-size: 16px; font-weight: 600">Done</a>
+</div>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"stage":{"editor":null,"default":"review"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { const s = (p && p.stage) || 'review'; super(p); const vol = s === 'volumes';
+    this.state = { stage: s, open: vol ? 'volumes' : 'images', sel: vol ? { i1: true, i2: true, i3: true, c1: true, v1: true } : { i1: true, i2: true, i3: true, c1: true }, confirm: vol, boxSize: 24, titleSize: 15 }; }
+  renderVals() {
+    const G = '#2EBD85', R = '#F0616D', A = '#F5A524', B = '#4C82FB', MUTED = '#8A919E';
+    const fmt = (mb) => mb >= 1000 ? (mb / 1024).toFixed(1) + ' GB' : mb + ' MB';
+    const CATS = [
+      { k: 'images', title: 'Unused images', why: 'Not used by any container, running or stopped. You can pull them again.', items: [
+        { id: 'i1', name: '<none>  sha256:3f9a21c0e8b4', detail: 'Left over from rebuilding acme/worker · 9 days old', mb: 402, mono: true },
+        { id: 'i2', name: '<none>  sha256:b21c7d93a015', detail: 'Left over from rebuilding acme/worker · 23 days old', mb: 288, mono: true },
+        { id: 'i3', name: '<none>  sha256:e07d4f6a2c91', detail: 'Left over from a build · 41 days old', mb: 182, mono: true },
+        { id: 'i4', name: 'postgres:15-alpine', detail: 'Tagged, last used Oct 30 · left unticked because it has a name', mb: 152, mono: true }] },
+      { k: 'cache', title: 'Build cache', why: 'Layers kept to make rebuilds faster. Removing them only slows the next build.', items: [
+        { id: 'c1', name: 'Not used in the last 7 days', detail: '38 layers · last used Nov 2', mb: 1420 },
+        { id: 'c2', name: 'Used in the last 7 days', detail: '11 layers · speeds up the next build of acme/worker', mb: 526 }] },
+      { k: 'stopped', title: 'Stopped containers', why: 'Removes the container, not its image or named volumes.', items: [
+        { id: 's1', name: 'backup-job', detail: 'Exited 0 at 01:05 · restic/restic:0.17', mb: 12, warn: 'Starts every night around 01:00, so it looks scheduled. Left unticked.' }] },
+      { k: 'networks', title: 'Unused networks', why: 'Custom networks with no containers. Built-in networks are never removed.', items: [
+        { id: 'n1', name: 'old_test', detail: 'bridge · 172.30.0.0/16 · empty since Oct 12', mb: 0, mono: true }] },
+      { k: 'volumes', title: 'Unused volumes', danger: true, why: 'Removing a volume deletes the data in it for good. Browse or back it up first.', items: [
+        { id: 'v1', name: 'old_cache', detail: 'Last mounted by redis-old, removed Nov 3', mb: 640, mono: true, links: true },
+        { id: 'v2', name: '4c1e9b0a7d22 (anonymous)', detail: 'Made by a container that no longer exists', mb: 12, mono: true, links: true }] }
+    ];
+    const st = this.state;
+    const sel = st.sel;
+    const box = (state, danger) => { const on = state !== 'off'; const c = danger && on ? R : B;
+      return { aria: state === 'on' ? 'true' : state === 'some' ? 'mixed' : 'false', mark: state === 'on' ? 'm5 12 5 5 9-10' : state === 'some' ? 'M6 12h12' : '',
+        style: 'width: ' + st.boxSize + 'px; height: ' + st.boxSize + 'px; flex: none; padding: 0; border-radius: ' + (st.boxSize > 18 ? 6 : 4) + 'px; display: grid; place-items: center; cursor: pointer; border: 1.5px solid ' + (on ? c : '#4A4F59') + '; background: ' + (on ? c : 'none') }; };
+    let selMB = 0, allMB = 0, selN = 0, volOn = false;
+    const cats = CATS.map((c) => {
+      const n = c.items.length, onItems = c.items.filter((i) => sel[i.id]);
+      const mb = c.items.reduce((s, i) => s + i.mb, 0), smb = onItems.reduce((s, i) => s + i.mb, 0);
+      allMB += mb; selMB += smb; selN += onItems.length; if (c.danger && onItems.length) volOn = true;
+      const state = onItems.length === 0 ? 'off' : onItems.length === n ? 'on' : 'some';
+      const open = st.open === c.k;
+      return { k: c.k, title: c.title, why: c.why, open, openStr: open ? 'true' : 'false',
+        count: n + (c.k === 'cache' ? ' groups' : ''), size: c.k === 'networks' ? '—' : fmt(mb), selSize: smb ? fmt(smb) + ' selected' : c.k === 'networks' && onItems.length ? '1 selected' : 'none selected',
+        selStyle: 'font-size: 12px; color: ' + (smb || onItems.length ? (c.danger ? R : '#A9C3FF') : MUTED),
+        titleStyle: 'font-size: ' + st.titleSize + 'px; font-weight: 600; color: ' + (c.danger && onItems.length ? R : '#E8EAED'),
+        box: box(state, c.danger), chev: open ? 'm6 9 6 6 6-6' : 'm9 6 6 6-6 6',
+        toggle: () => { const next = { ...sel }; c.items.forEach((i) => { next[i.id] = state !== 'on'; }); this.setState({ sel: next, open: st.open }); },
+        flipOpen: () => this.setState({ open: open ? '' : c.k }), isVol: !!c.danger,
+        items: c.items.map((i) => { const on = !!sel[i.id];
+          return { name: i.name, detail: i.detail, size: c.k === 'networks' ? '—' : fmt(i.mb), hasWarn: !!i.warn, warn: i.warn || '', hasLinks: !!i.links, box: box(on ? 'on' : 'off', c.danger),
+            nameStyle: (i.mono ? "font-family: 'JetBrains Mono', monospace; font-size: " + (st.titleSize - 1.5) + 'px' : 'font-size: ' + (st.titleSize - 1) + 'px') + '; color: ' + (c.danger && on ? R : '#E8EAED') + '; overflow: hidden; text-overflow: ellipsis; white-space: nowrap',
+            flip: () => this.setState({ sel: { ...sel, [i.id]: !on } }) }; }) };
+    });
+    const DISK = 250, USED = 166.2;
+    const after = USED - selMB / 1024;
+    const segs = CATS.map((c, idx) => { const smb = c.items.filter((i) => sel[i.id]).reduce((s, i) => s + i.mb, 0);
+      return { style: 'height: 100%; width: ' + (smb / (allMB) * 100).toFixed(2) + '%; background: ' + ['#4C82FB', '#7FA6FF', '#A9C3FF', '#C4C8CF', R][idx] }; });
+    const canGo = selN > 0 && (!volOn || st.confirm);
+    const pruneLabel = selN ? (volOn ? 'Delete and prune ' + fmt(selMB) : 'Prune ' + fmt(selMB)) : 'Nothing selected';
+    const pruneStyle = 'border: 0; font-weight: 600; ' + (!canGo ? 'background: #1E2025; color: #5B616B' : volOn ? 'background: ' + R + '; color: #0A0B0D' : 'background: ' + B + '; color: #FFFFFF');
+    const common = { cats, segs, volOn, notVol: !volOn, confirmOn: st.confirm, confirmBox: box(st.confirm ? 'on' : 'off', true), flipConfirm: () => this.setState({ confirm: !st.confirm }),
+      allSize: fmt(allMB), selSize: fmt(selMB), selCount: selN + ' item' + (selN === 1 ? '' : 's'),
+      diskLine: 'Disk ' + USED.toFixed(0) + ' of ' + DISK + ' GB used → ' + after.toFixed(1) + ' GB after', freeAfter: (DISK - after).toFixed(1) + ' GB free after',
+      pruneLabel, pruneStyle,
+      footNote: volOn ? 'Volume data is deleted for good. This can’t be undone.' : 'Unused volumes stay unless you tick them.' };
+
+    const cards = cats.map((c) => ({ ...c, card: 'flex: none; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; background: #1E2025; border: 1px solid ' + (c.isVol && c.box.aria !== 'false' ? 'rgba(240,97,109,0.45)' : '#26282D') }));
+    return { ...common, cats: cards, isReview: st.stage !== 'done', isDone: st.stage === 'done', pruneBtn: 'height: 52px; border-radius: 14px; font-size: 16px; ' + pruneStyle };
+  }
+}
+</script>
+</body>
+</html>

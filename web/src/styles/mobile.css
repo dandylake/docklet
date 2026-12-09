@@ -363,6 +363,63 @@ button.msrow:disabled { opacity: .5; }
 .dsheet :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { font-size: 16px; }
 .dsheet :is(.input, .select) { height: 44px; }
 
+/* Review and prune on a phone: a tall sheet, a card per category, Prune pinned below */
+.dialog.dsheet.prune { max-height: calc(100% - 40px); }
+.dialog.dsheet.prune { height: calc(100% - 40px); }
+:is(.dsheet.prune, .dsheet.prune > form) > header { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; row-gap: 2px; padding: 8px 16px 12px; }
+:is(.dsheet.prune, .dsheet.prune > form) > header h2 { grid-column: 1; }
+:is(.dsheet.prune, .dsheet.prune > form) > header .dmeta { grid-column: 1; grid-row: 2; }
+:is(.dsheet.prune, .dsheet.prune > form) > header .precalc { grid-column: 2; grid-row: 1 / span 2; height: 34px; padding: 0 12px; border-radius: 17px; border: 0; background: var(--control); font-size: 13px; }
+:is(.dsheet.prune, .dsheet.prune > form) > header .x { display: none; }
+:is(.dsheet.prune, .dsheet.prune > form) > .body.pbody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 16px; gap: 10px; }
+.dsheet .psum { padding: 14px; border: 0; border-radius: 16px; background: var(--raised); gap: 8px; }
+.dsheet .pbar { background: var(--border); }
+.dsheet .pcats { padding: 0; gap: 10px; }
+.dsheet .pcat { border: 1px solid var(--control); border-radius: 16px; background: var(--raised); overflow: hidden; }
+.dsheet .pcat:last-child { border-bottom: 1px solid var(--control); }
+.dsheet .pcat.hot { border-color: rgba(240, 97, 109, 0.45); }
+.dsheet .pchead { padding: 0 14px; min-height: 60px; }
+.dsheet .pcopen { min-height: 60px; display: grid; align-content: center; grid-template-columns: 1fr auto 14px; grid-template-rows: auto auto; column-gap: 10px; row-gap: 3px; }
+.dsheet .pctitle { grid-column: 1; grid-row: 1; }
+.dsheet .pctitle b { font-size: 15px; }
+.dsheet .pcsel { grid-column: 1; grid-row: 2; }
+.dsheet .pcsize { grid-column: 2; grid-row: 1 / span 2; width: auto; font-size: 13px; }
+.dsheet .pcopen > svg, .dsheet .pchev { grid-column: 3; grid-row: 1 / span 2; }
+.dsheet .prune input[type=checkbox], .dsheet.prune input[type=checkbox] { width: 24px; height: 24px; border-radius: 6px; }
+.dsheet.prune input[type=checkbox]::before { width: 6px; height: 11px; }
+.dsheet.prune input[type=checkbox]:indeterminate::before { width: 11px; height: 0; }
+.dsheet .pitems { margin: 0; border: 0; border-radius: 0; background: none; }
+.dsheet .pwhy { padding: 0 14px 10px; border: 0; }
+.dsheet .pitem { padding: 10px 14px; border-top: 1px solid var(--control); border-bottom: 0; }
+.dsheet .piname { font-size: 14px; }
+.dsheet .piname.mono { font-size: 13.5px; }
+.dsheet .pirow { flex-wrap: wrap; }
+.dsheet .pilinks { order: 5; flex: 1 0 100%; margin-left: 36px; gap: 8px; }
+.dsheet .pilinks :is(a, .linkbtn) { height: 32px; padding: 0 12px; border-radius: 8px; background: var(--control); color: var(--text); display: grid; place-items: center; font-size: 13px; }
+.dsheet .pisize { width: auto; font-size: 12px; }
+.dsheet .piwarn { margin-left: 36px; }
+:is(.dsheet.prune, .dsheet.prune > form) > footer { padding: 12px 12px 0; border-top: 1px solid var(--control); background: var(--sheet); }
+:is(.dsheet.prune, .dsheet.prune > form) > footer .pnote { display: none; }
+:is(.dsheet.prune:not(.pdone), .dsheet.prune:not(.pdone) > form) > footer .btn.cancel { display: none; }
+.dsheet .pconfirm { order: -2; flex: none; margin: 0; padding: 10px 12px; border-radius: 12px; font-size: 13px; }
+.dsheet.prune:not(.pdone) > .body:not(.pbody) { padding: 6px 16px 12px; }
+.dsheet .pline { min-height: 44px; }
+/* Done: the result centred, the lines in a card */
+.dialog.dsheet.pdone > header { display: flex; justify-content: center; padding-top: 16px; }
+.dsheet.pdone .pdonehead { flex-direction: column; gap: 10px; text-align: center; }
+.dsheet.pdone .pdoneicon { width: 56px; height: 56px; }
+.dsheet.pdone .pdoneicon svg { width: 28px; height: 28px; }
+.dsheet.pdone .pdonetitle { align-items: center; }
+.dsheet.pdone .pdonetitle > span:first-child { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+.dsheet.pdone .pdonesub { font-size: 13px; }
+.dialog.dsheet.pdone > .body { flex: 1; padding: 10px 16px; }
+.dsheet.pdone .plines { border-radius: 16px; background: var(--raised); overflow: hidden; }
+.dsheet.pdone .pline { min-height: 52px; padding: 0 14px; font-size: 15px; }
+.dsheet.pdone .pline + .pline { border-top: 1px solid var(--control); }
+.dsheet.pdone .pline.skip { padding: 14px; }
+.dialog.dsheet.pdone > footer { border-top: 0; padding: 12px 16px 0; }
+.dsheet.pdone > footer .btn.cancel { order: 0; background: none; color: #A9C3FF; }
+
 /* ---- Containers (boards Mobile · Containers, Containers selecting) ---- */
 .mpad { padding: 16px 6px; }
 .mnone { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 48px 16px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.5; }

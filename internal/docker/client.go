@@ -88,6 +88,12 @@ func IsNotFound(err error) bool {
 	return errors.As(err, &e) && e.Status == http.StatusNotFound
 }
 
+// IsConflict reports whether err is a 409 from the engine: the thing is in use.
+func IsConflict(err error) bool {
+	var e *Error
+	return errors.As(err, &e) && e.Status == http.StatusConflict
+}
+
 // Unreachable is returned when the socket can't be reached at all.
 type Unreachable struct{ Err error }
 

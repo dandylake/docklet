@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	"docklet/internal/activity"
@@ -96,7 +97,7 @@ func (s *Server) handlePruneJob(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, err)
 		return
 	}
-	if !req.Dangling && !req.BuildCache && len(req.Tagged)+len(req.Containers)+len(req.Networks)+len(req.Volumes) == 0 {
+	if req.Empty() {
 		httpx.Fail(w, httpx.Errorf(http.StatusBadRequest, "invalid", "Nothing selected to prune."))
 		return
 	}
@@ -114,6 +115,14 @@ func (s *Server) handlePruneJob(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusAccepted, j)
 }
 
+// PruneResult is a prune job's result: the totals once it ends, and each step done so
+// far, so the review dialog can show a line per category while it runs.
+type PruneResult struct {
+	agent.PruneStep
+	Steps   []agent.PruneStep `json:"steps"`
+	Running string            `json:"running,omitempty"` // the step under way
+}
+
 // runPrune drives the agent's POST /prune and turns its steps into job progress.
 func runPrune(ctx context.Context, h *hosts.Host, body []byte, progress jobs.Progress) (jobs.Outcome, error) {
 	res, err := h.Do(ctx, http.MethodPost, "/prune", bytes.NewReader(body))
@@ -121,7 +130,7 @@ func runPrune(ctx context.Context, h *hosts.Host, body []byte, progress jobs.Pro
 		return jobs.Outcome{}, err
 	}
 	defer res.Body.Close()
-	var done []agent.PruneStep
+	done := []agent.PruneStep{}
 	labels := map[string]string{}
 	sc := bufio.NewScanner(res.Body)
 	for sc.Scan() {
@@ -132,20 +141,26 @@ func runPrune(ctx context.Context, h *hosts.Host, body []byte, progress jobs.Pro
 		switch st.T {
 		case "step":
 			labels[st.Key] = st.Label
+			steps := slices.Clone(done)
 			progress(func(j *jobs.Job) {
 				j.Progress = float64(st.N-1) / float64(st.Of)
 				j.Step = fmt.Sprintf("%s · step %d of %d", st.Label, st.N, st.Of)
+				j.Result = PruneResult{Steps: steps, Running: st.Key}
 			})
 		case "done":
 			st.Label = labels[st.Key]
 			done = append(done, st)
-			progress(func(j *jobs.Job) { j.Progress = float64(len(done)) / float64(max(len(labels), len(done))) })
+			steps := slices.Clone(done)
+			progress(func(j *jobs.Job) {
+				j.Progress = float64(len(steps)) / float64(max(len(labels), len(steps)))
+				j.Result = PruneResult{Steps: steps}
+			})
 		case "end":
 			msg := "Freed " + humanBytes(st.Freed)
 			if st.Freed == 0 {
 				msg = "Pruned" // networks take no space: "Freed 0 B" reads as nothing happened
 			}
-			return jobs.Outcome{Message: msg, Detail: pruneDetail(done, st.Failed), Result: st}, nil
+			return jobs.Outcome{Message: msg, Detail: pruneDetail(done, st.Failed), Result: PruneResult{PruneStep: st, Steps: done}}, nil
 		case "error":
 			var e struct{ Message string }
 			_ = json.Unmarshal(sc.Bytes(), &e)
@@ -174,6 +189,10 @@ func pruneDetail(done []agent.PruneStep, failed []agent.PruneFailure) string {
 			parts = append(parts, plural(d.Removed, "volume"))
 		case "tagged":
 			parts = append(parts, plural(d.Removed, "tagged image"))
+		case "images":
+			parts = append(parts, plural(d.Removed, "unused image"))
+		case "buildCache":
+			parts = append(parts, "build cache") // the label may add ", older than 7 days": too many commas here
 		default:
 			parts = append(parts, strings.ToLower(d.Label))
 		}
@@ -240,7 +259,7 @@ func JobFinished(act *activity.Log, names *HostNames) func(jobs.Job) {
 		switch j.Kind {
 		case "prune":
 			e.Action = "Pruned unused data"
-			if st, ok := j.Result.(agent.PruneStep); ok && st.Freed == 0 {
+			if st, ok := j.Result.(PruneResult); ok && st.Freed == 0 {
 				e.Detail = j.Detail
 			}
 		case "files":

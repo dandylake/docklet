@@ -424,7 +424,8 @@ func (e *Engine) systemDF(w http.ResponseWriter) {
 	var layers int64
 	for _, im := range e.images {
 		layers += im.SizeMB * mb
-		imgs = append(imgs, map[string]any{"Id": "sha256:" + im.ID, "RepoTags": im.tags(), "Size": im.SizeMB * mb, "SharedSize": 0, "Containers": len(e.usersOf(im))})
+		imgs = append(imgs, map[string]any{"Id": "sha256:" + im.ID, "RepoTags": im.tags(), "Size": im.SizeMB * mb, "SharedSize": 0, "Containers": len(e.usersOf(im)),
+			"Created": e.start.Add(-im.Age).Unix()})
 	}
 	ctrs := []map[string]any{}
 	for _, c := range e.containers {
@@ -435,10 +436,57 @@ func (e *Engine) systemDF(w http.ResponseWriter) {
 		ctrs = append(ctrs, map[string]any{"Id": c.ID, "Names": []string{"/" + c.Name}, "State": c.state(), "SizeRw": size})
 	}
 	cache := []map[string]any{}
-	if e.buildMB > 0 {
-		cache = append(cache, map[string]any{"ID": "bc1", "Size": e.buildMB * mb, "InUse": false, "Shared": false})
+	for _, c := range e.cache {
+		used := e.start.Add(-c.Used)
+		cache = append(cache, map[string]any{"ID": c.ID, "Size": c.MB * mb, "InUse": false, "Shared": false,
+			"CreatedAt": rfc(used.Add(-day)), "LastUsedAt": rfc(used)})
 	}
 	writeJSON(w, 200, map[string]any{"LayersSize": layers, "Images": imgs, "Containers": ctrs, "Volumes": vols, "BuildCache": cache})
+}
+
+// cacheRec is one build cache record and how long ago it was last used.
+type cacheRec struct {
+	ID   string
+	MB   int64
+	Used time.Duration
+}
+
+// seedCache is 1946 MB of build cache: 1420 MB not used for weeks, 526 MB from
+// yesterday's build.
+func seedCache() []cacheRec {
+	return []cacheRec{
+		{"bc-old1", 812, 37 * day}, {"bc-old2", 366, 40 * day}, {"bc-old3", 242, 52 * day},
+		{"bc-new1", 402, day}, {"bc-new2", 124, 2 * day},
+	}
+}
+
+// pruneBuildCache removes build cache; with an until filter only records last used
+// longer ago than that.
+func (e *Engine) pruneBuildCache(w http.ResponseWriter, r *http.Request) {
+	var f map[string][]string
+	_ = json.Unmarshal([]byte(r.URL.Query().Get("filters")), &f)
+	var keep time.Duration
+	if len(f["until"]) > 0 {
+		d, err := time.ParseDuration(f["until"][0])
+		if err != nil {
+			fail(w, 400, "invalid filter 'until'")
+			return
+		}
+		keep = d
+	}
+	e.mu.Lock()
+	deleted := []string{}
+	var freed int64
+	e.cache = slices.DeleteFunc(e.cache, func(c cacheRec) bool {
+		if c.Used < keep {
+			return false
+		}
+		deleted = append(deleted, c.ID)
+		freed += c.MB * mb
+		return true
+	})
+	e.mu.Unlock()
+	writeJSON(w, 200, map[string]any{"CachesDeleted": deleted, "SpaceReclaimed": freed})
 }
 
 // pruneImages removes unused images; with dangling=true (the default) only untagged ones.

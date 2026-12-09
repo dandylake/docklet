@@ -70,14 +70,28 @@ func TestDiskUsageIsOnlyCalculatedWhenAsked(t *testing.T) {
 	if u.BuildCache.Size != 1946*mb {
 		t.Errorf("build cache: %+v", u.BuildCache)
 	}
+	// Split by last use: the review ticks only the old group.
+	if bc := u.BuildCache.Items; len(bc) != 2 || bc[0].ID != "old" || bc[0].Size != 1420*mb || bc[0].Count != 3 ||
+		bc[1].ID != "recent" || bc[1].Size != 526*mb || bc[1].Count != 2 || bc[0].LastUsed >= bc[1].LastUsed {
+		t.Errorf("build cache groups: %+v", bc)
+	}
 	if names(u.Stopped.Items) != "backup-job" || u.Stopped.Size != 12*mb {
 		t.Errorf("stopped should be the clean exit only (crashes stay for Needs attention): %+v", u.Stopped)
 	}
-	if names(u.Networks.Items) != "old_test" {
+	// backup-job was made a day ago and ran again this morning: it looks scheduled.
+	if s := u.Stopped.Items[0]; !s.Scheduled || s.Image != "restic/restic:0.17" || s.Started == 0 || s.At == 0 {
+		t.Errorf("backup-job should look scheduled, with its image and times: %+v", s)
+	}
+	if n := u.Networks.Items; names(n) != "old_test" || n[0].Driver != "bridge" || n[0].Subnet != "172.22.0.0/16" || n[0].Created == 0 {
 		t.Errorf("networks: %+v", u.Networks)
 	}
-	if u.Volumes.Count != 2 || u.Volumes.Items[0].Name != "old_cache" || !u.Volumes.Items[1].Anonymous {
+	if u.Volumes.Count != 2 || u.Volumes.Items[0].Name != "old_cache" || !u.Volumes.Items[1].Anonymous || u.Volumes.Items[0].Created == 0 {
 		t.Errorf("volumes: %+v", u.Volumes)
+	}
+	for _, it := range u.Dangling.Items {
+		if it.Created == 0 {
+			t.Errorf("dangling images need their age: %+v", it)
+		}
 	}
 	// GET now returns the kept calculation.
 	var again DiskUsage
@@ -142,8 +156,8 @@ func TestPruneRemovesWhatWasListedAndReportsProgress(t *testing.T) {
 	end := steps[len(steps)-1]
 	const mb = 1 << 20
 	wantFreed := int64((412+288+196+104)+1946+12+640) * mb
-	if end.Freed != wantFreed || end.Removed != 4+1+1+1+1 {
-		t.Errorf("end: freed %d removed %d, want %d and 8", end.Freed, end.Removed, wantFreed)
+	if end.Freed != wantFreed || end.Removed != 4+5+1+1+1 { // 5 build cache records
+		t.Errorf("end: freed %d removed %d, want %d and 12", end.Freed, end.Removed, wantFreed)
 	}
 	if len(end.Failed) != 1 || end.Failed[0].Name != "pg_data" {
 		t.Errorf("pg_data is in use and must be refused: %+v", end.Failed)
@@ -168,7 +182,7 @@ func TestPruneLeavesContainersThatStartedAgain(t *testing.T) {
 	req, _ := json.Marshal(PruneRequest{Containers: []string{id}})
 	steps := readSteps(t, call(t, a, "POST", "/prune", string(req)).Body)
 	end := steps[len(steps)-1]
-	if end.Removed != 0 || len(end.Failed) != 1 || !strings.Contains(end.Failed[0].Message, "isn't stopped") {
+	if end.Removed != 0 || len(end.Failed) != 1 || end.Failed[0].Message != startedNow || end.Failed[0].Size != 12<<20 {
 		t.Fatalf("a container that started again must be left alone: %+v", end)
 	}
 }
@@ -184,8 +198,39 @@ func TestPruneTaggedImagesSkipsImagesInUse(t *testing.T) {
 	req, _ := json.Marshal(PruneRequest{Tagged: ids})
 	steps := readSteps(t, call(t, a, "POST", "/prune", string(req)).Body)
 	end := steps[len(steps)-1]
-	if end.Removed != len(u.Tagged.Items) || len(end.Failed) != 1 || !strings.Contains(end.Failed[0].Message, "uses it") {
+	if end.Removed != len(u.Tagged.Items) || len(end.Failed) != 1 || end.Failed[0].Message != usedNow {
 		t.Fatalf("got %+v", end)
+	}
+}
+
+func TestPruneReviewedItems(t *testing.T) {
+	a, _ := fakeAgent(t)
+	u, _ := a.DiskUsage(context.Background(), true)
+	// Two of the four untagged images, one tagged one, and only the old build cache.
+	pick := []string{u.Dangling.Items[0].ID, u.Dangling.Items[1].ID, u.Tagged.Items[0].ID}
+	req, _ := json.Marshal(PruneRequest{Images: pick, BuildCacheOld: true})
+	steps := readSteps(t, call(t, a, "POST", "/prune", string(req)).Body)
+	var labels []string
+	for _, s := range steps {
+		if s.T == "step" {
+			labels = append(labels, s.Label)
+		}
+	}
+	if strings.Join(labels, ",") != "Unused images,Build cache, older than 7 days" {
+		t.Fatalf("steps: %v", labels)
+	}
+	const mb = 1 << 20
+	end := steps[len(steps)-1]
+	want := u.Dangling.Items[0].Size + u.Dangling.Items[1].Size + u.Tagged.Items[0].Size + 1420*mb
+	if end.Removed != 3+3 || end.Freed != want || len(end.Failed) != 0 {
+		t.Fatalf("end: %+v, want freed %d", end, want)
+	}
+	fresh, _ := a.DiskUsage(context.Background(), true)
+	if fresh.Dangling.Count != 2 || fresh.Tagged.Count != u.Tagged.Count-1 {
+		t.Errorf("only the picked images should go: dangling %d, tagged %d", fresh.Dangling.Count, fresh.Tagged.Count)
+	}
+	if bc := fresh.BuildCache.Items; len(bc) != 1 || bc[0].ID != "recent" || bc[0].Size != 526*mb {
+		t.Errorf("recent build cache should stay: %+v", bc)
 	}
 }
 

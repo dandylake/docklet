@@ -6,7 +6,7 @@ Scope: the boards handed off on 9 Dec 2026 (`docs/design/CHANGES.md`, entry "Ima
 
 Both features are new. They answer two of SPEC's open questions: "Image update checks against registries" and "Notifications outside the app".
 
-Status: planned, 9 Dec 2026. Questions 7 and 8 are answered; the others in section 7 need answers before building.
+Status: planned, 9 Dec 2026. Every question in section 7 is answered; building.
 
 **Done when:**
 - the daily check (and Check now) finds, without pulling, new builds of the tag a container uses and newer tags in its version line, on every online host, and the Image updates page lists them grouped by Compose project;
@@ -188,15 +188,17 @@ One commit per step, `make test` before each.
 
 ## 7. Open questions
 
-1. **Registry credentials.** Private registries need a login, and Docklet doesn't store registry credentials yet (the Pull dialog's "Add credentials" link was left out in M1). **Recommended:** v1 checks anonymously, which covers Docker Hub, ghcr.io, quay.io and lscr.io public images; a registry that refuses is listed under "not checked" with "Needs a registry login". Registry credentials become their own later piece, shared with Pull.
-2. **Check time.** The board shows checks at 04:00 and the digest at 09:00. **Recommended:** both fixed in v1, in the panel's time zone, with Check now for anything sooner; a setting can come later.
-3. **Standalone containers.** Updating homeassistant (no Compose project) means recreating it from its inspect, as Watchtower does, which can miss options `docker run` set that inspect doesn't round-trip cleanly. **Recommended:** support it, with a note in the side panel ("Recreated from its current settings"), and keep the old container stopped and renamed until the new one is healthy, so a rollback is a rename.
-4. **Database dumps.** The board has Docklet dump postgres to `/srv/backups/postgres` first. **Recommended:** postgres (`pg_dumpall`), mysql and mariadb (`mysqldump --all-databases`) via exec, written under a new `DOCKLET_BACKUPS` (default `/srv/backups`, mounted like the stacks folder), keeping the last 3 per container; a failed dump stops the update. Without the folder mounted, the step is skipped with an amber "No backups folder; not dumped" note.
-5. **Unpin.** For an image pinned by digest, Unpin changes `name@sha256:…` to `name:<tag>` in compose.yaml, which needs a tag to go back to. **Recommended:** use the tag in the reference when there is one (`eclipse-mosquitto:2@sha256:…`), and hide Unpin otherwise.
-6. **Editable rules.** The board shows When as text and Sends to as chips. **Recommended:** v1 thresholds are fixed; the switch and the Sends to chips (Push and each connected channel) are editable per rule.
+All answered on 9 Dec 2026: 7 and 8 as written, the rest as recommended.
+
+1. **Registry credentials.** Private registries need a login, and Docklet doesn't store registry credentials yet (the Pull dialog's "Add credentials" link was left out in M1). **Answered (as recommended):** v1 checks anonymously, which covers Docker Hub, ghcr.io, quay.io and lscr.io public images; a registry that refuses is listed under "not checked" with "Needs a registry login". Registry credentials become their own later piece, shared with Pull.
+2. **Check time.** The board shows checks at 04:00 and the digest at 09:00. **Answered (as recommended):** both fixed in v1, in the panel's time zone, with Check now for anything sooner; a setting can come later.
+3. **Standalone containers.** Updating homeassistant (no Compose project) means recreating it from its inspect, as Watchtower does, which can miss options `docker run` set that inspect doesn't round-trip cleanly. **Answered (as recommended):** support it, with a note in the side panel ("Recreated from its current settings"), and keep the old container stopped and renamed until the new one is healthy, so a rollback is a rename.
+4. **Database dumps.** The board has Docklet dump postgres to `/srv/backups/postgres` first. **Answered (as recommended):** postgres (`pg_dumpall`), mysql and mariadb (`mysqldump --all-databases`) via exec, written under a new `DOCKLET_BACKUPS` (default `/srv/backups`, mounted like the stacks folder), keeping the last 3 per container; a failed dump stops the update. Without the folder mounted, the step is skipped with an amber "No backups folder; not dumped" note.
+5. **Unpin.** For an image pinned by digest, Unpin changes `name@sha256:…` to `name:<tag>` in compose.yaml, which needs a tag to go back to. **Answered (as recommended):** use the tag in the reference when there is one (`eclipse-mosquitto:2@sha256:…`), and hide Unpin otherwise.
+6. **Editable rules.** The board shows When as text and Sends to as chips. **Answered (as recommended):** v1 thresholds are fixed; the switch and the Sends to chips (Push and each connected channel) are editable per rule.
 7. **Restart from a notification.** iOS web push has no action buttons, and a Restart that runs from a lock screen without signing in would act on a stale cookie. **Answered 9 Dec 2026:** no action buttons. Tapping a notification opens the resource it's about (a container's logs, a host, a job, Image updates).
 8. **Device names.** "David's iPhone" can't be read from a browser. **Answered 9 Dec 2026:** detected, with no Rename: "iPhone" and "Android" on phones, and the browser and system on a computer ("Chrome on Windows", as the board's This browser row already does).
-9. **Release notes.** **Recommended:** GitHub releases only, found through the image's source label; no notes section otherwise. "Full notes ↗" opens the release page.
+9. **Release notes.** **Answered (as recommended):** GitHub releases only, found through the image's source label; no notes section otherwise. "Full notes ↗" opens the release page.
 10. **Decisions table.** Add: image update checks read registries without pulling; Docklet only updates when asked, never on its own; Web Push is built in with no third-party service; alerts are kept in memory (the last 100) plus the activity log.
 
 ## 8. Assumptions

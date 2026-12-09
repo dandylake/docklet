@@ -21,6 +21,7 @@ import { Containers } from './pages/containers/Containers';
 import { ContainerDetail } from './pages/containers/Detail';
 import { Images } from './pages/images/Images';
 import { Updates } from './pages/images/Updates';
+import { PushGuide } from './pages/settings/PushGuide';
 import { Volumes } from './pages/volumes/Volumes';
 import { Networks } from './pages/networks/Networks';
 import { Files } from './pages/files/Files';
@@ -146,6 +147,7 @@ function Route() {
   if (match('/files/edit', p)) return <Editor />;
   if (match('/files', p)) return <Files />;
   if ((m = match('/run/:section?', p))) return <RunPage section={m.section} />;
+  if (match('/settings/notifications/push', p)) return <PushGuide />;
   if ((m = match('/settings/:section?', p))) return <Settings section={m.section} />;
   if (match('/more', p)) return <More />;
   if (match('/search', p)) return <SearchPage />;

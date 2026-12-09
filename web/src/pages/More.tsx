@@ -20,7 +20,7 @@ import { SRow } from '../components/SettingsRows';
 import { HostSheet } from '../components/MobileShell';
 import { openDialog } from '../components/Dialog';
 import { notify } from '../components/Toasts';
-import { ClockIcon, DiskIcon, GearIcon, HostsIcon, InfoIcon, LayersIcon, NetworkIcon, ShieldIcon } from '../components/icons';
+import { BellIcon, ClockIcon, DiskIcon, GearIcon, HostsIcon, InfoIcon, LayersIcon, NetworkIcon, ShieldIcon } from '../components/icons';
 
 export function More() {
   const wide = !narrow.value;
@@ -125,6 +125,7 @@ function SettingsGroup() {
         value={twoFactor === undefined ? undefined : twoFactor ? '2FA on' : '2FA off'}
         valueTone={twoFactor ? 'green' : 'amber'}
       />
+      <SRow href="/settings/notifications" nav icon={<BellIcon size={20} />} label="Notifications" sub="Push, channels, alert rules" />
       <SRow href="/settings/hosts" nav icon={<HostsIcon size={20} />} label="Hosts" sub="Agents and how they connect" value={n ? String(n) : undefined} />
       <SRow href="/settings/activity" nav icon={<ClockIcon size={20} />} label="Activity" sub="Sign-ins and changes" />
       <SRow href="/settings/about" nav icon={<InfoIcon size={20} />} label="About" sub="Version, updates, licences" />

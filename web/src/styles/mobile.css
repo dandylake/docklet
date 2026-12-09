@@ -990,3 +990,33 @@ button.msrow:disabled { opacity: .5; }
 .mupdentry > span > span { font-size: 12px; color: var(--blue-light); }
 .mupdentry > svg { color: var(--faint); }
 .mupd .mgsum { margin-left: auto; }
+
+/* Notifications on a phone (m43) and Turn on push (m45) */
+.mnotif .mbody { gap: 0; padding-top: 12px; }
+.mpushcard { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 16px; background: var(--panel); border: 1px solid rgba(46, 189, 133, 0.35); }
+.mpushhead { display: flex; align-items: center; gap: 12px; }
+.mpushicon { width: 44px; height: 44px; flex: none; border-radius: 12px; background: var(--pill-build); color: var(--green); display: grid; place-items: center; }
+.mpushtext { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.mpushtext b { font-size: 16px; font-weight: 600; }
+.mpushtext span { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.mpushbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mpushbtns .mupdbtn { height: 40px; border-radius: 10px; font-size: 14px; }
+.mupdbtn.red { color: var(--red); }
+.mupdbtn.blue { background: var(--blue); color: #FFFFFF; height: 52px; border-radius: 14px; font-size: 16px; }
+.msheettitle { font-size: 18px; font-weight: 600; }
+.mquiettimes { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+.mquiettimes .input { width: 110px; }
+.mpushguide .mbody { gap: 14px; padding: 4px 16px 28px; }
+.mpushguide .mptitle h1 { font-size: 26px; }
+.mpgintro { font-size: 14px; line-height: 1.5; color: var(--text-2); }
+.mpgwarn { display: flex; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(245, 165, 36, 0.1); border: 1px solid rgba(245, 165, 36, 0.3); font-size: 13px; line-height: 1.45; }
+.mpgwarn > svg { flex: none; color: var(--amber); margin-top: 2px; }
+.mpgstep { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 14px; }
+.mpgstep .n { width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--control); display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--text-2); }
+.mpgstep .t { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.mpgstep .t b { font-size: 15px; font-weight: 500; }
+.mpgstep .t span { font-size: 12px; line-height: 1.4; color: var(--muted); }
+.mpgstep .i { width: 36px; height: 36px; flex: none; border-radius: 10px; background: var(--raised); display: grid; place-items: center; color: var(--blue-light); }
+.mpgnote { text-align: center; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.mpgnote.left { text-align: left; padding: 4px 4px 0; }
+.mnotif .mgsum { margin-left: auto; }

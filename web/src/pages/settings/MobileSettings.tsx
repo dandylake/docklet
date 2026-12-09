@@ -36,14 +36,17 @@ import { type UpdateStatus, updateLine, useUpdates } from './General';
 import { hostConnection, mmss, panelAddress, RevokeHost, useAddHost } from './Hosts';
 import { MIN, NewCodes, Setup2FA, TurnOff2FA, sessionsChanged, useSessions } from './Settings';
 import { noteOf, resultOf, useSignIns } from './SignIns';
+import { MobileNotifications } from './MobileNotifications';
 
-const TITLES: Record<string, string> = { general: 'General', security: 'Security', hosts: 'Hosts', activity: 'Activity', about: 'About' };
+const TITLES: Record<string, string> = { general: 'General', security: 'Security', notifications: 'Notifications', hosts: 'Hosts', activity: 'Activity', about: 'About' };
 const TONE: Record<string, string> = { green: 'var(--green)', amber: 'var(--amber)', red: 'var(--red)', blue: 'var(--blue)', muted: '#4A4F59' };
 
 export function MobileSettings({ section }: { section: string }) {
   switch (section) {
     case 'general':
       return <MobileGeneral />;
+    case 'notifications':
+      return <MobileNotifications />;
     case 'hosts':
       return <MobileHosts />;
     case 'activity':

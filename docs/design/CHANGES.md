@@ -16,7 +16,7 @@ Boards handed off before this log started (the desktop boards, the mobile boards
 ---
 
 ## 2026-12-09 — Image updates, and alerts with push to the phone
-Status: pending
+Status: planned (docs/PLAN-UPDATES-ALERTS.md)
 
 New features; the spec doesn't cover them yet (its open questions list image update checks and external notifications). Plan first.
 
@@ -100,7 +100,7 @@ New features; the spec doesn't cover them yet (its open questions list image upd
 - **Activity:** both record their results in the activity log.
 
 ## 2026-12-09 — Review and prune, desktop and phone
-Status: pending
+Status: built (commit f94b349)
 
 **Dashboard › Review and prune dialog** (Prune.dc.html → 22-review-and-prune.png; PruneVolumes.dc.html → 23-review-and-prune-volumes.png): replaces the Review and prune dialog on Dialogs.dc.html.
 

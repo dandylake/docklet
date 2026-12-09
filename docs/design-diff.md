@@ -599,7 +599,7 @@ Compared at 1440 px and 390 × 844 against the fake Docker engine, with a few te
 
 ## 22–23 · Review and prune and Mobile · Review and prune
 
-Compared at 1440 px and 390 × 844 against the fake Docker engine. The sample data is the engine's, not the board's, so sizes and names differ.
+Compared at 1440 px and 390 × 844 against the fake Docker engine. The sample data is the engine's, not the board's, so sizes and names differ. Screenshots are in `docs/screenshots/prune/`. The fake engine has no disk metric on macOS, so the shots have no disk line, and its prune finishes in 0 s.
 
 - **Item reasons** are what Docker can tell: an untagged image is "Untagged, left over from a build · 60 days old", since Docker doesn't record which build left it; a tagged one is "Tagged, made 11 Aug" where the board says "last used Oct 30", since Docker doesn't record when an image was last used. A volume reads "From the cloud project · made 21 Nov" or "made 2 Aug", not which container last mounted it.
 - **Looks scheduled** is a guess: a stopped container that exited cleanly and was last started more than 6 hours after it was made. Its line reads "Started again today at 01:00, long after it was made, so it looks scheduled. Left unticked." Other stopped containers are ticked by default, as before.

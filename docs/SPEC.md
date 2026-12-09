@@ -2,7 +2,7 @@
 
 Dec 3, 2026 · @David
 
-Docklet is a lightweight, self-hosted Docker manager: one small Go binary that runs as a panel or as an agent, with a full file explorer and editor built in. This is a living draft. **Designed so far: dashboard, containers (list, detail, Run dialog), files (explorer, editor), setup, sign-in and settings. Images, Volumes and Networks are designed too; so are dialogs and problem, empty and notification states; only multi-host views remain.** Design canvas: [Docklet designs](https://claude.ai/artifact/TzaPFGSJZVunTYurkSmKSD).
+Docklet is a lightweight, self-hosted Docker manager: one small Go binary that runs as a panel or as an agent, with a full file explorer and editor built in. This is a living draft. **Designed so far: dashboard, containers (list, detail, Run dialog), files (explorer, editor), setup, sign-in and settings. Images, Volumes and Networks are designed too; so are dialogs and problem, empty and notification states, image updates and alerts; only multi-host views remain.** Design canvas: [Docklet designs](https://claude.ai/artifact/TzaPFGSJZVunTYurkSmKSD).
 
 ## Overview
 
@@ -56,6 +56,8 @@ v1 covers every area below for a single machine; multi-host works through the sa
 | Hosts | List of machines with status, version, last seen; add host with join command and token; revoke | Designed (Settings → Hosts) |
 | Search | One box across containers, images, volumes and files on every online host; `/` focuses it. Files can also search below the open folder | Designed (header box); the results dropdown and Files' Subfolders switch are not |
 | Auth | Admin password + optional TOTP 2FA, first-run setup code, sessions, activity log | Setup, sign-in and Settings → Security designed |
+| Image updates | Daily registry check of each container's image without pulling; update with the compose.yaml line changed, a health wait and automatic Roll back; skip, unpin | Designed (Image updates, phone Updates) |
+| Alerts | Rules over notices, hosts, disks, jobs, sign-ins and image updates; Web Push to browsers and Home Screen apps; ntfy, Discord, email, webhook; quiet hours, bundling, reminders, digest | Designed (Settings → Notifications, phone Notifications and push) |
 
 **Running containers.** A Run… button in every page header opens the Run page, which has two tabs, Run and Templates. On Run, **Compose project** takes a project name and a `compose.yaml`, saved to `/srv/stacks/<project>/compose.yaml` on the host; **docker run** takes a pasted `docker run …` line. Both show a preview (image, name, ports, volumes, restart policy) and pre-flight checks (port free, bind path exists, name unused, risky flags such as `--privileged` or mounting `/`), then stream the CLI output and link to the new container or project. Compose files can be edited later in the file editor and redeployed. There is no custom container form.
 
@@ -70,6 +72,33 @@ v1 covers every area below for a single machine; multi-host works through the sa
 **Volumes page (designed).** Header line with count, total size and unused count. Filter by All, In use, Unused; filter box; Create volume… and Prune unused…. Table: name with its Compose project (or Standalone / Anonymous volume), driver, size, created, used by (container chips), and Browse (opens the file explorer at the volume), Inspect and Remove… (dimmed while in use). Sizes are calculated on demand, with the time shown and Recalculate. Bulk select offers Download backups and Remove…. Inspect opens a side panel with Browse files and Download backup (a .tar.gz stream; the panel warns to stop databases or use their dump tool first), driver, mountpoint, created, scope, labels, and each container that mounts it with its path and read-write or read-only mode. Create volume asks for a name and driver, with optional advanced driver options (for example a bind to a host path) and labels.
 
 **Networks page (designed).** Header line with count, custom count and unused count. Filter by All, Custom, Built-in; filter box; Create network… and Prune unused…. Table: name with where it came from (Compose project, created in Docklet, Docker default) and built-in or internal tags, driver, subnet, gateway, connected containers as chips (dimmed when stopped), and Inspect and Remove…. Remove is disabled for bridge, host and none, and for networks that still have containers, with a tooltip saying why. Inspect opens a side panel with ID, driver, scope, subnet, gateway, internal, IPv6 and labels, plus each connected container with its IP, a Disconnect button and Connect container…. Create network asks for a name, driver (bridge, macvlan, ipvlan, each with a one-line hint), optional subnet and gateway, Internal (no internet), and usable from Compose projects.
+
+**Image updates (designed, board 24).** Reached from Updates on the Images page (`/images/updates`). Every day at 04:00 in the panel's time zone, and on Check now, each host's agent asks the registries about the images its containers run, without pulling: a HEAD on the tag's manifest for its digest, the tag list, and the newer image's config for its date and labels. Registries are read anonymously; one that wants a login is listed as "Needs a registry login".
+
+- **Kinds:** a New build (the same tag, a newer digest: pull and recreate), a New version (a newer tag in the same line, shaped like the current one: `11.2` → `11.3.1`, `7-alpine` only to `N-alpine`; changes the image line in compose.yaml) or a Major (a later line; for year.month versions, a new month). New builds start ticked.
+- **The page:** updates grouped by Compose project with current → available (digests for new builds), the change pill and release date; All, Same tag and New version; Check now and "Update 4 selected…"; Update project on a project with more than one. The side panel lists what happens, with the compose.yaml line it changes, a note when Docklet dumps a database first, GitHub release notes for images whose source label points there, and "Roll back if it isn't healthy within 60 s" (on by default).
+- **Updating** (one container at a time, as a job): dump postgres, mysql or mariadb into `DOCKLET_BACKUPS/<container>` (the last 3 kept; a failed dump stops the update), tag the old image `docklet-rollback/<container>:<time>`, pull, change the image line (every other byte of the file stays), recreate (Compose for that service; a standalone container from its own settings, the old one stopped and renamed until the new one runs), then wait until it's healthy (60 s), or still running after 10 s without a health check. When it isn't, and Roll back is ticked, the old file, image and container come back.
+- **Afterwards:** a banner names the latest update with Roll back for 7 days; after that the kept image's tag is removed so prune can take it. Skipped versions, images pinned by digest (Unpin changes `name:tag@sha256:…` to `name:tag`) and images built locally are listed under Skipped and not checked.
+- **On a phone:** the new builds in one card to update together, a card per project, and the update sheet.
+
+**Alerts (designed, board 25).** Settings → Notifications says where alerts go and what sends one. The panel raises them from what it already sees, for every host:
+
+| Rule | When | Priority |
+| --- | --- | --- |
+| Crash loop | 3 restarts in 10 min | Critical |
+| Out of memory | right away | Critical |
+| Unhealthy | for 2 min | Normal |
+| Stopped unexpectedly (off by default) | non-zero exit not caused by the user | Normal |
+| Host offline | for 1 min; "back online after N min" when it returns | Critical |
+| Disk almost full | over 85% | Critical |
+| Image updates | the daily check, sent at 09:00 | Digest |
+| A job failed | right away | Normal |
+| New sign-in | a browser that hasn't signed in before | Normal |
+
+- **Where:** push to every device that turned it on (Web Push with the panel's own VAPID keys; no third-party service), and ntfy, Discord, email (SMTP) or a webhook (JSON). Each rule can be turned off and sends to the destinations its chips name; a channel set up for the first time joins the rules that send to channels. Thresholds are fixed in v1.
+- **When:** critical alerts go out right away, even in quiet hours, and again every hour while they last (reminders on). Normal alerts wait for quiet hours to end, and those within 5 minutes of the last go as one. Each alert links to the container, host or page it's about, and tapping a push opens it. Push names devices iPhone, Android, or "Chrome on Windows".
+- **Push on iPhone** needs Docklet on the Home Screen (iOS 16.4+): in Safari, Turn on push shows the steps. Browsers only allow push over HTTPS.
+- **Recent alerts** keeps the last 100 in memory; every alert also goes to the activity log (type Alerts) with where it went.
 
 **Dialogs (designed, Dialogs board).** Shared rules: safe defaults pre-selected, destructive buttons red, each dialog states exactly what will happen.
 
@@ -202,6 +231,14 @@ Endpoints added by the later designs:
 | `/api/templates`, `/api/templates/{id}` | GET, POST, DELETE | List templates; get one with its YAML; save one with the chosen fill-ins `{name, description, yaml, fillIns}`; delete one |
 | `/api/templates/detect` | POST | The values in a Compose file worth turning into fill-ins |
 | `/api/templates/{id}/duplicate` | POST | Copy a template as "<name> copy" |
+| `/updates/status` | GET | A host's last check: updates, skipped and not checked, the recent update, the next check |
+| `/updates/check`, `/updates/apply`, `/updates/rollback` | POST | Check now; update `{items: [{container, rollback}]}` as one job; Roll back the latest update (7 days) |
+| `/updates/skip`, `/updates/unskip`, `/updates/unpin` | POST | Skip a version, undo it; change a digest-pinned image line to its tag |
+| `/updates/notes` | GET | GitHub release notes for a container's update |
+| `/api/updates/summary` | GET | Updates per host |
+| `/api/alerts`, `/api/alerts/recent` | GET, PUT; GET | Rules, quiet hours, bundling, reminders, channels, devices; recent alerts |
+| `/api/alerts/channels/{kind}`, `…/test` | PUT, DELETE; POST | Set up or turn off ntfy, Discord, email, webhook; send a test |
+| `/api/push/key`, `/api/push/devices`, `/api/push/devices/{id}`, `…/test` | GET; POST; DELETE; POST | The VAPID public key; turn push on in this browser; remove a device; send a test |
 
 Images, volumes and networks lists, create, remove and inspect use the Docker passthrough directly; size figures come from the cached `/system/df` job.
 
@@ -244,6 +281,7 @@ Anyone who can sign in to Docklet effectively has root on every connected machin
 **Other settings pages (designed).** All share the header and a side menu (icon, name, one-line description; selected item has a filled background and blue icon).
 
 - **General:** display name, public URL (used in agent join commands), time zone, time format; file explorer defaults (show hidden files, open text files in the editor, confirm before overwriting, editor size limit 1/5/20/50 MB, folder download format zip/tar.gz/tar); history and storage figures (metrics 24 h in memory, last 1,000 events, activity log size against its 50 MB cap); update check (daily check toggle, Check now; Docklet never updates itself). A sticky "unsaved changes" bar with Discard and Save appears after any edit.
+- **Notifications:** where alerts go (push devices with Send test and Remove, Turn on push here, and the ntfy, Discord, Email and Webhook cards with their set-up dialogs), what sends an alert (a switch, When, Sends to and Priority per rule), quiet hours with bundling and reminders, and recent alerts. See Alerts above.
 - **Hosts:** table of machines with status (Online, Reconnecting, Offline), connection (local, connected for, latency, or last seen), Docker and agent versions with an "Update available" badge, container count, CPU and memory, Rename and Revoke… Add host opens an inline panel: name, which host paths to mount, the generated `docker run … docklet agent` command with Copy, a single-use token countdown (30 minutes), and a "Waiting for \<name> to connect…" state.
 - **Activity log:** search, type filter (Sign-in, Containers, Files, Hosts, Settings), host and date filters, Export CSV. Columns: time, who (admin, system), type tag and action (failures in red), target, host, IP. Footer shows entry count, file location and size against the cap.
 - **About:** version, build and update status; system facts (uptime, Docker Engine, CLI and Compose versions, Go runtime, state size, roots, stacks folder, host count); Copy system info and Download diagnostics (secrets removed); help links (exposure guide, upgrading, report a problem, source); open source licenses (Monaco Editor MIT, Docker CLI and Compose Apache-2.0, Inter and JetBrains Mono OFL-1.1). Docklet itself is Apache-2.0.
@@ -334,6 +372,7 @@ docker run -d --name docklet-agent --restart unless-stopped \
 | `DOCKLET_STACKS` | `/srv/stacks` | Where Compose projects are saved |
 | `DOCKER_HOST` | `unix:///var/run/docker.sock` | Docker endpoint for the local agent |
 | `DOCKLET_MAX_EDIT_MB` | `5` | Largest file the editor opens |
+| `DOCKLET_BACKUPS` | `/srv/backups` | Where database dumps go before an image update; mount it from the host. Without it, no dump is made |
 | `DOCKLET_STATE` | `/state` | Small state directory: admin credentials (password hash, 2FA secret), sessions, hosts, agent credentials, activity log, Compose templates |
 
 The panel can also run without the socket on a separate small server; then every machine, including that one, runs an agent.
@@ -402,6 +441,10 @@ Build in five milestones, each shippable on its own. Every screen named below ha
 | The phone layout is designed per page, not made responsive | A dense desktop table squeezed to 390 px is unusable; each page gets the layout its mobile board draws, from the same data and actions |
 | On a phone, dialogs open as bottom sheets | Same words, fields and buttons; a sheet sits under the thumb and keeps the page behind it in view |
 | Swipe and long-press are shortcuts only; every action also has a button | Gestures can't be seen or reached from a keyboard or screen reader |
+| Image update checks read registries without pulling | A HEAD on a manifest doesn't count as a Docker Hub pull, and nothing lands on disk until someone updates |
+| Docklet only updates when asked, never on its own | A home lab breaks on a surprise major; the daily check and digest say what's there, a person picks |
+| Web Push is built in, with no third-party service | Alerts reach a phone with only the panel and the browser's push service involved |
+| Alerts are kept in memory (the last 100) plus the activity log | No database; the activity log already keeps history |
 
 **Open questions**
 
@@ -410,6 +453,6 @@ Build in five milestones, each shippable on its own. Every screen named below ha
 - [x] Frontend stack: decided, Preact with signals and Vite, embedded as static files.
 - [x] Agent transport: decided, one multiplexed WebSocket per agent; browser updates use SSE.
 - [ ] Should agents keep events and metrics across restarts (small on-disk ring buffer), or is in-memory enough?
-- [ ] Notifications outside the app (email, ntfy, webhook) for needs-attention items: v1 or later?
-- [ ] Image update checks against registries: later feature or never?
+- [x] Notifications outside the app: decided, v1. Web Push, ntfy, Discord, email and webhook, from the Notifications boards.
+- [x] Image update checks against registries: decided, v1. A daily check without pulling, and updates with Roll back, from the Image updates boards.
 - [x] Docklet's own license: decided, Apache-2.0 (permissive, with a patent grant; the same as the Docker CLI and Compose it bundles).

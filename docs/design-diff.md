@@ -610,3 +610,33 @@ Compared at 1440 px and 390 × 844 against the fake Docker engine. The sample da
 - **Skipped items** read "sha256:e07d4f6a2c91: A container started using it while this ran." A container that started again reads "It started again while this ran."
 - **Took** uses the app's short durations ("took 14s").
 - **On a phone** the review sheet has no Cancel (the grab handle and backdrop close it), and the done view stays in the same tall sheet with View in Activity and Done at the bottom.
+
+## 24 · Image updates and Mobile · Updates
+
+Compared at 1440 px and 390 × 844 against the fake Docker engine with `make dev-fake`'s fake registry, which serves the board's versions. Screenshots are in `docs/screenshots/updates/`. Dates are the fake's, and pihole was skipped through the page to show the board's Skipped and not checked panel.
+
+- **Projects' order:** the most updates first, Standalone last, as on the board. The board doesn't say how it orders them.
+- **The side panel** opens when a row is picked (`?c=grafana`, on both layouts) and closes with × or Esc. A row's Update opens it too, so each update is started from the panel that says what it does. With no row picked, the list takes the whole width.
+- **"Update 4 selected…" and Update project** open a confirm listing each container with its versions and pill, then run one job that updates them one at a time. The board has no dialog for them.
+- **Major for calendar versions.** A tag whose first number is a year (2024.11) is read as year.month, and a new month counts as a Major, as homeassistant is on the board. For other tags, Major means a new first number.
+- **Without a health check** the new container passes if it's still running, with no restarts, after 10 s, not 60 s: waiting a minute for something that can't report health only slows a batch down. With a health check it's up to 60 s, as on the board.
+- **The database note** names the container's own folder: "Docklet saves a dump to /srv/backups/postgres first." comes from DOCKLET_BACKUPS plus the container's name. Without that folder mounted it says no dump can be saved.
+- **A standalone container's New version** has no compose.yaml step: its steps read "Recreate homeassistant from its current settings", and the sub line says so.
+- **Release notes** come from GitHub releases for images whose source label points there. Other images have no Release notes section.
+- **Unpin** shows only for an image line like `name:tag@sha256:…` in a compose.yaml Docklet can reach, since it needs a tag to go back to. The board's mosquitto (`eclipse-mosquitto@sha256:…`, no tag) gets no Unpin.
+- **Skipped** uses the app's dates: "Skipped 2024.10 on 2 Nov", or "today".
+- **On a phone** the recent update shows as its own card with Roll back above the new builds card. The board has no phone version of the banner.
+- **Updating** shows on the row while the job runs ("Pulling…", "Waiting until it's healthy…"), in place of Skip and Update.
+
+## 25 · Settings › Notifications and Mobile · Notifications, Push
+
+Compared at 1440 px and 390 × 844. Screenshots are in `docs/screenshots/alerts/`. The two desktop devices were added through the API with an iPhone's and a Mac's browser names; the development server has no service worker, so the phone shots show push off on this browser.
+
+- **Sends to** shows a chip for push and each channel that's set up. The ones a rule uses are filled, as on the board, and the others are dashed; a click turns one on or off. The board only shows the filled ones and doesn't say how to change them.
+- **Device names** are what the browser tells: iPhone and Android, and "Firefox on macOS" for a computer, as decided in the plan. The board's "David's iPhone" and "MacBook Pro" can't be read from a browser. There's no Rename.
+- **Recent alerts** add "on homelab-01" to container alerts, as the board's first line does, and link each to what it's about. The time column is the time today, Yesterday, the weekday this week, or a date.
+- **Channel set-up** opens a dialog per channel (a sheet on a phone): ntfy's topic URL and optional token, Discord's webhook URL, the SMTP server, port, login, From and To, or the webhook's URL and optional header. Send test works before Save, and Turn off removes it. The board has no set-up dialogs.
+- **On a phone, quiet hours** are four rows: the switch with its times, an Hours row that opens a sheet to change them, and switches for bundling and reminders. The board has Bundle alerts and Remind as rows leading somewhere, with no page for them.
+- **Lock screen (m44)** is the payload, not a screen: title, body with the host, and a tap that opens the container, host or page. There are no Open logs and Restart buttons (plan question 7): iPhones don't show them for web push, and a Restart from a lock screen would act without the app.
+- **Turn on push (m45)** leaves out the illustration of the system's permission prompt. A line says step 4 asks and to tap Allow. Outside Safari on an iPhone the page offers Turn on push here instead of the steps.
+- **Host offline** counts its minute from when the panel loses the agent's link, so a host that comes back within the minute sends nothing. When it does alert, coming back sends "nas-01 is back online after 6 min" to the same places, as on the board.

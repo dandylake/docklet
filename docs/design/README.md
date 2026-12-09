@@ -89,7 +89,7 @@ Several boards are the same component shown in another state through a `<dc-impo
 | m39-review-and-prune-volumes.png | MobilePruneVolumes.dc.html | Review and prune with a volume ticked and confirmed |
 | m40-review-and-prune-done.png | MobilePruneDone.dc.html | Review and prune, done |
 | m41-updates.png | MobileUpdates.dc.html | Updates (added 9 Dec 2026; `view` prop) |
-| m42-update-sheet.png | MobileUpdateSheet.dc.html | Updates › update sheet |
+| m42-update-sheet.png | MobileUpdates.dc.html | Updates › update sheet (`view` sheet) |
 | m43-notifications.png | MobileNotifications.dc.html | Settings › Notifications |
 | m44-push-lock-screen.png | MobilePush.dc.html | Example alerts on the lock screen (`view` prop) |
 | m45-turn-on-push.png | MobilePushEnable.dc.html | Turn on push from Safari on an iPhone |

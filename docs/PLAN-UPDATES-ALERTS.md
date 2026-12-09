@@ -6,7 +6,7 @@ Scope: the boards handed off on 9 Dec 2026 (`docs/design/CHANGES.md`, entry "Ima
 
 Both features are new. They answer two of SPEC's open questions: "Image update checks against registries" and "Notifications outside the app".
 
-Status: planned, 9 Dec 2026. Every question in section 7 is answered; building.
+Status: built, 9 Dec 2026. The steps are committed one per item of the build order (section 5); section 6 records the run.
 
 **Done when:**
 - the daily check (and Check now) finds, without pulling, new builds of the tag a container uses and newer tags in its version line, on every online host, and the Image updates page lists them grouped by Compose project;
@@ -185,6 +185,15 @@ One commit per step, `make test` before each.
 - **Real Docker** (`make test-docker`): a New build and a New version of a small image from Docker Hub, with a forced failed health check rolling back.
 - **Real push:** an iPhone with Docklet on the Home Screen over HTTPS, and Chrome on desktop. Not automated; recorded in this plan when done.
 - **No sideways scroll** at 390 px on every new page.
+
+**The run, 9 Dec 2026.** `go test` and vitest pass (the Mac's two old failures aside: disk free is Linux only, and chmod in a sandboxed temp folder). Against the fake engine and registry:
+- a check found the board's seven updates and three not checked; pihole was skipped and came back with Undo;
+- nextcloud (New build) and grafana (New version, its compose.yaml line changed) updated through Compose, and homeassistant (Major, standalone) was recreated from its settings; each left the list and the banner named the latest;
+- a container that stopped after its recreate was rolled back on its own, its compose.yaml restored byte for byte (agent test);
+- the alert engine's tests cover delays, quiet hours across midnight, bundling, reminders and the 09:00 digest; Web Push matches RFC 8291's example and decrypts in a round trip; ntfy, Discord and webhook requests were checked against a test server;
+- screenshots are in `docs/screenshots/updates/` and `docs/screenshots/alerts/`; no page scrolls sideways at 390 px.
+
+**Not done:** real push to a real iPhone and to Chrome over HTTPS, a real SMTP server, and updates against Docker Hub on a real engine (`make test-docker`). They need a machine with HTTPS and real devices.
 
 ## 7. Open questions
 

@@ -16,7 +16,7 @@ Boards handed off before this log started (the desktop boards, the mobile boards
 ---
 
 ## 2026-12-09 — Image updates, and alerts with push to the phone
-Status: planned (docs/PLAN-UPDATES-ALERTS.md)
+Status: built (commit 0509191)
 
 New features; the spec doesn't cover them yet (its open questions list image update checks and external notifications). Plan first.
 

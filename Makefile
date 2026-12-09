@@ -37,9 +37,10 @@ dev-fake: web/node_modules
 	@mkdir -p .state/bin .state/stacks web/dist && touch web/dist/.keep
 	$(GO) build -o .state/bin/docker ./cmd/fakedocker-cli
 	@trap 'kill 0' EXIT; \
-	$(GO) run ./cmd/fakedocker -socket ./.state/fake-docker.sock -files ./.state/files & \
+	$(GO) run ./cmd/fakedocker -socket ./.state/fake-docker.sock -files ./.state/files -stacks ./.state/stacks -registry 127.0.0.1:5099 & \
 	sleep 2; \
 	PATH=$(CURDIR)/.state/bin:$$PATH DOCKER_HOST=unix://$(CURDIR)/.state/fake-docker.sock DOCKLET_STATE=./.state DOCKLET_ROOTS=files=$(CURDIR)/.state/files DOCKLET_STACKS=$(CURDIR)/.state/stacks DOCKLET_ADDR=127.0.0.1:9000 DOCKLET_DEV=1 \
+	DOCKLET_REGISTRY_URL=http://127.0.0.1:5099 DOCKLET_GITHUB_API=http://127.0.0.1:5099 DOCKLET_BACKUPS=$(CURDIR)/.state/backups \
 	  $(GO) run ./cmd/docklet & \
 	(cd web && npm run dev) & \
 	wait

@@ -20,6 +20,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"docklet/internal/registry/fakeregistry"
 )
 
 // Engine is the fake engine's state.
@@ -33,9 +35,10 @@ type Engine struct {
 	networks   []*netw
 	execs      map[string]*execRun
 	events     []chan map[string]any
-	history    []map[string]any // recent events, replayed for ?since=
-	cache      []cacheRec       // build cache
-	volFS      map[string]*node // volume contents, shared by the containers mounting them
+	history    []map[string]any       // recent events, replayed for ?since=
+	cache      []cacheRec             // build cache
+	volFS      map[string]*node       // volume contents, shared by the containers mounting them
+	reg        *fakeregistry.Registry // see UseRegistry
 	// Unreachable makes every request fail, to show the "Docker unreachable" state.
 	Unreachable bool
 	// Name and ID are the engine's host name and ID in /info; empty means the
@@ -70,6 +73,11 @@ type execRun struct {
 func New() *Engine {
 	e := &Engine{now: time.Now, start: time.Now(), execs: map[string]*execRun{}, cache: seedCache()}
 	e.containers, e.images, e.volumes, e.networks = seed(e.now())
+	for _, c := range e.containers {
+		if im := e.imageFor(c); im != nil {
+			c.ImageID = im.ID // a container keeps the image it was made from, whatever its tag says later
+		}
+	}
 	e.seedHistory()
 	return e
 }
@@ -214,12 +222,14 @@ func (e *Engine) status(c *ctr) string {
 }
 
 func (e *Engine) imageFor(c *ctr) *img {
-	for _, im := range e.images {
-		if im.Repo+":"+im.Tag == c.Image {
-			return im
+	if c.ImageID != "" {
+		for _, im := range e.images {
+			if im.ID == c.ImageID {
+				return im
+			}
 		}
 	}
-	return nil
+	return e.findImage(c.Image)
 }
 
 func (c *ctr) labels() map[string]string {
@@ -735,7 +745,7 @@ func (e *Engine) createContainer(w http.ResponseWriter, r *http.Request) {
 		fail(w, 409, "Conflict. The container name \"/"+name+"\" is already in use")
 		return
 	}
-	c := &ctr{ID: fakeID("ctr:" + name + e.now().String()), Name: name, Image: body.Image, Kind: "created",
+	c := &ctr{ID: fakeID("ctr:" + name + e.now().String()), Name: name, Image: body.Image, ImageID: e.findImage(body.Image).ID, Kind: "created",
 		Cmd: body.Cmd, Entrypoint: body.Entrypoint, Labels: body.Labels, Nets: map[string]string{}, Policy: "no"}
 	for _, m := range body.HostConfig.Mounts {
 		c.Mounts = append(c.Mounts, mnt{Type: m.Type, Name: m.Source, Source: m.Source, Dest: m.Target})

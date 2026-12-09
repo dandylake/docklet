@@ -66,6 +66,7 @@ func New(dc *docker.Client, log *slog.Logger) *Agent {
 	a.mux.HandleFunc("POST /prune", a.handlePrune)
 	a.fileRoutes()
 	a.runRoutes()
+	a.updateRoutes()
 	a.mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, httpx.Errorf(http.StatusNotFound, "not_found", "No such agent endpoint."))
 	})

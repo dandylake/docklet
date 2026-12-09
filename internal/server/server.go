@@ -17,6 +17,7 @@ import (
 	"docklet/internal/config"
 	"docklet/internal/hosts"
 	"docklet/internal/httpx"
+	"docklet/internal/imageupdates"
 	"docklet/internal/jobs"
 	"docklet/internal/settings"
 	"docklet/internal/stream"
@@ -52,8 +53,12 @@ type Server struct {
 	hostStore  *hosts.Store
 	templates  *templates.Store
 	remotes    remotes
-	links      sync.WaitGroup // agent links' close watchers
-	now        func() time.Time
+	imgUpdates *imageupdates.Store
+	notes      notesCache
+	// onUpdatesFound hears how many updates a host's check found (the alerts' digest).
+	onUpdatesFound func(host string, n int)
+	links          sync.WaitGroup // agent links' close watchers
+	now            func() time.Time
 }
 
 // Options are the dependencies New needs.
@@ -90,6 +95,8 @@ type Options struct {
 	HostStore *hosts.Store
 	// Templates keeps Compose templates; nil means none.
 	Templates *templates.Store
+	// ImageUpdates keeps image update checks, skips and Roll back; nil turns them off.
+	ImageUpdates *imageupdates.Store
 	// Now is the clock; nil means time.Now.
 	Now func() time.Time
 }
@@ -103,24 +110,25 @@ func New(o Options) *Server {
 		ui:  o.UI,
 		mux: http.NewServeMux(),
 
-		auth:      o.Auth,
-		hub:       o.Hub,
-		hosts:     o.Hosts,
-		jobs:      o.Jobs,
-		act:       o.Activity,
-		names:     o.HostNames,
-		hostLabel: o.HostLabel,
-		settings:  o.Settings,
-		updates:   o.Updates,
-		cli:       o.CLI,
-		started:   o.Started,
-		env:       o.Environ,
-		logs:      o.Logs,
-		self:      o.Self,
-		hostStore: o.HostStore,
-		templates: o.Templates,
-		now:       o.Now,
-		remotes:   remotes{measured: map[string]time.Time{}, saved: map[string]time.Time{}, state: map[string]string{}, joined: map[string]string{}},
+		auth:       o.Auth,
+		hub:        o.Hub,
+		hosts:      o.Hosts,
+		jobs:       o.Jobs,
+		act:        o.Activity,
+		names:      o.HostNames,
+		hostLabel:  o.HostLabel,
+		settings:   o.Settings,
+		updates:    o.Updates,
+		cli:        o.CLI,
+		started:    o.Started,
+		env:        o.Environ,
+		logs:       o.Logs,
+		self:       o.Self,
+		hostStore:  o.HostStore,
+		templates:  o.Templates,
+		now:        o.Now,
+		imgUpdates: o.ImageUpdates,
+		remotes:    remotes{measured: map[string]time.Time{}, saved: map[string]time.Time{}, state: map[string]string{}, joined: map[string]string{}},
 	}
 	if s.now == nil {
 		s.now = time.Now

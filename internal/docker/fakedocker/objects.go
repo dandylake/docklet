@@ -8,21 +8,43 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"docklet/internal/registry"
 )
 
 // ---- images ----
 
 func (im *img) tags() []string {
-	if im.Repo == "" {
+	out := []string{}
+	if im.Repo != "" {
+		out = append(out, im.Repo+":"+im.Tag)
+	}
+	return append(out, im.Extra...)
+}
+
+// digests are the image's RepoDigests: none for an untagged or locally built image.
+func (im *img) digests() []string {
+	if im.Repo == "" || im.Local {
 		return []string{}
 	}
-	return []string{im.Repo + ":" + im.Tag}
+	d := im.Digest
+	if d == "" {
+		d = "sha256:" + fakeID("digest:"+im.ID)
+	}
+	return []string{im.Repo + "@" + d}
+}
+
+func (im *img) labels() map[string]string {
+	if im.Labels == nil {
+		return map[string]string{}
+	}
+	return im.Labels
 }
 
 func (e *Engine) usersOf(im *img) []*ctr {
 	var out []*ctr
 	for _, c := range e.containers {
-		if c.Image == im.Repo+":"+im.Tag && im.Repo != "" {
+		if e.imageFor(c) == im {
 			out = append(out, c)
 		}
 	}
@@ -34,29 +56,76 @@ func (e *Engine) listImages(w http.ResponseWriter) {
 	defer e.mu.Unlock()
 	out := []map[string]any{}
 	for _, im := range e.images {
-		digests := []string{}
-		if im.Repo != "" {
-			digests = []string{im.Repo + "@sha256:" + fakeID("digest:"+im.ID)}
-		}
-		out = append(out, map[string]any{"Id": "sha256:" + im.ID, "RepoTags": im.tags(), "RepoDigests": digests,
-			"Created": e.start.Add(-im.Age).Unix(), "Size": im.SizeMB * mb, "SharedSize": -1, "Containers": len(e.usersOf(im)), "Labels": map[string]string{}})
+		out = append(out, map[string]any{"Id": "sha256:" + im.ID, "RepoTags": im.tags(), "RepoDigests": im.digests(),
+			"Created": e.start.Add(-im.Age).Unix(), "Size": im.SizeMB * mb, "SharedSize": -1, "Containers": len(e.usersOf(im)), "Labels": im.labels()})
 	}
 	writeJSON(w, 200, out)
 }
 
 func (e *Engine) findImage(ref string) *img {
+	if name, d, ok := strings.Cut(ref, "@"); ok { // repo[:tag]@sha256:…
+		if i := strings.LastIndexByte(name, ':'); i > strings.LastIndexByte(name, '/') {
+			name = name[:i]
+		}
+		for _, im := range e.images {
+			if slices.Contains(im.digests(), name+"@"+d) {
+				return im
+			}
+		}
+		return nil
+	}
 	ref = strings.TrimPrefix(ref, "sha256:")
 	for _, im := range e.images {
-		if im.ID == ref || (len(ref) >= 6 && strings.HasPrefix(im.ID, ref)) || (im.Repo != "" && im.Repo+":"+im.Tag == ref) {
+		if im.ID == ref || (len(ref) >= 6 && strings.HasPrefix(im.ID, ref)) || slices.Contains(im.tags(), ref) {
 			return im
 		}
 	}
 	return nil
 }
 
+// untag takes repo:tag off whichever image has it, as pulling a newer image does.
+func (e *Engine) untag(ref string) {
+	for _, im := range e.images {
+		if im.Repo != "" && im.Repo+":"+im.Tag == ref {
+			if len(im.Extra) > 0 {
+				im.Repo, im.Tag, _ = strings.Cut(im.Extra[0], ":")
+				im.Extra = im.Extra[1:]
+			} else {
+				im.Repo, im.Tag = "", ""
+			}
+		}
+		im.Extra = slices.DeleteFunc(im.Extra, func(t string) bool { return t == ref })
+	}
+}
+
+// tagImage is POST /images/{name}/tag?repo=…&tag=….
+func (e *Engine) tagImage(w http.ResponseWriter, r *http.Request, im *img) {
+	repo, tag := r.URL.Query().Get("repo"), r.URL.Query().Get("tag")
+	if repo == "" {
+		fail(w, 400, "repository name must have at least one component")
+		return
+	}
+	if tag == "" {
+		tag = "latest"
+	}
+	ref := repo + ":" + tag
+	e.mu.Lock()
+	if !slices.Contains(im.tags(), ref) {
+		e.untag(ref)
+		if im.Repo == "" {
+			im.Repo, im.Tag = repo, tag
+		} else {
+			im.Extra = append(im.Extra, ref)
+		}
+	}
+	e.mu.Unlock()
+	e.emit("image", "tag", "sha256:"+im.ID, map[string]string{"name": ref})
+	w.WriteHeader(201)
+}
+
 func (e *Engine) image(w http.ResponseWriter, r *http.Request, rest string) {
 	action := ""
-	for _, a := range []string{"/json", "/history"} {
+	for _, a := range []string{"/json", "/history", "/tag"} {
 		if strings.HasSuffix(rest, a) {
 			action, rest = a[1:], strings.TrimSuffix(rest, a)
 		}
@@ -70,13 +139,15 @@ func (e *Engine) image(w http.ResponseWriter, r *http.Request, rest string) {
 	}
 	switch {
 	case action == "json":
-		cfg := map[string]any{"Entrypoint": im.Entrypoint, "Cmd": im.Cmd, "ExposedPorts": map[string]any{}, "Env": []string{"PATH=/usr/local/bin:/usr/bin:/bin"}, "Labels": map[string]string{}}
+		cfg := map[string]any{"Entrypoint": im.Entrypoint, "Cmd": im.Cmd, "ExposedPorts": map[string]any{}, "Env": []string{"PATH=/usr/local/bin:/usr/bin:/bin"}, "Labels": im.labels()}
 		for _, p := range im.Exposed {
 			cfg["ExposedPorts"].(map[string]any)[p] = map[string]any{}
 		}
-		writeJSON(w, 200, map[string]any{"Id": "sha256:" + im.ID, "RepoTags": im.tags(), "Created": rfc(e.start.Add(-im.Age)),
+		writeJSON(w, 200, map[string]any{"Id": "sha256:" + im.ID, "RepoTags": im.tags(), "RepoDigests": im.digests(), "Created": rfc(e.start.Add(-im.Age)),
 			"Size": im.SizeMB * mb, "Os": "linux", "Architecture": "amd64", "Config": cfg,
 			"RootFS": map[string]any{"Type": "layers", "Layers": make([]string, max(1, len(im.Layers)))}})
+	case action == "tag" && r.Method == "POST":
+		e.tagImage(w, r, im)
 	case action == "history":
 		out := []map[string]any{}
 		layers := im.Layers
@@ -126,6 +197,13 @@ func (e *Engine) pull(w http.ResponseWriter, r *http.Request) {
 	enc.Encode(map[string]string{"status": "Pulling from " + from, "id": tag})
 	e.mu.Lock()
 	have := e.findImage(from+":"+tag) != nil
+	if have && e.reg != nil {
+		if r, err := registry.Parse(from + ":" + tag); err == nil {
+			if _, d, ok := e.reg.Get(r.Registry+"/"+r.Repo, tag); ok && d != e.findImage(from+":"+tag).Digest {
+				have = false // the registry has a newer build
+			}
+		}
+	}
 	e.mu.Unlock()
 	if have {
 		enc.Encode(map[string]string{"status": "Digest: sha256:" + fakeID(from+tag)})
@@ -160,7 +238,9 @@ func (e *Engine) pull(w http.ResponseWriter, r *http.Request) {
 	enc.Encode(map[string]string{"status": "Status: Downloaded newer image for " + from + ":" + tag})
 	flush()
 	e.mu.Lock()
-	if e.findImage(from+":"+tag) == nil {
+	if e.pullNewer(from, tag) {
+		// the registry's image, with its digest and labels
+	} else if e.findImage(from+":"+tag) == nil {
 		e.images = append([]*img{{ID: fakeID("img:" + from + tag), Repo: from, Tag: tag, SizeMB: 434, Age: 0}}, e.images...)
 	}
 	e.mu.Unlock()

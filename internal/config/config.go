@@ -38,7 +38,13 @@ type Config struct {
 	DockerRoot     string // DOCKLET_DOCKER_ROOT: Docker's data folder, mounted read-only (disk free)
 	AgentImage     string // DOCKLET_AGENT_IMAGE: the image the join command runs; empty means the panel's own
 	LocalAgent     bool   // DOCKLET_LOCAL_AGENT=off leaves out the built-in agent
-	Dev            bool
+	Backups        string // DOCKLET_BACKUPS: where database dumps go before an image update
+	// RegistryURL and GitHubAPI send registry and release-note requests elsewhere,
+	// for make dev-fake and tests: DOCKLET_REGISTRY_URL serves every registry below
+	// /<registry>/v2/, DOCKLET_GITHUB_API stands in for api.github.com.
+	RegistryURL string
+	GitHubAPI   string
+	Dev         bool
 }
 
 // FromEnv reads the configuration with os.Getenv.
@@ -53,18 +59,21 @@ func Load(getenv func(string) string) (*Config, error) {
 		return def
 	}
 	c := &Config{
-		Addr:       get("DOCKLET_ADDR", ":9000"),
-		Email:      strings.ToLower(get("DOCKLET_EMAIL", "")),
-		Password:   getenv("DOCKLET_PASSWORD"),
-		Secret:     getenv("DOCKLET_SECRET"),
-		Stacks:     get("DOCKLET_STACKS", "/srv/stacks"),
-		DockerHost: get("DOCKER_HOST", "unix:///var/run/docker.sock"),
-		StateDir:   get("DOCKLET_STATE", "/state"),
-		HostProc:   get("DOCKLET_HOST_PROC", "/host/proc"),
-		DockerRoot: get("DOCKLET_DOCKER_ROOT", "/host/docker-root"),
-		AgentImage: get("DOCKLET_AGENT_IMAGE", ""),
-		LocalAgent: true,
-		Dev:        get("DOCKLET_DEV", "") == "1",
+		Addr:        get("DOCKLET_ADDR", ":9000"),
+		Email:       strings.ToLower(get("DOCKLET_EMAIL", "")),
+		Password:    getenv("DOCKLET_PASSWORD"),
+		Secret:      getenv("DOCKLET_SECRET"),
+		Stacks:      get("DOCKLET_STACKS", "/srv/stacks"),
+		DockerHost:  get("DOCKER_HOST", "unix:///var/run/docker.sock"),
+		StateDir:    get("DOCKLET_STATE", "/state"),
+		HostProc:    get("DOCKLET_HOST_PROC", "/host/proc"),
+		DockerRoot:  get("DOCKLET_DOCKER_ROOT", "/host/docker-root"),
+		AgentImage:  get("DOCKLET_AGENT_IMAGE", ""),
+		Backups:     get("DOCKLET_BACKUPS", "/srv/backups"),
+		RegistryURL: get("DOCKLET_REGISTRY_URL", ""),
+		GitHubAPI:   get("DOCKLET_GITHUB_API", ""),
+		LocalAgent:  true,
+		Dev:         get("DOCKLET_DEV", "") == "1",
 	}
 	var errs []error
 	switch strings.ToLower(get("DOCKLET_LOCAL_AGENT", "on")) {

@@ -125,3 +125,82 @@ var png1x1 = []byte{
 	0x1f, 0x00, 0x04, 0x45, 0x02, 0x17, 0x34, 0x8e, 0x23, 0x3b, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45,
 	0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 }
+
+// sampleStacks are the Compose files of the sample's projects, so the stacks
+// folder holds what the fake engine's Compose containers came from. Each service
+// names its container, as the sample's containers are named.
+var sampleStacks = map[string]string{
+	"cloud": `services:
+  app:
+    container_name: nextcloud
+    image: nextcloud:29-apache
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+  db:
+    container_name: postgres
+    image: postgres:16
+    restart: unless-stopped
+  cache:
+    container_name: redis
+    image: redis:7-alpine
+    restart: unless-stopped
+`,
+	"monitoring": `services:
+  grafana:
+    container_name: grafana
+    image: grafana/grafana:11.2
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+  prometheus:
+    container_name: prometheus
+    image: prom/prometheus:v2.54
+    restart: unless-stopped
+  kuma:
+    container_name: uptime-kuma
+    image: louislam/uptime-kuma:1
+    restart: unless-stopped
+`,
+	"edge": `services:
+  traefik:
+    container_name: traefik
+    image: traefik:v3.1
+    ports:
+      - "80:80"
+      - "443:443"
+    restart: unless-stopped
+  nginx:
+    container_name: nginx-proxy
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+`,
+	"media": `services:
+  worker:
+    container_name: worker
+    image: acme/worker:2.3
+    restart: always
+  imgproxy:
+    container_name: imgproxy
+    image: darthsim/imgproxy:v3
+    restart: on-failure
+`,
+}
+
+// seedStacks writes the sample projects' Compose files into dir, leaving any
+// project folder that's already there alone.
+func seedStacks(dir string) error {
+	for project, yaml := range sampleStacks {
+		p := filepath.Join(dir, project)
+		if _, err := os.Stat(p); err == nil {
+			continue
+		}
+		if err := os.MkdirAll(p, 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(p, "compose.yaml"), []byte(yaml), 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
+}

@@ -15,6 +15,7 @@ const mb = 1 << 20
 
 type ctr struct {
 	ID, Name, Image, Project, Service string
+	ImageID                           string // set when made; see Engine.imageFor
 	Kind                              string // running, unhealthy, restarting, oom, exited
 	CPU                               float64
 	MemMB, LimitMB                    int64
@@ -44,12 +45,19 @@ type healthSpec struct {
 
 type img struct {
 	ID, Repo, Tag string
-	SizeMB        int64
-	Age           time.Duration
-	Layers        [][2]any // cmd, size MB (float64)
-	Entrypoint    []string
-	Cmd           []string
-	Exposed       []string
+	// Digest is the registry digest it was pulled at; empty makes one up from the ID.
+	Digest string
+	// Local images were built here: they have no registry digest.
+	Local  bool
+	Labels map[string]string
+	// Extra are more repo:tag names for the same image (docker tag).
+	Extra      []string
+	SizeMB     int64
+	Age        time.Duration
+	Layers     [][2]any // cmd, size MB (float64)
+	Entrypoint []string
+	Cmd        []string
+	Exposed    []string
 }
 
 type vol struct {

@@ -50,6 +50,8 @@ type Service struct {
 	MemLimit bool    `json:"memLimit,omitempty"`
 	Restart  string  `json:"restart,omitempty"`
 	Risks    []Risk  `json:"risks,omitempty"`
+	// ContainerName is the service's container_name, if it sets one.
+	ContainerName string `json:"containerName,omitempty"`
 }
 
 // Resource is a named volume or network: Name is what Docker calls it.
@@ -62,9 +64,10 @@ type Resource struct {
 type composeJSON struct {
 	Name     string `json:"name"`
 	Services map[string]struct {
-		Image string          `json:"image"`
-		Build json.RawMessage `json:"build"`
-		Ports []struct {
+		Image         string          `json:"image"`
+		ContainerName string          `json:"container_name"`
+		Build         json.RawMessage `json:"build"`
+		Ports         []struct {
 			Target    int    `json:"target"`
 			Published string `json:"published"`
 			Protocol  string `json:"protocol"`
@@ -113,7 +116,7 @@ func ParseComposeConfig(b []byte) (*Compose, error) {
 	nets := map[string]bool{}
 	for _, name := range sortedKeys(in.Services) {
 		s := in.Services[name]
-		svc := Service{Name: name, Image: s.Image, Restart: s.Restart,
+		svc := Service{Name: name, Image: s.Image, Restart: s.Restart, ContainerName: s.ContainerName,
 			Build:    len(s.Build) > 0 && string(s.Build) != "null",
 			MemLimit: limitSet(s.MemLimit) || limitSet(s.Deploy.Resources.Limits.Memory)}
 		for _, p := range s.Ports {

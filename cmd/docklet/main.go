@@ -29,9 +29,11 @@ import (
 	"docklet/internal/docker"
 	"docklet/internal/hostmetrics"
 	"docklet/internal/hosts"
+	"docklet/internal/imageupdates"
 	"docklet/internal/jobs"
 	"docklet/internal/live"
 	"docklet/internal/logring"
+	"docklet/internal/registry"
 	"docklet/internal/server"
 	"docklet/internal/settings"
 	"docklet/internal/state"
@@ -110,6 +112,10 @@ func runPanel() error {
 	if err != nil {
 		return err
 	}
+	imgUpdates, err := imageupdates.Open(cfg.StateDir)
+	if err != nil {
+		return err
+	}
 	authSvc, err := auth.New(auth.Options{Store: store, Secret: cfg.Secret, PresetEmail: cfg.Email,
 		PresetPassword: cfg.Password, Activity: act, Log: log})
 	if err != nil {
@@ -160,7 +166,7 @@ func runPanel() error {
 	go checker.Run(ctx)
 	srv := server.New(server.Options{Config: cfg, Log: log, UI: web.Dist(), Auth: authSvc, Hub: hub, Hosts: registry, Jobs: jobMgr, Activity: act,
 		HostNames: hostNames, HostLabel: hostLabel(local), Settings: settingsStore, Updates: checker,
-		CLI: rc.CLI, Started: started, Logs: logs, Self: rc.Self, HostStore: hosts.NewStore(store), Templates: tpl})
+		CLI: rc.CLI, Started: started, Logs: logs, Self: rc.Self, HostStore: hosts.NewStore(store), Templates: tpl, ImageUpdates: imgUpdates})
 	hs := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           srv.Handler(),
@@ -170,6 +176,7 @@ func runPanel() error {
 	}
 	go srv.WatchNotices(ctx)
 	go srv.WatchHosts(ctx)
+	go srv.RunUpdateChecks(ctx)
 	errc := make(chan error, 1)
 	go func() { errc <- hs.ListenAndServe() }()
 	log.Info("docklet listening", "addr", cfg.Addr, "version", version.Version)
@@ -227,7 +234,10 @@ func metricSources(cfg *config.Config, a *agent.Agent) hostmetrics.Sources {
 func runConfig(cfg *config.Config) agent.RunConfig {
 	_, err := os.Stat("/.dockerenv")
 	inContainer := err == nil
-	rc := agent.RunConfig{CLI: &cli.Runner{DockerHost: cfg.DockerHost, ConfigDir: filepathJoin(cfg.StateDir, "docker")}}
+	rc := agent.RunConfig{CLI: &cli.Runner{DockerHost: cfg.DockerHost, ConfigDir: filepathJoin(cfg.StateDir, "docker")}, Backups: cfg.Backups}
+	if base := strings.TrimSuffix(cfg.RegistryURL, "/"); base != "" {
+		rc.Registry = &registry.Client{Base: func(r string) string { return base + "/" + r }}
+	}
 	if _, err := os.Stat(filepathJoin(cfg.HostProc, "1/net/tcp")); err == nil {
 		rc.HostProc = cfg.HostProc
 	} else if !inContainer {

@@ -33,11 +33,14 @@ type Registry struct {
 	Refuse map[string]bool
 	// Requests counts requests by method, for tests.
 	Requests map[string]int
+	// Notes are GitHub release notes by "owner/repo@tag", served like GitHub's API
+	// at /repos/{owner}/{repo}/releases/tags/{tag}.
+	Notes map[string]string
 }
 
 // New returns an empty registry.
 func New() *Registry {
-	return &Registry{repos: map[string]map[string]Image{}, Refuse: map[string]bool{}, Requests: map[string]int{}}
+	return &Registry{repos: map[string]map[string]Image{}, Refuse: map[string]bool{}, Requests: map[string]int{}, Notes: map[string]string{}}
 }
 
 // Put adds or replaces a tag. repo is the registry and repository: docker.io/library/redis.
@@ -48,6 +51,17 @@ func (g *Registry) Put(repo, tag string, im Image) {
 		g.repos[repo] = map[string]Image{}
 	}
 	g.repos[repo][tag] = im
+}
+
+// Get returns a tag's image and the digest it's served with.
+func (g *Registry) Get(repo, tag string) (Image, string, bool) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	im, ok := g.repos[repo][tag]
+	if !ok {
+		return Image{}, "", false
+	}
+	return im, manifestDigest(repo, tag, im), true
 }
 
 // Digest is the digest a tag is served with.
@@ -90,6 +104,10 @@ func (g *Registry) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	g.mu.Lock()
 	g.Requests[r.Method]++
 	g.mu.Unlock()
+	if rest, ok := strings.CutPrefix(r.URL.Path, "/repos/"); ok {
+		g.release(w, rest)
+		return
+	}
 	if r.URL.Path == "/token" {
 		scope := r.URL.Query().Get("scope")
 		repo := strings.TrimSuffix(strings.TrimPrefix(scope, "repository:"), ":pull")
@@ -183,4 +201,19 @@ func (g *Registry) refused(repo string) bool {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	return g.Refuse[repo]
+}
+
+// release answers like GitHub's "get a release by tag name".
+func (g *Registry) release(w http.ResponseWriter, rest string) {
+	repo, tag, ok := strings.Cut(rest, "/releases/tags/")
+	g.mu.Lock()
+	body, have := g.Notes[repo+"@"+tag]
+	g.mu.Unlock()
+	if !ok || !have {
+		http.Error(w, `{"message":"Not Found"}`, http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]string{"tag_name": tag, "body": body,
+		"html_url": "https://github.com/" + repo + "/releases/tag/" + tag})
 }

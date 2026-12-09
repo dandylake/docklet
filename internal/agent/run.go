@@ -23,6 +23,7 @@ import (
 	"docklet/internal/cli"
 	"docklet/internal/docker"
 	"docklet/internal/httpx"
+	"docklet/internal/registry"
 	"docklet/internal/run"
 )
 
@@ -42,6 +43,11 @@ type RunConfig struct {
 	Self string
 	// TempDir holds Compose files while they're previewed; empty means the system's.
 	TempDir string
+	// Registry checks images for updates; nil means the public registries.
+	Registry *registry.Client
+	// Backups is where database dumps go before an update (DOCKLET_BACKUPS); empty
+	// or missing means no dumps.
+	Backups string
 }
 
 // EnableRun turns on the Run routes. The stacks folder comes from EnableFiles.

@@ -288,6 +288,19 @@ func composeUp(project, file string, flags []string) int {
 		}
 	}
 	pull := slices.Contains(flags, "always")
+	// Services named after the flags limit what's brought up: up -d --no-deps grafana.
+	var only []string
+	for i := 0; i < len(flags); i++ {
+		switch f := flags[i]; {
+		case f == "--pull" || f == "--timeout" || f == "-t":
+			i++
+		case !strings.HasPrefix(f, "-"):
+			only = append(only, f)
+		}
+	}
+	if len(only) > 0 {
+		c.Services = slices.DeleteFunc(c.Services, func(s run.Service) bool { return !slices.Contains(only, s.Name) })
+	}
 	for i := range c.Services {
 		c.Services[i].Image = withTag(c.Services[i].Image)
 	}
@@ -301,6 +314,9 @@ func composeUp(project, file string, flags []string) int {
 	}
 	for _, s := range c.Services {
 		name := project + "-" + s.Name + "-1"
+		if s.ContainerName != "" {
+			name = s.ContainerName
+		}
 		labels := map[string]string{
 			"com.docker.compose.project": project, "com.docker.compose.service": s.Name,
 			"com.docker.compose.project.config_files": file, "com.docker.compose.project.working_dir": filepath.Dir(file),

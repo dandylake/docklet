@@ -10,6 +10,7 @@ import (
 
 	"docklet/internal/activity"
 	"docklet/internal/agent"
+	"docklet/internal/alerts"
 	"docklet/internal/logring"
 
 	"docklet/internal/auth"
@@ -57,6 +58,9 @@ type Server struct {
 	notes      notesCache
 	// onUpdatesFound hears how many updates a host's check found (the alerts' digest).
 	onUpdatesFound func(host string, n int)
+	alerts         *alerts.Engine
+	alertStore     *alerts.Store
+	offlineSince   offlineSince
 	links          sync.WaitGroup // agent links' close watchers
 	now            func() time.Time
 }
@@ -97,6 +101,9 @@ type Options struct {
 	Templates *templates.Store
 	// ImageUpdates keeps image update checks, skips and Roll back; nil turns them off.
 	ImageUpdates *imageupdates.Store
+	// Alerts sends alerts; AlertStore keeps their settings. Nil turns them off.
+	Alerts     *alerts.Engine
+	AlertStore *alerts.Store
 	// Now is the clock; nil means time.Now.
 	Now func() time.Time
 }
@@ -128,6 +135,8 @@ func New(o Options) *Server {
 		templates:  o.Templates,
 		now:        o.Now,
 		imgUpdates: o.ImageUpdates,
+		alerts:     o.Alerts,
+		alertStore: o.AlertStore,
 		remotes:    remotes{measured: map[string]time.Time{}, saved: map[string]time.Time{}, state: map[string]string{}, joined: map[string]string{}},
 	}
 	if s.now == nil {

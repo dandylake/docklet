@@ -23,6 +23,7 @@ import (
 
 	"docklet/internal/activity"
 	"docklet/internal/agent"
+	"docklet/internal/alerts"
 	"docklet/internal/auth"
 	"docklet/internal/cli"
 	"docklet/internal/config"
@@ -155,18 +156,33 @@ func runPanel() error {
 	}, Log: log})
 	defer hub.Close()
 	hostNames := server.NewHostNames(registry)
+	alertStore, err := alerts.OpenStore(cfg.StateDir)
+	if err != nil {
+		return err
+	}
+	keys := authSvc.Keys()
+	alertStore.Seal = func(v string) (string, error) { return keys.Seal("alerts", []byte(v)), nil }
+	alertStore.Open = func(v string) (string, error) { b, err := keys.Open("alerts", v); return string(b), err }
+	alertEngine := alerts.NewEngine(alertStore, log)
+	var srv *server.Server
 	jobMgr := jobs.New(ctx, jobs.Options{
-		Publish:  func(j jobs.Job) { hub.Publish(server.JobsTopic, "job", j) },
-		Line:     func(id string, l jobs.Line) { hub.Publish(server.JobTopicPrefix+id, "line", l) },
-		Finished: server.JobFinished(act, hostNames),
+		Publish: func(j jobs.Job) { hub.Publish(server.JobsTopic, "job", j) },
+		Line:    func(id string, l jobs.Line) { hub.Publish(server.JobTopicPrefix+id, "line", l) },
+		Finished: func(j jobs.Job) {
+			server.JobFinished(act, hostNames)(j)
+			if srv != nil {
+				srv.JobAlerts(nil)(j)
+			}
+		},
 	})
 
 	settingsStore := settings.NewStore(store)
 	checker := updates.New(version.Version, func() bool { return settingsStore.Get().CheckUpdates })
 	go checker.Run(ctx)
-	srv := server.New(server.Options{Config: cfg, Log: log, UI: web.Dist(), Auth: authSvc, Hub: hub, Hosts: registry, Jobs: jobMgr, Activity: act,
+	srv = server.New(server.Options{Config: cfg, Log: log, UI: web.Dist(), Auth: authSvc, Hub: hub, Hosts: registry, Jobs: jobMgr, Activity: act,
 		HostNames: hostNames, HostLabel: hostLabel(local), Settings: settingsStore, Updates: checker,
-		CLI: rc.CLI, Started: started, Logs: logs, Self: rc.Self, HostStore: hosts.NewStore(store), Templates: tpl, ImageUpdates: imgUpdates})
+		CLI: rc.CLI, Started: started, Logs: logs, Self: rc.Self, HostStore: hosts.NewStore(store), Templates: tpl, ImageUpdates: imgUpdates,
+		Alerts: alertEngine, AlertStore: alertStore})
 	hs := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           srv.Handler(),
@@ -177,6 +193,8 @@ func runPanel() error {
 	go srv.WatchNotices(ctx)
 	go srv.WatchHosts(ctx)
 	go srv.RunUpdateChecks(ctx)
+	srv.WireAlerts(ctx)
+	go alertEngine.Run(ctx)
 	errc := make(chan error, 1)
 	go func() { errc <- hs.ListenAndServe() }()
 	log.Info("docklet listening", "addr", cfg.Addr, "version", version.Version)

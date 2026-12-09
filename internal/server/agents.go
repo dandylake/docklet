@@ -276,6 +276,7 @@ func (s *Server) checkHosts() {
 		}
 		if changed {
 			s.hosts.Changed(h.ID)
+			s.hostStateAlert(h, st)
 		}
 		s.report(h)
 	}

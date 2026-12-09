@@ -150,6 +150,7 @@ func (s *Server) notice(h *hosts.Host, an agent.Notice) {
 	name := s.names.Name(h.ID)
 	s.act.Add(activity.Entry{Who: "system", Type: "containers", Host: name, Action: an.Action, Result: noticeResult[an.Level],
 		Target: an.Name, Detail: an.Body})
+	s.noticeAlert(h, an)
 	if an.Level == "info" {
 		return
 	}

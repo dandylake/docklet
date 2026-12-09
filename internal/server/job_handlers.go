@@ -33,6 +33,7 @@ func (s *Server) jobRoutes() {
 	s.transferRoutes()
 	s.runJobRoutes()
 	s.imageUpdateRoutes()
+	s.alertRoutes()
 }
 
 func (s *Server) handleJobs(w http.ResponseWriter, r *http.Request) {

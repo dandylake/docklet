@@ -57,3 +57,9 @@ func parseUserAgent(ua string) Device {
 	}
 	return d
 }
+
+// Describe names a browser from its user agent: "Chrome on Windows".
+func Describe(ua string) string {
+	d := parseUserAgent(ua)
+	return d.Browser + " on " + d.OS
+}

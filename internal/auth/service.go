@@ -1046,3 +1046,7 @@ func Reset2FA(store *state.Store, act *activity.Log) (bool, error) {
 	}
 	return changed, err
 }
+
+// Keys are the panel's secret keys, made from DOCKLET_SECRET, for other parts that
+// seal secrets at rest (alert channels, push keys).
+func (s *Service) Keys() *secretbox.Keys { return s.keys }

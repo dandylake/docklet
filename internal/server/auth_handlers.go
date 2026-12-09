@@ -141,6 +141,7 @@ func (s *Server) handleSetup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.setCookie(w, r, cookieSession, token, auth.SessionMax)
+	s.signedIn(w, r)
 	httpx.JSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
@@ -164,6 +165,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.setCookie(w, r, cookieSession, res.SessionToken, auth.SessionMax)
+	s.signedIn(w, r)
 	httpx.JSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
@@ -187,6 +189,7 @@ func (s *Server) handleVerify(w http.ResponseWriter, r *http.Request) {
 	if res.DeviceToken != "" {
 		s.setCookie(w, r, cookieDevice, res.DeviceToken, auth.RememberFor)
 	}
+	s.signedIn(w, r)
 	out := map[string]any{"status": "ok"}
 	if res.UsedRecovery {
 		out["recoveryLeft"] = res.RecoveryLeft

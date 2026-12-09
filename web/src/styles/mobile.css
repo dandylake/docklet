@@ -297,6 +297,8 @@ button.msrow:disabled { opacity: .5; }
 .msignout { margin-top: 18px; height: 50px; flex: none; border-radius: 14px; border: 1px solid var(--raised); background: var(--panel); color: var(--red); font-size: 15px; font-weight: 600; }
 .msignout:disabled { opacity: .6; }
 .mmore .mfoot { padding-top: 12px; }
+/* More has no line under its title, and the host card sits close below it (board m21). */
+.mmore .mpage { border-bottom: 0; padding-bottom: 4px; }
 
 /* ---- Row ⋮ and the action sheet it opens ---- */
 .mdots { width: 40px; height: 44px; flex: none; margin-right: -8px; border: 0; background: none; color: var(--muted); display: grid; place-items: center; }
@@ -482,7 +484,7 @@ button.msrow:disabled { opacity: .5; }
 /* Logs and Console fill the screen under the header and scroll inside. */
 .mscreen.mfill { flex: 1 1 auto; min-height: 0; height: 100%; }
 .mscreen.mfill .mbody { min-height: 0; padding-bottom: 8px; }
-.mctr .mbody { padding-top: 12px; }
+.mctr .mbody, .mfiles .mbody { padding-top: 12px; }
 .mtoggle { flex: none; height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--raised); background: var(--panel); color: var(--muted); font-size: 13px; font-weight: 600; }
 .mtoggle[aria-pressed=true] { border-color: #3A3E46; background: var(--control); color: var(--text); }
 

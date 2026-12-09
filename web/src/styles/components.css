@@ -803,7 +803,7 @@ a.btn.row { height: 26px; }
 .pctitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pctitle b { font-weight: 600; }
 .pcat.hot .pctitle b { color: var(--red); }
-.pcat.empty .pctitle b { color: var(--muted); font-weight: 500; }
+.pcat.pcempty .pctitle b { color: var(--muted); font-weight: 500; }
 .pccount { font-family: var(--mono); font-size: 12px; color: var(--muted); }
 .pcsel { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .pcsel.on { color: #A9C3FF; }

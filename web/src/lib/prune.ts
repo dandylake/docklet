@@ -228,6 +228,8 @@ export interface Summary {
   selected: number;
   total: number;
   items: number;
+  /** Every item listed, ticked or not. */
+  all: number;
   /** Volumes are ticked: the red button and the confirm check. */
   volumes: boolean;
 }
@@ -236,15 +238,17 @@ export function summary(cats: Category[], t: Ticks): Summary {
   let selected = 0;
   let total = 0;
   let items = 0;
+  let all = 0;
   let volumes = false;
   for (const c of cats) {
     total += c.size;
+    all += c.items.length;
     selected += catSelected(c, t);
     const n = c.items.filter((i) => t[i.key]).length;
     items += n;
     if (c.danger && n) volumes = true;
   }
-  return { selected, total, items, volumes };
+  return { selected, total, items, all, volumes };
 }
 
 export interface PruneBody {
@@ -275,8 +279,10 @@ export function request(cats: Category[], t: Ticks): PruneBody {
 }
 
 /** "Prune 2.2 GB", "Delete and prune 2.9 GB", "Nothing selected" */
-export function pruneLabel(s: Summary) {
+/** "Prune 1.6 GB", or with a noun, for categories with no sizes: "Prune 2 networks". */
+export function pruneLabel(s: Summary, noun?: string) {
   if (!s.items) return 'Nothing selected';
+  if (noun) return 'Prune ' + plural(s.items, noun);
   const size = s.selected ? ' ' + bytes(s.selected) : '';
   return (s.volumes ? 'Delete and prune' : 'Prune') + size;
 }

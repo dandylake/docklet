@@ -224,10 +224,12 @@ describe("a page's Prune unused…", () => {
     expect(posts[0].body).toMatchObject({ images: [], buildCacheOld: false, volumes: ['old_cache', '4c1e9b0a7d22ffff'] });
   });
 
-  it('Networks: unused networks ticked', async () => {
+  it('Networks: unused networks ticked, counted rather than sized', async () => {
     await page('networks');
     expect(titles()).toEqual(['Unused networks']);
-    expect(submit().textContent).toBe('Prune');
+    expect(document.querySelector('.pbig')!.textContent).toBe('1');
+    expect(document.querySelector('.pof')!.textContent).toBe('selected of 1 unused network · they take no disk space');
+    expect(submit().textContent).toBe('Prune 1 network');
     await click(submit());
     expect(posts[0].body).toMatchObject({ networks: ['n1'], volumes: [] });
   });

@@ -161,6 +161,8 @@ export function PruneDialog(props: {
   }
 
   const phone = narrow.value;
+  // Only networks (the Networks page): nothing to size, so the summary counts them.
+  const counted = cats.every((c) => c.sizeless);
   const used = disk ? disk.total - disk.free : 0;
   const hasVolumes = cats.some((c) => c.danger);
 
@@ -198,36 +200,51 @@ export function PruneDialog(props: {
             Cancel
           </Button>
           <Button type="submit" variant={s.volumes ? 'danger' : 'primary'} busy={busy} disabled={!canGo}>
-            {pruneLabel(s)}
+            {pruneLabel(s, counted ? 'network' : undefined)}
           </Button>
         </>
       }
     >
-      <div class="psum">
-        <span class="psumline">
-          <span class="pbig">{bytes(s.selected)}</span>
-          <span class="pof">
-            {phone ? 'of' : 'selected of'} {bytes(s.total)}
-            {phone ? '' : ' reclaimable'} · {s.items} {s.items === 1 ? 'item' : 'items'}
+      {counted ? (
+        <div class="psum">
+          <span class="psumline">
+            <span class="pbig">{s.items}</span>
+            <span class="pof">
+              {phone ? 'of' : 'selected of'} {s.all} unused {s.all === 1 ? 'network' : 'networks'}
+              {phone ? '' : ' · they take no disk space'}
+            </span>
           </span>
-          {disk && !phone ? (
+          <span class="pbar" aria-hidden="true">
+            {s.items && s.all ? <span style={{ width: `${((s.items / s.all) * 100).toFixed(2)}%`, background: 'var(--blue)' }} /> : null}
+          </span>
+        </div>
+      ) : (
+        <div class="psum">
+          <span class="psumline">
+            <span class="pbig">{bytes(s.selected)}</span>
+            <span class="pof">
+              {phone ? 'of' : 'selected of'} {bytes(s.total)}
+              {phone ? '' : ' reclaimable'} · {s.items} {s.items === 1 ? 'item' : 'items'}
+            </span>
+            {disk && !phone ? (
+              <span class="pdisk">
+                Disk {bytes(used, 0)} of {bytes(disk.total, 0)} used → {bytes(Math.max(0, used - s.selected))} after
+              </span>
+            ) : null}
+          </span>
+          <span class="pbar" aria-hidden="true">
+            {cats.map((c) => {
+              const v = catSelected(c, ticks);
+              return v && s.total ? <span key={c.key} style={{ width: `${((v / s.total) * 100).toFixed(2)}%`, background: SEG_COLOURS[c.key] }} /> : null;
+            })}
+          </span>
+          {disk && phone ? (
             <span class="pdisk">
-              Disk {bytes(used, 0)} of {bytes(disk.total, 0)} used → {bytes(Math.max(0, used - s.selected))} after
+              {bytes(disk.free + s.selected)} free after · {bytes(disk.total, 0)} disk
             </span>
           ) : null}
-        </span>
-        <span class="pbar" aria-hidden="true">
-          {cats.map((c) => {
-            const v = catSelected(c, ticks);
-            return v && s.total ? <span key={c.key} style={{ width: `${((v / s.total) * 100).toFixed(2)}%`, background: SEG_COLOURS[c.key] }} /> : null;
-          })}
-        </span>
-        {disk && phone ? (
-          <span class="pdisk">
-            {bytes(disk.free + s.selected)} free after · {bytes(disk.total, 0)} disk
-          </span>
-        ) : null}
-      </div>
+        </div>
+      )}
 
       <div class="pcats">
         {cats.map((c) => (
@@ -243,7 +260,7 @@ export function PruneDialog(props: {
           />
         ))}
       </div>
-      {phone ? <p class="pdefaults">Ticked by default: untagged images and build cache older than 7 days. Volumes stay unless you tick them.</p> : null}
+      {phone && !counted ? <p class="pdefaults">Ticked by default: untagged images and build cache older than 7 days. Volumes stay unless you tick them.</p> : null}
       <ErrorAlert>{err}</ErrorAlert>
     </Dialog>
   );
@@ -258,7 +275,7 @@ function CategoryRow(props: { host: string; c: Category; ticks: Ticks; open: boo
   const red = c.danger && state !== 'off';
   const selText = empty ? 'nothing to remove' : sel ? `${bytes(sel)} selected` : n ? `${n} selected` : 'none selected';
   return (
-    <div class={'pcat' + (red ? ' hot' : '') + (empty ? ' empty' : '')}>
+    <div class={'pcat' + (red ? ' hot' : '') + (empty ? ' pcempty' : '')}>
       <div class="pchead">
         <Box state={state} danger={c.danger} disabled={empty} label={`Select all ${c.title.toLowerCase()}`} onChange={(on) => props.onTicks(tickAll(ticks, c, on))} />
         <button type="button" class="pcopen" aria-expanded={props.open} disabled={empty} onClick={props.onOpen}>

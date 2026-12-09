@@ -521,6 +521,64 @@
       "w": 390,
       "x": 18330,
       "y": 8240
+    },
+    "Updates.dc.html": {
+      "h": 1060,
+      "is_interactive": true,
+      "title": "Image updates",
+      "w": 1440,
+      "x": 11802,
+      "y": 5700,
+      "expand": "fill"
+    },
+    "SettingsNotifications.dc.html": {
+      "h": 1180,
+      "is_interactive": true,
+      "title": "Settings \u00b7 Notifications",
+      "w": 1440,
+      "x": 13488,
+      "y": 5700,
+      "expand": "fill"
+    },
+    "MobileUpdates.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Updates",
+      "w": 390,
+      "x": 18800,
+      "y": 8240
+    },
+    "MobileUpdateSheet.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Update sheet",
+      "w": 390,
+      "x": 19270,
+      "y": 8240
+    },
+    "MobileNotifications.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Notifications",
+      "w": 390,
+      "x": 19740,
+      "y": 8240
+    },
+    "MobilePush.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Push on the lock screen",
+      "w": 390,
+      "x": 20210,
+      "y": 8240
+    },
+    "MobilePushEnable.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Mobile \u00b7 Turn on push",
+      "w": 390,
+      "x": 20680,
+      "y": 8240
     }
   },
   "createdOnFiles": {
@@ -603,7 +661,14 @@
     "PruneVolumes.dc.html",
     "MobilePrune.dc.html",
     "MobilePruneVolumes.dc.html",
-    "MobilePruneDone.dc.html"
+    "MobilePruneDone.dc.html",
+    "Updates.dc.html",
+    "SettingsNotifications.dc.html",
+    "MobileUpdates.dc.html",
+    "MobileUpdateSheet.dc.html",
+    "MobileNotifications.dc.html",
+    "MobilePush.dc.html",
+    "MobilePushEnable.dc.html"
   ],
   "pages": [],
   "title": "Docklet"

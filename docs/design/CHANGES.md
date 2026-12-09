@@ -15,6 +15,90 @@ Boards handed off before this log started (the desktop boards, the mobile boards
 
 ---
 
+## 2026-12-09 — Image updates, and alerts with push to the phone
+Status: pending
+
+New features; the spec doesn't cover them yet (its open questions list image update checks and external notifications). Plan first.
+
+**Images › Image updates** (Updates.dc.html → 24-image-updates.png): a page reached from Images ("Images ›" breadcrumb, Images tab active).
+- **Header:** "Image updates", "7 updates for 7 containers on homelab-01 · checked today at 04:00 · next check tomorrow at 04:00", All 7 / Same tag 4 / New version 3 segments, then Check now and "Update 4 selected…" (subtle buttons, "Update all…" when nothing is ticked).
+- **Recent update banner:** green inset bar: "nextcloud was updated 2 days ago (29.0.7 → 29.0.8) and has been healthy since." with Roll back.
+- **Table** (checkbox, container with its image in 11 px mono under it, current, →, available, change, released, Skip and Update):
+  - **Grouping:** rows are grouped by Compose project (cloud, monitoring, edge, Standalone). A project with more than one update has "Update project" on its group row.
+  - **Selection:** the selected row has a 3 px blue inset and `#1B1D22` background.
+- **Change types** (pills):
+  - **New build** (`#2EBD85` on `rgba(46,189,133,0.14)`): same tag, newer digest; pull and recreate.
+  - **New version** (`#A9C3FF` on `rgba(76,130,251,0.16)`): a newer tag in the same line; changes the image line in compose.yaml.
+  - **Major** (`#F5A524` on `rgba(245,165,36,0.16)`): a newer tag with breaking changes.
+- **Defaults:** New builds are ticked; new versions and majors are not.
+- **Skipped and not checked:** a panel listing:
+  - a skipped version ("Skipped 2024.10 on Nov 2", Undo);
+  - an image pinned by digest ("never checked", Unpin);
+  - a locally built image ("no registry to check").
+- **Side panel** (420 px):
+  - **Top:** "Update grafana" with its pill, "11.2.0 → 11.3.1" in 15 px mono, and "New tag. Changes compose.yaml. Released 3 days ago."
+  - **What happens:** numbered steps. Pull; change the image line, with a 3-line diff of `monitoring/compose.yaml · line 4`; recreate; wait until healthy, up to 60 s; keep the old image 7 days for Roll back. A database gets an amber note: Docklet saves a dump to /srv/backups/postgres first.
+  - **Release notes:** an excerpt with "Full notes ↗".
+  - **Rollback:** a checkbox, on by default: "Roll back if it isn't healthy within 60 s". Its hint: "Uses the container's health check, or 'still running' if it has none. The old image is kept 7 days."
+  - **Footer:** Skip this version, and a blue "Update grafana".
+
+**Settings › Notifications** (SettingsNotifications.dc.html → 25-settings-notifications.png): a new settings section between Security and Hosts. Menu hint: "Push, channels, alert rules".
+- **Where alerts go:**
+  - **Push devices:** each has an icon, name, "Docklet app on the Home Screen · iOS 18 · added Dec 8", "● Push on", Send test and Remove.
+  - **This browser:** a last row, "This browser (Chrome on Windows) isn't getting push.", with "Turn on push here".
+  - **Channel cards:** ntfy (Connected, with a green border; `ntfy.sh/docklet-homelab-7f3a`, Edit), Discord, Email and Webhook (Off, Set up).
+- **What sends an alert:** a table with a switch, the event with a hint, When, Sends to (chips) and Priority (Critical red, Normal grey, Digest blue). Rows:
+  - Crash loop (3 restarts in 10 min, Critical)
+  - Out of memory (right away, Critical)
+  - Unhealthy (for 2 min, Normal)
+  - Stopped unexpectedly (non-zero exit not caused by the user; off by default)
+  - Host offline (for 1 min, Critical)
+  - Disk almost full (over 85%, Critical)
+  - Image updates (daily at 09:00, Digest)
+  - A job failed (Normal)
+  - New sign-in from a new browser (Normal)
+- **Quiet hours:**
+  - **Switch and times:** on, 23:00 to 07:00 in the server's time zone.
+  - **Critical alerts** still come through.
+  - **Checkboxes:** "Bundle alerts that happen within 5 minutes into one" and "Remind every hour while a critical alert lasts".
+- **Recent alerts:** time, a coloured dot, the text, and where it went ("held for 09:00 digest" for the digest). "All in Activity →" links to the activity log.
+
+**Phone › Updates** (MobileUpdates.dc.html → m41-updates.png, m42-update-sheet.png):
+- **Header:** "Images" back link, "Updates", "7 available · checked today at 04:00", and All / Same tag / New version chips.
+- **Top card:** green border, "4 are new builds of the tag you use", a line saying they're safe to update together and each rolls back on its own, and "Update 4 containers".
+- **Project cards:** rows with the name and pill, "current → new" in mono, "Released …", and an Update button.
+- **Skipped and not checked:** its own card.
+- **Update sheet:** the same pill and versions, then:
+  - **What happens:** in a card, with the diff.
+  - **Release notes.**
+  - **Rollback:** a "Roll back if not healthy in 60 s" switch.
+  - **Buttons:** a blue "Update grafana", then Skip this version and Not now.
+
+**Phone › Notifications** (MobileNotifications.dc.html → m43-notifications.png; More › Notifications):
+- **Top card:** "Push on this iPhone" with a switch, "From the Docklet app on your Home Screen", Send a test and Other devices.
+- **Alerts group:** a switch per rule with its threshold, and red dots for critical rules. Footer: "Critical alerts ignore quiet hours. Tap an alert to open the container or host it's about."
+- **Quiet hours group:** quiet hours, bundling and reminders.
+- **Other places:** MacBook Pro, ntfy (Connected), and "Discord, email, webhook".
+
+**Phone › Push** (MobilePush.dc.html → m44-push-lock-screen.png, m45-turn-on-push.png):
+- **Lock screen (an illustration of the system UI):** what the alerts look like.
+  - **Each alert:** the Docklet icon, a title ("worker is crash-looping"), and a body ("homelab-01 · 4 restarts in 10 min. Last error: getaddrinfo ENOTFOUND redis").
+  - **Actions:** Open logs and Restart.
+  - **Tapping:** opens the container or host the alert is about.
+- **Turn on push:** shown when Docklet is open in Safari rather than from the Home Screen, because iPhones only allow push for Home Screen apps (iOS 16.4+).
+  - **Note:** an amber explanation of that limit.
+  - **Steps:** Tap Share, Add to Home Screen, Open Docklet from the Home Screen, Turn on Push on this iPhone.
+  - **Prompt preview:** an illustration of the system's permission prompt.
+  - **Other devices:** Android Chrome and desktop browsers can turn push on in place.
+
+**Spec:** both features are new.
+- **Image updates:** a registry check of each image's digest and newer tags, without pulling, on a daily schedule and on "Check now".
+- **Alerts:**
+  - **Rules engine:** over the events Docklet already sees, plus host and disk checks.
+  - **Web Push:** a service worker and server-side push keys.
+  - **Channels:** ntfy, Discord, email and webhook.
+- **Activity:** both record their results in the activity log.
+
 ## 2026-12-09 — Review and prune, desktop and phone
 Status: pending
 

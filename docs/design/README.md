@@ -37,6 +37,8 @@ Sample data on every board (container names, sizes, IPs, dates) is illustrative.
 | 21-search-data.png | SearchData.dc.html | Search results › Data, names and contents (the Search component with `facet`, `contents`) | search page |
 | 22-review-and-prune.png | Prune.dc.html | Review and prune: the review dialog (a category per row, each opening to its items), while it runs, and when it's done. Added 9 Dec 2026; replaces the Review and prune dialog on Dialogs.dc.html | 4 |
 | 23-review-and-prune-volumes.png | PruneVolumes.dc.html | Review and prune with a volume ticked: red, and the confirm check (the Prune component with `stage`) | 4 |
+| 24-image-updates.png | Updates.dc.html | Image updates: list by project, change type, side panel with steps, compose.yaml diff, release notes and rollback. Added 9 Dec 2026 | image updates |
+| 25-settings-notifications.png | SettingsNotifications.dc.html | Settings › Notifications: push devices, channels, alert rules, quiet hours, recent alerts. Adds Notifications to the settings menu | alerts |
 
 ## Mobile boards (390 × 844)
 
@@ -86,6 +88,11 @@ Several boards are the same component shown in another state through a `<dc-impo
 | m38-review-and-prune.png | MobilePrune.dc.html | Review and prune sheet (added 9 Dec 2026; `stage` prop) |
 | m39-review-and-prune-volumes.png | MobilePruneVolumes.dc.html | Review and prune with a volume ticked and confirmed |
 | m40-review-and-prune-done.png | MobilePruneDone.dc.html | Review and prune, done |
+| m41-updates.png | MobileUpdates.dc.html | Updates (added 9 Dec 2026; `view` prop) |
+| m42-update-sheet.png | MobileUpdateSheet.dc.html | Updates › update sheet |
+| m43-notifications.png | MobileNotifications.dc.html | Settings › Notifications |
+| m44-push-lock-screen.png | MobilePush.dc.html | Example alerts on the lock screen (`view` prop) |
+| m45-turn-on-push.png | MobilePushEnable.dc.html | Turn on push from Safari on an iPhone |
 
 States the mobile images don't show (open them in the source): the Containers ⋮ sheet; the container ⋯ sheet; Wrap, Follow and the level chips in Logs; docker run mode on Run and the "Show compose.yaml" preview; the Files + sheet (upload, new file, new folder); the wrong-password error on Sign in; the QR code and key on Setup › two-factor; 2FA turned off on Security; the Activity filters.
 

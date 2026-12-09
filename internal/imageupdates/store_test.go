@@ -28,7 +28,7 @@ func TestSkipsHideAVersionUntilANewerOne(t *testing.T) {
 	if len(v.Updates) != 1 || v.Updates[0].Container != "redis" {
 		t.Fatalf("updates: %+v", v.Updates)
 	}
-	if v.NotChecked[0].Reason != "skipped" || v.NotChecked[0].SkippedTo != "2024.10.0" || v.NotChecked[1].Reason != "pinned" {
+	if v.NotChecked[0].Reason != "skipped" || v.NotChecked[0].SkippedTo != "2024.10" || v.NotChecked[1].Reason != "pinned" {
 		t.Fatalf("not checked, in the board's order: %+v", v.NotChecked)
 	}
 

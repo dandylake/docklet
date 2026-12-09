@@ -20,6 +20,7 @@ import { Dashboard } from './pages/dashboard/Dashboard';
 import { Containers } from './pages/containers/Containers';
 import { ContainerDetail } from './pages/containers/Detail';
 import { Images } from './pages/images/Images';
+import { Updates } from './pages/images/Updates';
 import { Volumes } from './pages/volumes/Volumes';
 import { Networks } from './pages/networks/Networks';
 import { Files } from './pages/files/Files';
@@ -138,6 +139,7 @@ function Route() {
   if (p === '/') return <Dashboard />;
   if (match('/containers', p)) return <Containers />;
   if ((m = match('/containers/:id/:tab?', p))) return <ContainerDetail key={m.id} name={m.id} tab={m.tab} />;
+  if (match('/images/updates', p)) return <Updates />;
   if (match('/images', p)) return <Images />;
   if (match('/volumes', p)) return <Volumes />;
   if (match('/networks', p)) return <Networks />;

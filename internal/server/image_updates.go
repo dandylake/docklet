@@ -30,14 +30,14 @@ func (s *Server) imageUpdateRoutes() {
 		return
 	}
 	s.mux.Handle("GET /api/updates/summary", s.authed(s.handleUpdatesSummary))
-	s.mux.Handle("GET /api/hosts/{host}/updates", s.authed(s.handleImageUpdates))
+	s.mux.Handle("GET /api/hosts/{host}/updates/status", s.authed(s.handleImageUpdates))
 	s.mux.Handle("POST /api/hosts/{host}/updates/check", s.authed(s.handleUpdateCheckJob))
 	s.mux.Handle("POST /api/hosts/{host}/updates/skip", s.authed(s.handleUpdateSkip))
 	s.mux.Handle("POST /api/hosts/{host}/updates/unskip", s.authed(s.handleUpdateUnskip))
 	s.mux.Handle("GET /api/hosts/{host}/updates/notes", s.authed(s.handleUpdateNotes))
 }
 
-// UpdatesView is GET /api/hosts/{host}/updates: the store's view plus when the next
+// UpdatesView is GET /api/hosts/{host}/updates/status: the store's view plus when the next
 // daily check runs and whether a check is running now.
 type UpdatesView struct {
 	imageupdates.View

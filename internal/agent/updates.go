@@ -86,7 +86,7 @@ func (a *Agent) CheckUpdates(ctx context.Context) (*UpdateCheck, error) {
 	if err := a.dc.JSON(ctx, http.MethodGet, "/containers/json", url.Values{"all": {"1"}}, nil, &list); err != nil {
 		return nil, err
 	}
-	out := &UpdateCheck{At: time.Now().UnixMilli(), Updates: []ImageUpdate{}, NotChecked: []UpdateNotCheck{}}
+	out := &UpdateCheck{At: time.Now().UnixMilli(), Updates: []ImageUpdate{}, NotChecked: []UpdateNotCheck{}, Backups: a.backupsDir()}
 	var items []checkItem
 	for _, s := range list {
 		if s.Labels[HelperLabel] == "true" {
@@ -202,6 +202,8 @@ func (a *Agent) CheckUpdates(ctx context.Context) (*UpdateCheck, error) {
 			u.File = a.composeFileOf(it.c.Config.Labels)
 			if u.File == "" {
 				u.Blocked = "Docklet can't reach this project's compose.yaml, so it can't recreate it with the new image."
+			} else if u.Kind != imageupdates.Build {
+				u.Diff, u.Blocked = a.imageDiff(u.File, u.Service, u.To)
 			}
 		}
 		out.Updates = append(out.Updates, u)
@@ -264,4 +266,38 @@ func (a *Agent) composeFileOf(labels map[string]string) string {
 		return filepath.Clean(f)
 	}
 	return ""
+}
+
+// imageDiff is the compose.yaml line a new tag changes, or why it can't be changed.
+func (a *Agent) imageDiff(file, service, to string) (*imageupdates.Diff, string) {
+	b, err := os.ReadFile(file)
+	if err != nil {
+		return nil, "Docklet can't read " + file + "."
+	}
+	il, err := imageupdates.FindImageLine(b, service)
+	if err != nil {
+		return nil, "Docklet can't change the image line in " + filepath.Base(file) + ": " + err.Error() + "."
+	}
+	return &imageupdates.Diff{File: a.shortStackPath(file), Line: il.N, Old: strings.TrimRight(il.Text, "\r"), New: strings.TrimRight(il.NewLine(to), "\r")}, ""
+}
+
+// shortStackPath names a file below the stacks folder from there: monitoring/compose.yaml.
+func (a *Agent) shortStackPath(file string) string {
+	if a.fs != nil && a.fs.cfg.Stacks != "" {
+		if rel, err := filepath.Rel(a.fs.cfg.Stacks, file); err == nil && !strings.HasPrefix(rel, "..") {
+			return filepath.ToSlash(rel)
+		}
+	}
+	return file
+}
+
+// backupsDir is where database dumps go, when that folder is there.
+func (a *Agent) backupsDir() string {
+	if a.run == nil || a.run.Backups == "" {
+		return ""
+	}
+	if fi, err := os.Stat(a.run.Backups); err != nil || !fi.IsDir() {
+		return ""
+	}
+	return a.run.Backups
 }

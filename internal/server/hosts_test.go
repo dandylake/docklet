@@ -23,6 +23,7 @@ import (
 	"docklet/internal/docker/fakedocker"
 	"docklet/internal/hostmetrics"
 	"docklet/internal/hosts"
+	"docklet/internal/imageupdates"
 	"docklet/internal/jobs"
 	"docklet/internal/live"
 	"docklet/internal/settings"
@@ -83,9 +84,13 @@ func fullHarness(t *testing.T) (*harness, *fakedocker.Engine) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	upd, err := imageupdates.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
 	srv := New(Options{Config: cfg, Log: log, UI: fstest.MapFS{"index.html": {Data: []byte("x")}}, Auth: svc, Hub: hub, Hosts: reg, Jobs: mgr, Activity: act, HostNames: names,
 		Settings: settings.NewStore(store), CLI: cli, Logs: testLogs, Environ: func() []string { return testEnv },
-		HostStore: hs, Templates: tpl, Now: clk.Now})
+		HostStore: hs, Templates: tpl, ImageUpdates: upd, Now: clk.Now})
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
 	t.Cleanup(srv.CloseLinks) // before the state folder goes

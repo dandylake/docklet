@@ -27,6 +27,15 @@
   --green-tint: rgba(46, 189, 133, 0.12);
   --amber-tint: rgba(245, 165, 36, 0.12);
   --red-tint: rgba(240, 97, 109, 0.12);
+  --blue-light: #A9C3FF;  /* links on panels, "selected" counts, the New version pill */
+  /* Image updates: change pills and the compose.yaml diff */
+  --pill-build: rgba(46, 189, 133, 0.14);
+  --pill-version: rgba(76, 130, 251, 0.16);
+  --pill-major: rgba(245, 165, 36, 0.16);
+  --diff-del-bg: rgba(240, 97, 109, 0.1);
+  --diff-del: #F0A0A8;
+  --diff-add-bg: rgba(46, 189, 133, 0.1);
+  --diff-add: #8FE0BE;
 
   --sans: Inter, system-ui, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, monospace;

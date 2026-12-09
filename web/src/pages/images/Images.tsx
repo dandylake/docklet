@@ -24,6 +24,19 @@ import { PullDialog } from './PullDialog';
 import { runCommandFor } from '../../lib/run';
 import { narrow } from '../../lib/viewport';
 import { MobileImages } from '../resources/MobileImages';
+import { useUpdates } from '../../lib/updates';
+
+/** "Updates 7": the Image updates page, with how many the last check found. */
+export function UpdatesLink({ host, class: cls = 'btn' }: { host: string; class?: string }) {
+  const { data } = useUpdates(host);
+  const n = data?.updates.length ?? 0;
+  return (
+    <a class={cls} href={withHost('/images/updates', host)}>
+      Updates
+      {n ? <span class="count blue"> {n}</span> : null}
+    </a>
+  );
+}
 
 type Filter = 'all' | 'inuse' | 'unused' | 'dangling';
 const FILTERS: { value: Filter; label: string }[] = [
@@ -162,6 +175,7 @@ export function Images() {
           <Segmented label="Filter" value={filter} onChange={(v) => setQuery({ filter: v === 'all' ? null : v })} options={FILTERS.map((f) => ({ ...f, count: rows ? counts[f.value] : undefined }))} />
           <FilterBox label="Filter images" placeholder="Filter by name, tag or ID" value={text} onValue={(v) => setQuery({ q: v || null })} style="max-width: 300px" />
           <div class="end">
+            <UpdatesLink host={host} />
             <button type="button" class="btn" onClick={() => openDialog((close) => <PullDialog host={host} onClose={close} />)}>
               Pull image…
             </button>

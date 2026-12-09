@@ -160,7 +160,11 @@ func (s *Store) SkipUpdate(host string, u Update) error {
 	defer s.mu.Unlock()
 	image, to := skipKey(u)
 	s.d.Skips = slices.DeleteFunc(s.d.Skips, func(k Skip) bool { return k.Host == host && k.Image == image })
-	s.d.Skips = append(s.d.Skips, Skip{Host: host, Image: image, To: to, Label: u.Avail, At: s.now().UnixMilli()})
+	label := u.ToTag // the tag people pick: 2024.10
+	if u.Kind == Build {
+		label = u.Avail // the same tag: name the version instead
+	}
+	s.d.Skips = append(s.d.Skips, Skip{Host: host, Image: image, To: to, Label: label, At: s.now().UnixMilli()})
 	return s.save()
 }
 
@@ -240,6 +244,7 @@ type View struct {
 	Updates    []Update     `json:"updates"`
 	NotChecked []NotChecked `json:"notChecked"`
 	UpToDate   int          `json:"upToDate"`
+	Backups    string       `json:"backups,omitempty"`
 	Recent     *Applied     `json:"recent,omitempty"`
 }
 
@@ -251,7 +256,7 @@ func (s *Store) View(host string) View {
 	skips := slices.Clone(s.d.Skips)
 	s.mu.Unlock()
 	if c != nil {
-		v.At, v.UpToDate = c.At, c.UpToDate
+		v.At, v.UpToDate, v.Backups = c.At, c.UpToDate, c.Backups
 		v.NotChecked = append(v.NotChecked, c.NotChecked...)
 	updates:
 		for _, u := range c.Updates {

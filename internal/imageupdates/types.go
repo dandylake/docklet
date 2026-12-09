@@ -6,6 +6,8 @@ type Check struct {
 	Updates    []Update     `json:"updates"`
 	NotChecked []NotChecked `json:"notChecked"`
 	UpToDate   int          `json:"upToDate"`
+	// Backups is where database dumps go before an update; empty when there's none.
+	Backups string `json:"backups,omitempty"`
 }
 
 // Update is a newer image for one container.
@@ -31,6 +33,8 @@ type Update struct {
 	DB string `json:"db,omitempty"`
 	// Health is whether it has a health check (otherwise "still running" counts).
 	Health bool `json:"health"`
+	// Diff is the compose.yaml line a New version or Major changes.
+	Diff *Diff `json:"diff,omitempty"`
 	// Blocked says why it can't be updated from Docklet.
 	Blocked string `json:"blocked,omitempty"`
 }
@@ -47,4 +51,12 @@ type NotChecked struct {
 	// SkippedTo and SkippedAt say which version was skipped, and when.
 	SkippedTo string `json:"skippedTo,omitempty"`
 	SkippedAt int64  `json:"skippedAt,omitempty"`
+}
+
+// Diff is the one line of a Compose file an update changes.
+type Diff struct {
+	File string `json:"file"` // as shown: monitoring/compose.yaml
+	Line int    `json:"line"`
+	Old  string `json:"old"`
+	New  string `json:"new"`
 }

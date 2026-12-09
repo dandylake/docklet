@@ -1,7 +1,9 @@
 // Unmounts every Preact tree after each test. A tree left mounted keeps reacting to
 // signals and timers, and when that runs after the test file's jsdom has gone it
 // throws ("window is not defined"), which vitest counts against the whole run.
-import { afterEach } from 'vitest';
+// Preact also runs effect cleanups on a timer of its own (35 ms), so each file
+// waits a little at the end for those to finish while the page is still there.
+import { afterAll, afterEach } from 'vitest';
 import { options, render } from 'preact';
 
 type RootHook = (vnode: unknown, parent: Element) => void;
@@ -26,3 +28,5 @@ afterEach(() => {
   }
   roots.clear();
 });
+
+afterAll(() => new Promise((r) => setTimeout(r, 150)));

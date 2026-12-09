@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"slices"
 
 	"docklet/internal/docker"
 	"docklet/internal/httpx"
@@ -14,19 +15,37 @@ import (
 // item is checked again before it goes, so nothing that started being used since the
 // sizes were calculated is removed.
 type PruneRequest struct {
-	Dangling   bool     `json:"dangling"`
-	Tagged     []string `json:"tagged"` // image IDs
+	Dangling bool     `json:"dangling"`
+	Tagged   []string `json:"tagged"` // image IDs
+	// Images are unused images picked one by one, tagged or not (the review's
+	// Unused images).
+	Images     []string `json:"images"`
 	BuildCache bool     `json:"buildCache"`
-	Containers []string `json:"containers"` // stopped container IDs
-	Networks   []string `json:"networks"`   // network IDs
-	Volumes    []string `json:"volumes"`    // volume names
+	// BuildCacheOld removes only build cache not used in the last 7 days. BuildCache
+	// wins when both are set.
+	BuildCacheOld bool     `json:"buildCacheOld"`
+	Containers    []string `json:"containers"` // stopped container IDs
+	Networks      []string `json:"networks"`   // network IDs
+	Volumes       []string `json:"volumes"`    // volume names
 }
 
 // PruneFailure is an item that wasn't removed, and why.
 type PruneFailure struct {
 	Name    string `json:"name"`
 	Message string `json:"message"`
+	Size    int64  `json:"size,omitempty"` // what it takes, from the last calculation
 }
+
+// Empty is whether the request names nothing to remove.
+func (r PruneRequest) Empty() bool {
+	return !r.Dangling && !r.BuildCache && !r.BuildCacheOld && len(r.Tagged)+len(r.Images)+len(r.Containers)+len(r.Networks)+len(r.Volumes) == 0
+}
+
+// Skip messages, for things that started being used after the review listed them.
+const (
+	usedNow    = "A container started using it while this ran."
+	startedNow = "It started again while this ran."
+)
 
 // PruneStep is one progress line of POST /prune:
 //
@@ -111,19 +130,32 @@ func (a *Agent) pruneSteps(req PruneRequest) []pruneStep {
 			return res.SpaceReclaimed, len(res.ImagesDeleted), nil
 		}})
 	}
+	if len(req.Images) > 0 {
+		steps = append(steps, pruneStep{"images", "Unused images", func(ctx context.Context) (int64, int, []PruneFailure) {
+			return a.removeImages(ctx, req.Images)
+		}})
+	}
 	if len(req.Tagged) > 0 {
 		steps = append(steps, pruneStep{"tagged", "Unused tagged images", func(ctx context.Context) (int64, int, []PruneFailure) {
 			return a.removeImages(ctx, req.Tagged)
 		}})
 	}
-	if req.BuildCache {
-		steps = append(steps, pruneStep{"buildCache", "Build cache", func(ctx context.Context) (int64, int, []PruneFailure) {
+	if req.BuildCache || req.BuildCacheOld {
+		label := "Build cache"
+		q := url.Values{"all": {"true"}}
+		if !req.BuildCache {
+			// BuildKit's until keeps records used more recently than this.
+			label = "Build cache, older than 7 days"
+			f, _ := json.Marshal(map[string][]string{"until": {RecentCache.String()}})
+			q.Set("filters", string(f))
+		}
+		steps = append(steps, pruneStep{"buildCache", label, func(ctx context.Context) (int64, int, []PruneFailure) {
 			var res struct {
 				CachesDeleted  []string `json:"CachesDeleted"`
 				SpaceReclaimed int64    `json:"SpaceReclaimed"`
 			}
-			if err := a.dc.JSON(ctx, http.MethodPost, "/build/prune", url.Values{"all": {"true"}}, nil, &res); err != nil {
-				return 0, 0, []PruneFailure{fail("Build cache", err)}
+			if err := a.dc.JSON(ctx, http.MethodPost, "/build/prune", q, nil, &res); err != nil {
+				return 0, 0, []PruneFailure{fail(label, err)}
 			}
 			return res.SpaceReclaimed, len(res.CachesDeleted), nil
 		}})
@@ -145,12 +177,18 @@ func (a *Agent) pruneSteps(req PruneRequest) []pruneStep {
 			var failed []PruneFailure
 			for _, name := range req.Volumes {
 				a.fs.helpers.drop(ctx, name)
+				size := a.sizeOf(volumeItems, name)
 				err := a.dc.JSON(ctx, http.MethodDelete, "/volumes/"+url.PathEscape(name), nil, nil, nil)
 				if err != nil {
-					failed = append(failed, fail(name, err)) // Docker refuses volumes in use
+					f := fail(name, err) // Docker refuses volumes in use
+					if docker.IsConflict(err) {
+						f.Message = usedNow
+					}
+					f.Size = size
+					failed = append(failed, f)
 					continue
 				}
-				freed += a.sizeOf(func(u *DiskUsage) []DUItem { return u.Volumes.Items }, name)
+				freed += size
 				n++
 			}
 			return freed, n, failed
@@ -173,15 +211,18 @@ func (a *Agent) removeContainers(ctx context.Context, ids []string) (int64, int,
 			continue
 		}
 		name := nameOf(ins.Name)
+		size := a.sizeOf(stoppedItems, id)
 		if kind, _ := Classify(ins.State); kind != "exited" && kind != "created" {
-			failed = append(failed, PruneFailure{Name: name, Message: "It isn't stopped any more, so it was left alone."})
+			failed = append(failed, PruneFailure{Name: name, Message: startedNow, Size: size})
 			continue
 		}
 		if err := a.dc.JSON(ctx, http.MethodDelete, "/containers/"+url.PathEscape(id), nil, nil, nil); err != nil {
-			failed = append(failed, fail(name, err))
+			f := fail(name, err)
+			f.Size = size
+			failed = append(failed, f)
 			continue
 		}
-		freed += a.sizeOf(func(u *DiskUsage) []DUItem { return u.Stopped.Items }, id)
+		freed += size
 		n++
 	}
 	return freed, n, failed
@@ -211,7 +252,7 @@ func (a *Agent) removeNetworks(ctx context.Context, ids []string) (int64, int, [
 			continue
 		}
 		if used[net.ID] || used[net.Name] || builtinNetwork(net) {
-			failed = append(failed, PruneFailure{Name: net.Name, Message: "A container uses it now, so it was left alone."})
+			failed = append(failed, PruneFailure{Name: net.Name, Message: usedNow})
 			continue
 		}
 		if err := a.dc.JSON(ctx, http.MethodDelete, "/networks/"+url.PathEscape(net.ID), nil, nil, nil); err != nil {
@@ -228,7 +269,7 @@ func (a *Agent) removeNetworks(ctx context.Context, ids []string) (int64, int, [
 func (a *Agent) removeImages(ctx context.Context, ids []string) (int64, int, []PruneFailure) {
 	list, err := a.dc.Containers(ctx, true)
 	if err != nil {
-		return 0, 0, []PruneFailure{fail("Unused tagged images", err)}
+		return 0, 0, []PruneFailure{fail("Unused images", err)}
 	}
 	inUse := map[string]bool{}
 	for _, c := range list {
@@ -248,12 +289,13 @@ func (a *Agent) removeImages(ctx context.Context, ids []string) (int64, int, []P
 			}
 			continue
 		}
-		name := id
-		if len(im.RepoTags) > 0 {
+		name := shortImageID(im.ID)
+		if !dangling(im.RepoTags) {
 			name = im.RepoTags[0]
 		}
+		size := a.sizeOf(imageItems, id)
 		if inUse[im.ID] {
-			failed = append(failed, PruneFailure{Name: name, Message: "A container uses it now, so it was left alone."})
+			failed = append(failed, PruneFailure{Name: name, Message: usedNow, Size: size})
 			continue
 		}
 		refs := im.RepoTags
@@ -267,11 +309,28 @@ func (a *Agent) removeImages(ctx context.Context, ids []string) (int64, int, []P
 			}
 		}
 		if rmErr != nil {
-			failed = append(failed, fail(name, rmErr))
+			f := fail(name, rmErr)
+			if docker.IsConflict(rmErr) {
+				f.Message = usedNow
+			}
+			f.Size = size
+			failed = append(failed, f)
 			continue
 		}
-		freed += a.sizeOf(func(u *DiskUsage) []DUItem { return u.Tagged.Items }, id)
+		freed += size
 		n++
 	}
 	return freed, n, failed
+}
+
+func imageItems(u *DiskUsage) []DUItem   { return slices.Concat(u.Dangling.Items, u.Tagged.Items) }
+func stoppedItems(u *DiskUsage) []DUItem { return u.Stopped.Items }
+func volumeItems(u *DiskUsage) []DUItem  { return u.Volumes.Items }
+
+// shortImageID is "sha256:3f9a21c0e8b4": an untagged image's name in a report.
+func shortImageID(id string) string {
+	if len(id) > 19 {
+		return id[:19]
+	}
+	return id
 }

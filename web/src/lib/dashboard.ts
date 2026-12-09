@@ -237,6 +237,19 @@ export interface DUItem {
   size: number;
   at?: number;
   anonymous?: boolean;
+  /** Images, volumes, networks (unix ms). */
+  created?: number;
+  /** Stopped containers: the last start, their image, and whether they look scheduled. */
+  started?: number;
+  image?: string;
+  scheduled?: boolean;
+  /** Volumes: the Compose project that made it. */
+  project?: string;
+  driver?: string;
+  subnet?: string;
+  /** Build cache groups ("old", "recent"): records and latest use. */
+  count?: number;
+  lastUsed?: number;
 }
 export interface DUGroup {
   count: number;

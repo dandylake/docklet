@@ -34,7 +34,7 @@ type Engine struct {
 	execs      map[string]*execRun
 	events     []chan map[string]any
 	history    []map[string]any // recent events, replayed for ?since=
-	buildMB    int64            // build cache size
+	cache      []cacheRec       // build cache
 	volFS      map[string]*node // volume contents, shared by the containers mounting them
 	// Unreachable makes every request fail, to show the "Docker unreachable" state.
 	Unreachable bool
@@ -68,7 +68,7 @@ type execRun struct {
 
 // New returns an engine with the sample data.
 func New() *Engine {
-	e := &Engine{now: time.Now, start: time.Now(), execs: map[string]*execRun{}, buildMB: 1946}
+	e := &Engine{now: time.Now, start: time.Now(), execs: map[string]*execRun{}, cache: seedCache()}
 	e.containers, e.images, e.volumes, e.networks = seed(e.now())
 	e.seedHistory()
 	return e
@@ -124,11 +124,7 @@ func (e *Engine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case p == "/images/prune" && m == "POST":
 		e.pruneImages(w, r)
 	case p == "/build/prune" && m == "POST":
-		e.mu.Lock()
-		freed := e.buildMB * mb
-		e.buildMB = 0
-		e.mu.Unlock()
-		writeJSON(w, 200, map[string]any{"CachesDeleted": []string{"bc1"}, "SpaceReclaimed": freed})
+		e.pruneBuildCache(w, r)
 	case p == "/containers/json":
 		e.listContainers(w, r)
 	case p == "/containers/create" && m == "POST":

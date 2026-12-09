@@ -70,6 +70,13 @@ func TestPruneRunsAsAJobAndRecalculates(t *testing.T) {
 	if done.State != jobs.Done || done.Message != "Freed 2.9 GB" || done.Detail != "Dangling images, build cache and 1 stopped container." {
 		t.Fatalf("finished: %+v", done)
 	}
+	// The result has a line per step, for the review dialog's done view.
+	var r PruneResult
+	raw, _ := json.Marshal(done.Result)
+	json.Unmarshal(raw, &r)
+	if len(r.Steps) != 3 || r.Steps[1].Key != "buildCache" || r.Steps[1].Label != "Build cache" || r.Steps[2].Removed != 1 || r.Freed == 0 {
+		t.Fatalf("result: %s", raw)
+	}
 	// A recalculation follows, so the dashboard shows fresh figures.
 	var recalc *jobs.Job
 	for _, x := range b.jobs(t) {

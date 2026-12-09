@@ -33,10 +33,10 @@ Each M1 screen was compared with its board in `docs/design/png/` using screensho
   - The empty state, not designed, reads "Nothing needs attention." and lists what would show up.
 - **Reclaimable space.**
   - Sizes are worked out only when you press Calculate, because `/system/df` can be slow, as on the Volumes page. Until then the panel reads "Not calculated yet. It can take a while on a busy machine." Afterwards the header link reads Recalculate.
-  - "Unused images" counts dangling images and tagged images no container uses, like `docker system df`. The prune dialog splits them: "Dangling images" is ticked by default and "Unused tagged images" is not, because those may be wanted again.
+  - "Unused images" counts dangling images and tagged images no container uses, like `docker system df`. Review and prune lists them one by one: untagged ones are ticked by default and tagged ones are not, because those may be wanted again.
   - "Stopped containers" means containers that exited cleanly or never started. Ones that exited with an error are left out, because they are listed under Needs attention and their logs may still be wanted.
   - "Unused networks" leaves out Docker's built-in networks and shows "—" for size, since networks take no disk space.
-- **Prune runs as a background job.** Background jobs were planned for milestone 3 and arrive here instead. The dialog removes exactly the items it listed, checking each again first, and a progress toast follows the job. When it finishes the toast reads "Freed 2.9 GB · Dangling images, build cache and 1 stopped container.", the entry goes to the activity log, and the sizes are recalculated. Ticking unused volumes turns the title and button red, and the button reads "Prune 5.0 GB" or "Nothing selected".
+- **Prune runs as a background job.** Background jobs were planned for milestone 3 and arrive here instead. The dialog removes exactly the items that were ticked, checking each again first. Review and prune follows the job itself (see Review and prune below); closed, the job carries on as a progress toast that reads "Freed 2.9 GB · 4 unused images, build cache and 1 stopped container." when it ends. The entry goes to the activity log and the sizes are recalculated.
 
 ## 10 · First-run setup
 
@@ -101,7 +101,7 @@ Compared with `png/05-images.png` (list, inspect panel, Pull dialog).
 
 - **Order.** Images are sorted by size, largest first. The board's sample list is roughly in that order but has no stated rule.
 - **Run…** opens the Run dialog (since M3) with `docker run -d --name <last part of the image name> <image>` filled in. An untagged image starts from `docker run -d <short ID>`.
-- **Prune unused…** opens the Dashboard's Review and prune dialog (M4) with only Dangling images (ticked) and Unused tagged images (unticked). There's no designed dialog of its own. When disk usage hasn't been calculated yet, or something was pruned since, the dialog calculates it first with a spinner. It runs the same prune job, with the same activity entry.
+- **Prune unused…** opens Review and prune with only Unused images: untagged ones ticked, tagged ones not. There's no designed dialog of its own. When disk usage hasn't been calculated yet, or something was pruned since, the dialog calculates it first with a spinner. It runs the same prune job, with the same activity entry.
 - **Used by chips** show each container's real state: a green dot when it's up, a grey dot otherwise. The board shows every chip green.
 - **Chips are links** to the container's page.
 - **Remove… on an in-use image** is disabled. Its tooltip names the containers and says to remove them first. The board shows only the disabled colour.
@@ -133,7 +133,7 @@ Compared with `png/06-volumes.png` (list, inspect panel, Create volume dialog).
 - **Order.** Named volumes are sorted by name, with anonymous volumes last. Once sizes are known, the list is sorted largest first, as on the board.
 - **Browse** (row) and **Browse files** (Inspect panel) open the volume in Files. **Download backup** in the panel starts at once, since the panel's note about databases is right there. **Download backups** in the selection bar (reading "Download backup" for one) asks first, with that note, when a running container uses any of them; otherwise it starts at once. Several volumes come as one .tar.gz with a folder each.
 - **Volumes only Docklet's helpers hold** (plan decision 2) show as unused, are offered by Review and prune…, and can be removed: Docklet takes its helper away first. Helpers never appear in Used by, or in a network's containers.
-- **Prune unused…** opens the Dashboard's Review and prune dialog (M4) with only Unused volumes, ticked. The title and button turn red, and the footer reads "Includes volume data. This can't be undone.". There's no designed dialog of its own. When disk usage hasn't been calculated yet, or something was pruned since, the dialog calculates it first with a spinner. It runs the same prune job, with the same activity entry.
+- **Prune unused…** opens Review and prune with only Unused volumes, all ticked, so it opens red and asks for the "I understand" check before Delete and prune. There's no designed dialog of its own. When disk usage hasn't been calculated yet, or something was pruned since, the dialog calculates it first with a spinner. It runs the same prune job, with the same activity entry.
 - **Used by chips** show each container's real state and link to the container. A container that mounts the volume twice gets one chip.
 - **Remove… on an in-use volume** is disabled. Its tooltip names the containers.
 - **Remove dialog** uses the Remove container layout, with "Deletes its data permanently." in red (plan decision 4). For several volumes, the dialog lists them with their sizes when known. Bulk Remove skips volumes in use; the selection note says "N in use and can't be removed", as on the board.
@@ -180,7 +180,7 @@ Compared with `png/07-networks.png` (list, inspect panel, Create network dialog)
   - "Usable from Compose projects" sets `Attachable` (plan decision 9). Every network created here gets the `docklet.created=true` label.
   - **Added:** for macvlan and ipvlan, an optional "Parent interface" field (sets `parent`). Without it, Docker uses a dummy interface and the LAN can't reach the network, which defeats the point of those drivers.
   - The driver cards are a radio group (arrow keys move between them).
-- **Prune unused…** opens the Dashboard's Review and prune dialog (M4) with only Unused networks, ticked. There's no designed dialog of its own. When disk usage hasn't been calculated yet, or something was pruned since, the dialog calculates it first with a spinner. It runs the same prune job, with the same activity entry.
+- **Prune unused…** opens Review and prune with only Unused networks, all ticked. There's no designed dialog of its own. When disk usage hasn't been calculated yet, or something was pruned since, the dialog calculates it first with a spinner. It runs the same prune job, with the same activity entry.
 
 ## 12 · Settings · Security
 
@@ -597,3 +597,16 @@ Compared at 1440 px and 390 × 844 against the fake Docker engine, with a few te
 - **Empty states** (not designed): under two characters the page says what search covers; with nothing found, "Nothing matches “…”".
 - **The phone** page has no tab bar, like the editor. Cancel goes back to the page search was opened from. With one host, rows don't name it.
 
+## 22–23 · Review and prune and Mobile · Review and prune
+
+Compared at 1440 px and 390 × 844 against the fake Docker engine. The sample data is the engine's, not the board's, so sizes and names differ.
+
+- **Item reasons** are what Docker can tell: an untagged image is "Untagged, left over from a build · 60 days old", since Docker doesn't record which build left it; a tagged one is "Tagged, made 11 Aug" where the board says "last used Oct 30", since Docker doesn't record when an image was last used. A volume reads "From the cloud project · made 21 Nov" or "made 2 Aug", not which container last mounted it.
+- **Looks scheduled** is a guess: a stopped container that exited cleanly and was last started more than 6 hours after it was made. Its line reads "Started again today at 01:00, long after it was made, so it looks scheduled. Left unticked." Other stopped containers are ticked by default, as before.
+- **Build cache** is two groups by last use, as on the board. Docker removes build cache by age, so the recent group can't go without the old one: ticking it ticks the old group too, and unticking the old unticks it.
+- **Sizes.** A category's figure is the dashboard's. With every item ticked, the selected size is that figure; with some, it's their sizes added up. Sizes under 1 GB read "1000 MB", as everywhere else in the app.
+- **The disk line** ("Disk 166 GB of 250 GB used → 163.9 GB after", "85.9 GB free after · 250 GB disk" on a phone, "85.9 GB free now" when done) comes from the host's disk metric and is left out when that isn't available.
+- **While it runs** the line under way reads "removing…" rather than naming the layer step, and lines not started yet read "waiting".
+- **Skipped items** read "sha256:e07d4f6a2c91: A container started using it while this ran." A container that started again reads "It started again while this ran."
+- **Took** uses the app's short durations ("took 14s").
+- **On a phone** the review sheet has no Cancel (the grab handle and backdrop close it), and the done view stays in the same tall sheet with View in Activity and Done at the bottom.

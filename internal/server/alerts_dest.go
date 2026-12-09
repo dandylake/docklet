@@ -16,7 +16,6 @@ type PushState struct {
 	Reason string `json:"reason,omitempty"`
 }
 
-func (s *Server) channelRoutes()                           {}
 func (s *Server) pushRoutes()                              {}
 func (s *Server) deviceViews(r *http.Request) []DeviceView { return []DeviceView{} }
 func (s *Server) pushState(r *http.Request) PushState {

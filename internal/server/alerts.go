@@ -47,20 +47,20 @@ type AlertRule struct {
 
 // AlertsView is GET /api/alerts.
 type AlertsView struct {
-	Rules    []AlertRule               `json:"rules"`
-	Quiet    alerts.Quiet              `json:"quiet"`
-	Bundle   bool                      `json:"bundle"`
-	Remind   bool                      `json:"remind"`
-	Zone     string                    `json:"zone"`
-	Channels map[string]alerts.Channel `json:"channels"`
-	Devices  []DeviceView              `json:"devices"`
+	Rules    []AlertRule            `json:"rules"`
+	Quiet    alerts.Quiet           `json:"quiet"`
+	Bundle   bool                   `json:"bundle"`
+	Remind   bool                   `json:"remind"`
+	Zone     string                 `json:"zone"`
+	Channels map[string]ChannelView `json:"channels"`
+	Devices  []DeviceView           `json:"devices"`
 	// Push says whether this panel can send push at all, and why not.
 	Push PushState `json:"push"`
 }
 
 func (s *Server) alertsView(r *http.Request) AlertsView {
 	cfg := s.alertStore.Config()
-	v := AlertsView{Quiet: cfg.Quiet, Bundle: cfg.Bundle, Remind: cfg.Remind, Zone: s.zone().String(), Channels: s.alertStore.Channels(),
+	v := AlertsView{Quiet: cfg.Quiet, Bundle: cfg.Bundle, Remind: cfg.Remind, Zone: s.zone().String(), Channels: s.channelViews(),
 		Devices: s.deviceViews(r), Push: s.pushState(r)}
 	if v.Zone == "Local" {
 		v.Zone = ""
@@ -140,6 +140,15 @@ func (s *Server) WireAlerts(ctx context.Context) {
 		s.alerts.Raise(alerts.Event{Rule: alerts.Updates, Host: host, HostName: name, Key: "updates/" + host + "/" + s.now().Format("2006-01-02"),
 			Title: plural(n, "image update") + " on " + name, Body: "Found by the daily check. Open Image updates to see what changes.",
 			URL: "/images/updates?host=" + url.QueryEscape(host)})
+	}
+	for _, kind := range alerts.ChannelKinds {
+		s.alerts.Register(kind, func(ctx context.Context, m alerts.Message) error {
+			ch, ok, err := s.alertStore.Channel(kind)
+			if err != nil || !ok {
+				return fmt.Errorf("%s isn't set up", kind)
+			}
+			return alerts.SendChannel(ctx, ch, m, s.absURL)
+		})
 	}
 	go s.watchDisks(ctx)
 }

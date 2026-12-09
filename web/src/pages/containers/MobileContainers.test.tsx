@@ -29,6 +29,9 @@ const ctr = (name: string, kind: string, project?: string, extra: object = {}) =
 
 let list: unknown[];
 let calls: string[];
+// Mounted trees, unmounted after each test so a signal reset can't re-render them
+// (and schedule effects) once the test environment is gone.
+let roots: HTMLElement[] = [];
 
 beforeEach(() => {
   calls = [];
@@ -51,6 +54,8 @@ beforeEach(() => {
 
 afterEach(() => {
   closeAllDialogs();
+  for (const r of roots) render(null, r);
+  roots = [];
   document.body.innerHTML = '';
   hosts.value = undefined;
   narrow.value = false;
@@ -61,6 +66,7 @@ async function mount(url = '/containers') {
   navigate(url);
   const root = document.createElement('div');
   document.body.appendChild(root);
+  roots.push(root);
   await act(async () =>
     render(
       <>

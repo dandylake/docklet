@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"log/slog"
 	"slices"
@@ -61,6 +62,10 @@ type Alert struct {
 
 // Sender delivers a message to one destination; push sends to every device.
 type Sender func(ctx context.Context, m Message) error
+
+// ErrNowhere is what a sender answers when it has nowhere to send (push with no
+// devices): not a failure, and not "sent" either.
+var ErrNowhere = errors.New("nowhere to send")
 
 // DestNames are how Recent alerts names destinations.
 var DestNames = map[string]string{"push": "Push", "ntfy": "ntfy", "discord": "Discord", "email": "Email", "webhook": "Webhook"}
@@ -285,6 +290,9 @@ func (e *Engine) send(msg Message, to []string) (sent, failed []string) {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		err := s(ctx, msg)
 		cancel()
+		if errors.Is(err, ErrNowhere) {
+			continue
+		}
 		if err != nil {
 			if e.log != nil {
 				e.log.Warn("alert not sent", "to", d, "err", err)

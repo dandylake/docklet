@@ -61,6 +61,7 @@ type Server struct {
 	alerts         *alerts.Engine
 	alertStore     *alerts.Store
 	offlineSince   offlineSince
+	push           pushKeys
 	links          sync.WaitGroup // agent links' close watchers
 	now            func() time.Time
 }

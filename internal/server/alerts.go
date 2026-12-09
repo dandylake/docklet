@@ -141,6 +141,7 @@ func (s *Server) WireAlerts(ctx context.Context) {
 			Title: plural(n, "image update") + " on " + name, Body: "Found by the daily check. Open Image updates to see what changes.",
 			URL: "/images/updates?host=" + url.QueryEscape(host)})
 	}
+	s.alerts.Register("push", s.sendPush)
 	for _, kind := range alerts.ChannelKinds {
 		s.alerts.Register(kind, func(ctx context.Context, m alerts.Message) error {
 			ch, ok, err := s.alertStore.Channel(kind)
@@ -346,3 +347,5 @@ func (s *Server) signedIn(w http.ResponseWriter, r *http.Request) {
 	s.alerts.Raise(alerts.Event{Rule: alerts.SignIn, Key: "signin/" + id, Title: "New sign-in from " + ua,
 		Body: "From " + ip + ". If it wasn't you, change the password and sign out everywhere.", URL: "/settings/security"})
 }
+
+func authDescribe(ua string) string { return auth.Describe(ua) }

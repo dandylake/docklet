@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Docklet mobile — Updates</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.m-scroll::-webkit-scrollbar{width:6px;height:6px}
+.m-scroll::-webkit-scrollbar-track{background:transparent}
+.m-scroll::-webkit-scrollbar-thumb{background:rgba(232,234,237,0.18);border-radius:999px;border:2px solid transparent;background-clip:padding-box}
+@supports not selector(::-webkit-scrollbar){.m-scroll{scrollbar-width:thin;scrollbar-color:rgba(232,234,237,0.18) transparent}}
+.no-sb{scrollbar-width:none}.no-sb::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #0A0B0D; color: #E8EAED; font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+<div class="m-scroll" style="position: absolute; inset: 0; overflow-y: auto; padding-bottom: 96px">
+<header style="position: sticky; top: 0; z-index: 3; background: rgba(10,11,13,0.95); backdrop-filter: blur(12px); border-bottom: 1px solid #1E2025; display: flex; flex-direction: column; gap: 8px; padding: 6px 16px 12px">
+<a href="MobileResources.dc.html" style="display: flex; align-items: center; gap: 2px; margin-left: -8px; min-height: 40px; padding: 0 8px; align-self: flex-start; color: #A9C3FF; text-decoration: none; font-size: 15px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>Images</a>
+<span style="display: flex; flex-direction: column"><h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em">Updates</h1><span style="font-size: 12px; color: #8A919E">7 available · checked today at 04:00</span></span>
+<div role="group" aria-label="Filter" class="no-sb" style="display: flex; gap: 8px; overflow-x: auto; margin: 2px -16px 0; padding: 0 16px"><sc-for list="{{chips}}" as="c" hint-placeholder-count="3"><button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.label}}<span style="{{c.countStyle}}">{{c.count}}</span></button></sc-for></div>
+</header>
+<div style="display: flex; flex-direction: column; padding: 12px 12px 16px">
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: #141519; border: 1px solid rgba(46,189,133,0.35)">
+<span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600">4 are new builds of the tag you use</span><span style="font-size: 13px; line-height: 1.45; color: #C4C8CF">Same version line, so they’re safe to do together. Each rolls back if it isn’t healthy in 60 s.</span></span>
+<button style="height: 44px; border-radius: 12px; border: 0; background: #26282D; color: #E8EAED; font-size: 15px; font-weight: 600">Update 4 containers</button>
+</div>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+<span style="display: flex; justify-content: space-between; padding: 18px 6px 6px"><span style="font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #8A919E">{{g.name}}</span><span style="font-size: 12px; color: #8A919E">{{g.count}}</span></span>
+<div style="display: flex; flex-direction: column; border-radius: 16px; background: #141519; border: 1px solid #1E2025; overflow: hidden">
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid #1E2025; margin-top: -1px">
+<button onClick="{{r.open}}" style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; border: 0; background: none; padding: 0; color: inherit; text-align: left">
+<span style="display: flex; align-items: center; gap: 8px"><span style="font-size: 15px; font-weight: 600">{{r.name}}</span><span style="{{r.pill}}">{{r.kind}}</span></span>
+<span style="display: flex; align-items: center; gap: 6px; font-family: 'JetBrains Mono', monospace; font-size: 12px; white-space: nowrap; overflow: hidden"><span style="color: #8A919E">{{r.from}}</span><span style="color: #4A4F59">→</span><span style="color: #E8EAED">{{r.to}}</span></span>
+<span style="font-size: 12px; color: #8A919E">{{r.released}}</span>
+</button>
+<button onClick="{{r.open}}" style="flex: none; height: 36px; padding: 0 14px; border-radius: 10px; border: 0; background: #26282D; color: #E8EAED; font-size: 14px; font-weight: 600">Update</button>
+</div>
+</sc-for>
+</div>
+</sc-for>
+<span style="padding: 18px 6px 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #8A919E">Skipped and not checked</span>
+<div style="display: flex; flex-direction: column; border-radius: 16px; background: #141519; border: 1px solid #1E2025; overflow: hidden"><sc-for list="{{other}}" as="o" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 14px; border-top: 1px solid #1E2025; margin-top: -1px"><span style="display: flex; flex-direction: column; gap: 2px; flex: 1"><span style="font-size: 15px; font-weight: 500; color: #C4C8CF">{{o.name}}</span><span style="font-size: 12px; color: #8A919E">{{o.why}}</span></span><sc-if value="{{o.hasAct}}" hint-placeholder-val="{{ true }}"><button style="height: 32px; padding: 0 4px; border: 0; background: none; color: #A9C3FF; font-size: 14px">{{o.act}}</button></sc-if></div></sc-for></div>
+</div>
+</div>
+<nav aria-label="Main" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; height: 64px; padding: 0 6px 10px; box-sizing: border-box">
+<svg aria-hidden="true" width="390" height="82" viewBox="0 0 390 82" style="position: absolute; left: 0; top: -18px; pointer-events: none"><path d="M0 18H148C164 18 168 0 195 0C222 0 226 18 242 18H390V82H0Z" fill="#101114"></path><path d="M0 18.5H148C164 18.5 168 0.5 195 0.5C222 0.5 226 18.5 242 18.5H390" fill="none" stroke="#26282D"></path></svg>
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5"><a href="{{t.href}}" aria-current="{{t.current}}" style="{{t.style}}"><span style="{{t.iconWrap}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{t.sw}}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.icon}}"></path></svg></span><span style="font-size: 10px; font-weight: 500">{{t.label}}</span></a></sc-for>
+</nav>
+<sc-if value="{{sheetOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; justify-content: flex-end">
+<button onClick="{{close}}" aria-label="Close" style="position: absolute; inset: 0; border: 0; padding: 0; background: rgba(0,0,0,0.6)"></button>
+<div role="dialog" aria-label="{{d.title}}" style="position: relative; max-height: 780px; display: flex; flex-direction: column; border-radius: 22px 22px 0 0; background: #17181C; border-top: 1px solid #2C2F36">
+<span aria-hidden="true" style="align-self: center; width: 36px; height: 5px; margin-top: 8px; border-radius: 3px; background: #3A3E46"></span>
+<div class="m-scroll" style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 10px 16px 12px">
+<span style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; align-items: center; gap: 8px"><span style="font-size: 18px; font-weight: 600; flex: 1">{{d.title}}</span><span style="{{d.pill}}">{{d.kind}}</span></span><span style="display: flex; align-items: center; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 15px"><span style="color: #8A919E">{{d.from}}</span><span style="color: #4A4F59">→</span><span>{{d.to}}</span></span><span style="font-size: 12px; color: #8A919E">{{d.sub}}</span></span>
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; background: #1E2025">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #8A919E">What happens</span>
+<sc-for list="{{d.steps}}" as="s" hint-placeholder-count="4"><span style="display: flex; gap: 10px; align-items: flex-start"><span style="width: 22px; height: 22px; flex: none; border-radius: 50%; background: #2C2F36; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: #C4C8CF">{{s.n}}</span><span style="display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; font-size: 14px; line-height: 1.45"><span>{{s.text}}</span><sc-if value="{{s.hasDiff}}" hint-placeholder-val="{{ false }}"><span class="m-scroll" style="display: flex; flex-direction: column; overflow-x: auto; padding: 6px 0; border-radius: 8px; background: #0E0F12; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; line-height: 1.7; white-space: pre"><span style="padding: 0 10px; background: rgba(240,97,109,0.1); color: #F0A0A8">-  image: grafana/grafana:11.2</span><span style="padding: 0 10px; background: rgba(46,189,133,0.1); color: #8FE0BE">+  image: grafana/grafana:11.3.1</span></span></sc-if></span></span></sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 14px; background: #1E2025"><span style="display: flex; align-items: center"><span style="flex: 1; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #8A919E">Release notes</span><a href="#" style="font-size: 13px; color: #A9C3FF; text-decoration: none">Full notes ↗</a></span><span style="font-size: 14px; line-height: 1.5; color: #C4C8CF">{{d.notes}}</span></div>
+<button onClick="{{flipRoll}}" role="switch" aria-checked="{{rollOn}}" style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border-radius: 14px; border: 0; background: #1E2025; color: #E8EAED; font: inherit; text-align: left"><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px">Roll back if not healthy in 60 s</span><span style="font-size: 12px; color: #8A919E">The old image is kept 7 days</span></span><span style="{{rollTrack}}"><span style="{{rollKnob}}"></span></span></button>
+</div>
+<div style="flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 16px 28px; border-top: 1px solid #26282D">
+<button style="height: 52px; border-radius: 14px; border: 0; background: #4C82FB; color: #FFFFFF; font-size: 16px; font-weight: 600">{{d.btn}}</button>
+<span style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px"><button style="height: 44px; border-radius: 12px; border: 0; background: #26282D; color: #E8EAED; font-size: 14px; font-weight: 600">Skip this version</button><button onClick="{{close}}" style="height: 44px; border-radius: 12px; border: 0; background: #26282D; color: #E8EAED; font-size: 14px; font-weight: 600">Not now</button></span>
+</div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":null,"default":"list"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { filter: 'All', sheet: p && p.view === 'sheet' ? 'grafana' : '', roll: true }; }
+  renderVals() {
+    const G = '#2EBD85', R = '#F0616D', A = '#F5A524', B = '#4C82FB', MUTED = '#8A919E';
+    const U = [
+      ['cloud', 'nextcloud', 'nextcloud:29-apache', '29.0.8', '29.0.9', 'build', '2 days ago', 'Security fixes for Files and Talk; PHP 8.3.14.'],
+      ['cloud', 'postgres', 'postgres:16', '16.4', '16.6', 'build', '5 days ago', 'Minor release: bug and security fixes. Docklet saves a dump to /srv/backups/postgres first.'],
+      ['cloud', 'redis', 'redis:7-alpine', '7.4.0', '7.4.1', 'build', '1 week ago', 'Fixes a crash in WAIT.'],
+      ['monitoring', 'grafana', 'grafana/grafana:11.2', '11.2.0', '11.3.1', 'minor', '3 days ago', 'Scenes-based dashboards by default, a new Explore logs view, and 40 fixes.'],
+      ['monitoring', 'uptime-kuma', 'louislam/uptime-kuma:1', '1.23.13', '1.23.15', 'build', '2 weeks ago', 'Fixes for notification providers.'],
+      ['edge', 'traefik', 'traefik:v3.1', 'v3.1.6', 'v3.2.1', 'minor', '6 days ago', 'Adds HTTP/3 to entry points by default; check your middlewares.'],
+      ['', 'homeassistant', 'home-assistant:2024.11', '2024.11.3', '2024.12.1', 'major', '4 days ago', 'Monthly release. 3 integrations have breaking changes.']
+    ];
+    const KIND = { build: ['New build', G, 'rgba(46,189,133,0.14)', 'Same tag. Pull and recreate.'], minor: ['New version', '#A9C3FF', 'rgba(76,130,251,0.16)', 'New tag. Changes compose.yaml.'], major: ['Major', A, 'rgba(245,165,36,0.16)', 'New tag with breaking changes.'] };
+    const st = this.state;
+    const pass = (k) => st.filter === 'All' || (st.filter === 'Same tag' ? k === 'build' : k !== 'build');
+    const pill = (k) => 'flex: none; padding: 1px 7px; border-radius: 5px; font-size: 11px; font-weight: 600; background: ' + KIND[k][2] + '; color: ' + KIND[k][1];
+    const groups = ['cloud', 'monitoring', 'edge', ''].map((p) => { const rows = U.filter((u) => u[0] === p && pass(u[5]));
+      return { name: p || 'Standalone', count: rows.length + (rows.length === 1 ? ' update' : ' updates'), n: rows.length,
+        rows: rows.map((u) => ({ name: u[1], from: u[3], to: u[4], kind: KIND[u[5]][0], pill: pill(u[5]), released: 'Released ' + u[6], open: () => this.setState({ sheet: u[1] }) })) }; }).filter((g) => g.n);
+    const counts = { All: 7, 'Same tag': 4, 'New version': 3 };
+    const chips = ['All', 'Same tag', 'New version'].map((label) => { const on = st.filter === label;
+      return { label, count: counts[label], on: on ? 'true' : 'false', pick: () => this.setState({ filter: label }), countStyle: "margin-left: 6px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: " + (on ? '#C4C8CF' : MUTED),
+        style: 'flex: none; height: 34px; padding: 0 14px; border-radius: 17px; font-size: 13px; font-weight: 500; border: 1px solid ' + (on ? '#3A3E46' : '#1E2025') + '; background: ' + (on ? '#26282D' : 'none') + '; color: ' + (on ? '#E8EAED' : '#C4C8CF') }; });
+    const other = [['pihole', 'Skipped 2024.10 on Nov 2', 'Undo'], ['mosquitto', 'Pinned by digest, never checked', 'Unpin'], ['worker', 'Built locally, no registry to check', '']].map(([name, why, act]) => ({ name, why, act, hasAct: !!act }));
+    const u = U.find((x) => x[1] === (st.sheet || 'grafana')); const k = u[5];
+    const steps = (k === 'build' ? ['Pull the newer build of ' + u[2], 'Recreate ' + u[1] + ' with the same settings', 'Wait until it’s healthy, up to 60 s'] : ['Pull ' + u[2].replace(/:[^:]+$/, ':') + u[4], 'Change the image line in compose.yaml', 'Recreate ' + u[1] + ' and wait until it’s healthy'])
+      .map((text, i) => ({ n: i + 1, text, hasDiff: i === 1 && u[1] === 'grafana' }));
+    const d = { title: 'Update ' + u[1], from: u[3], to: u[4], kind: KIND[k][0], pill: pill(k), sub: KIND[k][3] + ' Released ' + u[6] + '.', steps, notes: u[7], btn: 'Update ' + u[1] };
+    const on = st.roll;
+    const ic = { home: 'M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', box: 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8', plus: 'M12 5v14M5 12h14', folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', more: 'M5 12h.01M12 12h.01M19 12h.01' };
+    const tabs = [['Home', ic.home, 'MobileDashboard.dc.html'], ['Containers', ic.box, 'MobileContainers.dc.html'], ['Run', ic.plus, 'MobileRun.dc.html'], ['Files', ic.folder, 'MobileFiles.dc.html'], ['More', ic.more, 'MobileMore.dc.html']].map(([label, icon, href]) => {
+      const on = label === 'More', run = label === 'Run';
+      return { label, icon, href, current: on ? 'page' : 'false', sw: run ? '2.6' : on ? '2.2' : '1.8',
+        style: 'position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 44px; justify-content: flex-end; text-decoration: none; color: ' + (on ? '#E8EAED' : run ? '#C4C8CF' : MUTED),
+        iconWrap: run ? 'position: absolute; left: 50%; top: -21px; transform: translateX(-50%); width: 48px; height: 48px; border-radius: 50%; background: ' + B + '; color: #FFFFFF; display: grid; place-items: center; box-shadow: 0 8px 22px rgba(76,130,251,0.45)' : 'display: grid; place-items: center; height: 26px' + (on ? '; color: ' + B : '') };
+    });
+    return { chips, groups, other, d, tabs, sheetOpen: !!st.sheet, close: () => this.setState({ sheet: '' }), rollOn: on ? 'true' : 'false', flipRoll: () => this.setState({ roll: !on }),
+      rollTrack: 'width: 46px; height: 28px; flex: none; border-radius: 14px; position: relative; background: ' + (on ? G : '#3A3E46'),
+      rollKnob: 'position: absolute; top: 3px; left: ' + (on ? '21px' : '3px') + '; width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.4)' };
+  }
+}
+</script>
+</body>
+</html>

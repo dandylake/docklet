@@ -35,6 +35,7 @@ func (s *Server) imageUpdateRoutes() {
 	s.mux.Handle("POST /api/hosts/{host}/updates/skip", s.authed(s.handleUpdateSkip))
 	s.mux.Handle("POST /api/hosts/{host}/updates/unskip", s.authed(s.handleUpdateUnskip))
 	s.mux.Handle("GET /api/hosts/{host}/updates/notes", s.authed(s.handleUpdateNotes))
+	s.imageUpdateApplyRoutes()
 }
 
 // UpdatesView is GET /api/hosts/{host}/updates/status: the store's view plus when the next
@@ -367,6 +368,7 @@ func (s *Server) RunUpdateChecks(ctx context.Context) {
 		case <-t.C:
 		}
 		s.checkAllHosts()
+		s.sweepKeptImages(ctx)
 		t.Reset(time.Until(s.nextUpdateCheck(s.now())))
 	}
 }
@@ -393,5 +395,9 @@ func (s *Server) updateActivity(r *http.Request, h *hosts.Host, action, target, 
 	if r == nil {
 		who = "system"
 	}
-	s.act.Add(activity.Entry{Who: who, Type: "updates", Host: s.names.Name(h.ID), IP: ip, Action: action, Target: target, Detail: detail, Result: result})
+	s.act.Add(activityEntryFor(who, "updates", s.names.Name(h.ID), ip, action, target, detail, result))
+}
+
+func activityEntryFor(who, typ, host, ip, action, target, detail, result string) activity.Entry {
+	return activity.Entry{Who: who, Type: typ, Host: host, IP: ip, Action: action, Target: target, Detail: detail, Result: result}
 }

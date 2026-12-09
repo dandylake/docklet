@@ -383,7 +383,7 @@ func (e *Engine) inspect(c *ctr) map[string]any {
 	return map[string]any{
 		"Id": c.ID, "Name": "/" + c.Name, "Created": rfc(e.start.Add(-c.Up - 12*day)), "Path": first(c.Entrypoint, c.Cmd), "Args": c.Cmd,
 		"Image": imgID, "State": state, "RestartCount": c.Restarts, "Driver": "overlay2", "Platform": "linux",
-		"HostConfig": map[string]any{"RestartPolicy": map[string]any{"Name": c.Policy, "MaximumRetryCount": 0}, "Memory": c.LimitMB * mb,
+		"HostConfig": map[string]any{"Binds": binds(c), "RestartPolicy": map[string]any{"Name": c.Policy, "MaximumRetryCount": 0}, "Memory": c.LimitMB * mb,
 			"NanoCpus": 0, "PortBindings": bindings, "NetworkMode": netMode, "Privileged": false},
 		"Config": map[string]any{"Hostname": c.ID[:12], "User": c.User, "WorkingDir": c.WorkDir, "Image": c.Image, "Tty": false,
 			"Env": append([]string{"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"}, c.Env...), "Cmd": c.Cmd, "Entrypoint": c.Entrypoint,
@@ -391,6 +391,19 @@ func (e *Engine) inspect(c *ctr) map[string]any {
 		"Mounts":          e.mounts(c),
 		"NetworkSettings": map[string]any{"Ports": netPorts, "Networks": nets},
 	}
+}
+
+// binds are a container's mounts as HostConfig.Binds: source:target.
+func binds(c *ctr) []string {
+	out := []string{}
+	for _, m := range c.Mounts {
+		src := m.Source
+		if m.Type == "volume" {
+			src = m.Name
+		}
+		out = append(out, src+":"+m.Dest)
+	}
+	return out
 }
 
 func first(a, b []string) string {
@@ -885,6 +898,8 @@ func fakeCommand(x *execRun) (string, string, int) {
 		return "", "", 0
 	case fields[0] == "false" || fields[0] == "exit":
 		return "", "", 1
+	case fields[0] == "pg_dumpall" || fields[0] == "exec" && len(fields) > 1 && (fields[1] == "mysqldump" || fields[1] == "mariadb-dump"):
+		return "--\n-- Database dump from the fake engine (" + x.ctr.Name + ")\n--\n\nCREATE DATABASE nextcloud;\n", "", 0
 	}
 	return "", "sh: 1: " + fields[0] + ": not found\n", 127
 }

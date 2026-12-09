@@ -636,6 +636,8 @@ a.btn.row { height: 26px; }
 .atag.at-signin { color: #A9C3FF; }
 .atag.at-containers { color: var(--green); }
 .atag.at-hosts { color: var(--amber); }
+.atag.at-updates { color: var(--blue-light); }
+.atag.at-alerts { color: var(--red); }
 .alogempty { display: flex; gap: 12px; align-items: center; padding: 18px 20px; border-top: 1px solid var(--raised); font-size: 12px; color: var(--muted); }
 .alogfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 20px; border-top: 1px solid var(--control); font-size: 12px; color: var(--muted); }
 .alogfoot > .facts { margin-left: auto; }

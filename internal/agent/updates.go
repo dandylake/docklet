@@ -33,6 +33,7 @@ const (
 
 func (a *Agent) updateRoutes() {
 	a.mux.HandleFunc("POST /updates/check", a.handleUpdateCheck)
+	a.updateApplyRoutes()
 }
 
 func (a *Agent) registry() *registry.Client {

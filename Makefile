@@ -36,6 +36,9 @@ dev: web/node_modules
 dev-fake: web/node_modules
 	@mkdir -p .state/bin .state/stacks web/dist && touch web/dist/.keep
 	$(GO) build -o .state/bin/docker ./cmd/fakedocker-cli
+	@# Docklet runs the CLI with its own DOCKER_CONFIG: give it this machine's Compose plugin.
+	@mkdir -p .state/docker/cli-plugins; for d in $$HOME/.docker/cli-plugins /usr/local/lib/docker/cli-plugins /usr/libexec/docker/cli-plugins; do \
+	  [ -x $$d/docker-compose ] && ln -sf $$d/docker-compose .state/docker/cli-plugins/docker-compose && break; done; true
 	@trap 'kill 0' EXIT; \
 	$(GO) run ./cmd/fakedocker -socket ./.state/fake-docker.sock -files ./.state/files -stacks ./.state/stacks -registry 127.0.0.1:5099 & \
 	sleep 2; \

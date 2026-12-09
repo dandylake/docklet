@@ -50,6 +50,9 @@ type img struct {
 	// Local images were built here: they have no registry digest.
 	Local  bool
 	Labels map[string]string
+	// Pulled is the repository it was pulled from: its RepoDigests keep naming it
+	// after the tag moves on, as Docker's do. Empty means Repo.
+	Pulled string
 	// Extra are more repo:tag names for the same image (docker tag).
 	Extra      []string
 	SizeMB     int64

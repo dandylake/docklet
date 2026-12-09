@@ -17,7 +17,7 @@ func (s *Server) activityRoutes() {
 }
 
 // ActivityTypes are the log's types and what the viewer calls them.
-var ActivityTypes = map[string]string{"signin": "Sign-in", "containers": "Containers", "files": "Files", "hosts": "Hosts", "settings": "Settings"}
+var ActivityTypes = map[string]string{"signin": "Sign-in", "containers": "Containers", "files": "Files", "hosts": "Hosts", "settings": "Settings", "updates": "Updates", "alerts": "Alerts"}
 
 const (
 	activityPage    = 200

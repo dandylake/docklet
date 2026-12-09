@@ -24,14 +24,18 @@ func (im *img) tags() []string {
 
 // digests are the image's RepoDigests: none for an untagged or locally built image.
 func (im *img) digests() []string {
-	if im.Repo == "" || im.Local {
+	repo := im.Pulled
+	if repo == "" {
+		repo = im.Repo
+	}
+	if repo == "" || im.Local {
 		return []string{}
 	}
 	d := im.Digest
 	if d == "" {
 		d = "sha256:" + fakeID("digest:"+im.ID)
 	}
-	return []string{im.Repo + "@" + d}
+	return []string{repo + "@" + d}
 }
 
 func (im *img) labels() map[string]string {
@@ -87,6 +91,9 @@ func (e *Engine) findImage(ref string) *img {
 func (e *Engine) untag(ref string) {
 	for _, im := range e.images {
 		if im.Repo != "" && im.Repo+":"+im.Tag == ref {
+			if im.Pulled == "" && im.Digest != "" {
+				im.Pulled = im.Repo
+			}
 			if len(im.Extra) > 0 {
 				im.Repo, im.Tag, _ = strings.Cut(im.Extra[0], ":")
 				im.Extra = im.Extra[1:]

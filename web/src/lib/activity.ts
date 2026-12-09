@@ -3,7 +3,7 @@
 import { get } from './api';
 import { bytes, date, daysAgo, fileSize, shortDate, time } from './format';
 
-export type ActivityType = 'signin' | 'containers' | 'files' | 'hosts' | 'settings';
+export type ActivityType = 'signin' | 'containers' | 'files' | 'hosts' | 'settings' | 'updates' | 'alerts';
 
 export interface ActivityEntry {
   time: string;
@@ -33,6 +33,8 @@ export const TYPES: { value: '' | ActivityType; label: string }[] = [
   { value: 'files', label: 'Files' },
   { value: 'hosts', label: 'Hosts' },
   { value: 'settings', label: 'Settings' },
+  { value: 'updates', label: 'Updates' },
+  { value: 'alerts', label: 'Alerts' },
 ];
 
 export const typeLabel = (t: string) => TYPES.find((x) => x.value === t)?.label ?? t;

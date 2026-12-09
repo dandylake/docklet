@@ -26,7 +26,7 @@ const DefaultCap = 50 << 20
 type Entry struct {
 	Time   time.Time `json:"time"`
 	Who    string    `json:"who"`    // "admin" or "system"
-	Type   string    `json:"type"`   // signin, containers, files, hosts, settings
+	Type   string    `json:"type"`   // signin, containers, files, hosts, settings, updates, alerts
 	Action string    `json:"action"` // e.g. "Signed in", "Failed sign-in", "Locked"
 	Result string    `json:"result"` // ok, failed, locked, cancelled
 	Target string    `json:"target,omitempty"`

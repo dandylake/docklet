@@ -253,11 +253,13 @@ func humanBytes(n int64) string {
 // their hosts' names.
 func JobFinished(act *activity.Log, names *HostNames) func(jobs.Job) {
 	return func(j jobs.Job) {
-		if j.Quiet {
+		if j.Quiet || j.Kind == "update" { // updates write a line per container themselves
 			return
 		}
 		e := activity.Entry{Who: "admin", Type: "containers", Host: names.Name(j.Host), IP: j.IP, Action: j.Title, Result: "ok", Detail: strings.TrimSpace(j.Message + ". " + j.Detail)}
 		switch j.Kind {
+		case "updatecheck":
+			e.Type, e.Action = "updates", "Checked for image updates"
 		case "prune":
 			e.Action = "Pruned unused data"
 			if st, ok := j.Result.(PruneResult); ok && st.Freed == 0 {

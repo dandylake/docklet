@@ -14,7 +14,7 @@ import (
 
 // Query filters the log. Zero fields don't filter.
 type Query struct {
-	Type  string    // signin, containers, files, hosts, settings
+	Type  string    // signin, containers, files, hosts, settings, updates, alerts
 	Host  string    // a host's name, or PanelHost
 	Since time.Time // entries at or after
 	Text  string    // in who, action, target, host, IP or detail; case ignored

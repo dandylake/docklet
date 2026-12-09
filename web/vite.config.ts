@@ -17,5 +17,5 @@ export default defineConfig({
       '/api': { target, changeOrigin: false, ws: false },
     },
   },
-  test: { environment: 'jsdom' },
+  test: { environment: 'jsdom', setupFiles: ['src/test-setup.ts'] },
 });

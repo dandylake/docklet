@@ -1,5 +1,5 @@
 // Settings (board 12). General (board 13); Security has the password, two-factor
-// sign-in and active sessions; Hosts (board 14); Activity log (board 15); About
+// sign-in and active sessions; Notifications (board 25); Hosts (board 14); Activity log (board 15); About
 // (board 16).
 import { useEffect, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
@@ -14,10 +14,11 @@ import { notify } from '../../components/Toasts';
 import { RecoveryCodes, TotpEnroll } from '../../components/TwoFactor';
 import { ConfirmItsYou } from '../../components/ConfirmItsYou';
 import { LATER } from '../../components/Header';
-import { ClockIcon, HostsIcon, InfoIcon, LaptopIcon, MenuLinesIcon, PhoneIcon, ShieldIcon } from '../../components/icons';
+import { BellIcon, ClockIcon, HostsIcon, InfoIcon, LaptopIcon, MenuLinesIcon, PhoneIcon, ShieldIcon } from '../../components/icons';
 import { NotFound } from '../NotFound';
 import { Activity } from './Activity';
 import { HostsSettings } from './Hosts';
+import { Notifications } from './Notifications';
 import { General } from './General';
 import { About } from './About';
 import { ConnectionBox } from './Connection';
@@ -30,13 +31,14 @@ export const MIN = 12;
 const SECTIONS = [
   { key: 'general', label: 'General', hint: 'Name, time zone, updates', Icon: MenuLinesIcon },
   { key: 'security', label: 'Security', hint: 'Password, 2FA, sessions', Icon: ShieldIcon },
+  { key: 'notifications', label: 'Notifications', hint: 'Push, channels, alert rules', Icon: BellIcon },
   { key: 'hosts', label: 'Hosts', hint: 'Machines and agents', Icon: HostsIcon },
   { key: 'activity', label: 'Activity log', hint: 'Who did what, and when', Icon: ClockIcon },
   { key: 'about', label: 'About', hint: 'Version and licenses', Icon: InfoIcon },
 ];
 
 // The sections this version has.
-const READY = ['general', 'security', 'hosts', 'activity', 'about'];
+const READY = ['general', 'security', 'notifications', 'hosts', 'activity', 'about'];
 
 export function Settings({ section }: { section?: string }) {
   if (section && !SECTIONS.some((s) => s.key === section)) return <NotFound />;
@@ -67,7 +69,7 @@ export function Settings({ section }: { section?: string }) {
         )}
       </nav>
       <main class="smain" aria-label={current.label}>
-        {current.key === 'general' ? <General /> : current.key === 'security' ? <Security /> : current.key === 'hosts' ? <HostsSettings /> : current.key === 'activity' ? <Activity /> : current.key === 'about' ? <About /> : <Later />}
+        {current.key === 'general' ? <General /> : current.key === 'security' ? <Security /> : current.key === 'hosts' ? <HostsSettings /> : current.key === 'notifications' ? <Notifications /> : current.key === 'activity' ? <Activity /> : current.key === 'about' ? <About /> : <Later />}
       </main>
     </div>
   );

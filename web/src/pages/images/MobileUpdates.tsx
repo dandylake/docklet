@@ -68,7 +68,7 @@ export function MobileUpdates(p: { host: string; data?: UpdatesView; error?: Api
         <div class="mupdcard green">
           <span class="mupdcardtext">
             <b>{builds.length} are new builds of the tag you use</b>
-            <span>Same version line, so they’re safe to do together. Each rolls back if it isn’t healthy in 60 s.</span>
+            <span>Same version line, so they’re safe to do together. Each rolls back if it doesn’t come up healthy.</span>
           </span>
           <Button class="mupdbtn" onClick={() => p.actions.apply(builds, true)} busy={builds.some((u) => p.running.has(u.container))}>
             Update {plural(builds.length, 'container')}
@@ -196,10 +196,10 @@ function UpdateSheet(p: { host: string; u: ImageUpdate; backups?: string; roll: 
         ) : null}
         <div class="mupdbox mupdroll">
           <span>
-            <span>Roll back if not healthy in 60 s</span>
+            <span>Roll back if not healthy</span>
             <span class="muted small">The old image is kept 7 days</span>
           </span>
-          <button type="button" role="switch" class="mswitch" aria-checked={p.roll} aria-label="Roll back if not healthy in 60 s" onClick={() => p.onRoll(!p.roll)}>
+          <button type="button" role="switch" class="mswitch" aria-checked={p.roll} aria-label="Roll back if not healthy" onClick={() => p.onRoll(!p.roll)}>
             <span />
           </button>
         </div>

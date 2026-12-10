@@ -47,11 +47,14 @@ type ApplyLine struct {
 	Dump     string `json:"dump,omitempty"`
 }
 
-// How long an updated container gets to be healthy, and how long one without a
-// health check has to keep running.
+// How long an updated container without a health check has to keep running; the
+// longest Docklet waits for Docker to decide whether one with a health check is
+// healthy (Docker always does, after its start period and retries, so this only
+// guards against one that never does); and how often it looks.
 var (
-	HealthWait  = 60 * time.Second
-	RunningWait = 10 * time.Second
+	RunningWait    = 10 * time.Second
+	HealthBackstop = 30 * time.Minute
+	healthPoll     = 500 * time.Millisecond
 )
 
 // KeepRepo is where old images are tagged for Roll back: docklet-rollback/<container>:<when>.
@@ -394,8 +397,10 @@ func (a *Agent) dropOld(ctx context.Context, c *inspected) {
 	}
 }
 
-// waitHealthy waits for a recreated container: healthy within HealthWait when it has
-// a health check, otherwise still running, without restarts, after RunningWait.
+// waitHealthy waits for a recreated container. With a health check it takes Docker's
+// verdict: healthy, or unhealthy once the check has failed its retries after its start
+// period, however long the container's own settings make that. Without one, it must
+// still be running, without restarts, after RunningWait.
 func (a *Agent) waitHealthy(ctx context.Context, id string) error {
 	var deadline time.Time
 	first, health := -1, false
@@ -408,7 +413,7 @@ func (a *Agent) waitHealthy(ctx context.Context, id string) error {
 			first, health = c.RestartCount, c.hasHealth()
 			deadline = time.Now().Add(RunningWait)
 			if health {
-				deadline = time.Now().Add(HealthWait)
+				deadline = time.Now().Add(HealthBackstop)
 			}
 		}
 		switch {
@@ -423,14 +428,14 @@ func (a *Agent) waitHealthy(ctx context.Context, id string) error {
 		}
 		if time.Now().After(deadline) {
 			if health {
-				return fmt.Errorf("It wasn't healthy within %d s.", int(HealthWait.Seconds()))
+				return fmt.Errorf("Docker still hadn't said whether it's healthy after %d minutes.", int(HealthBackstop.Minutes()))
 			}
 			return nil
 		}
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-time.After(500 * time.Millisecond):
+		case <-time.After(healthPoll):
 		}
 	}
 }

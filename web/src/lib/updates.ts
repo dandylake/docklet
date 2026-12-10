@@ -226,7 +226,9 @@ export function updateSteps(u: ImageUpdate): { text: string; diff?: Diff }[] {
     if (u.file) steps.push({ text: 'Change the image line in compose.yaml', diff: u.diff });
     steps.push({ text: `Recreate ${u.container}` + (u.project ? ` (project ${u.project})` : ' from its current settings') });
   }
-  steps.push({ text: 'Wait until it\u2019s healthy, up to 60 s' });
+  // With a health check, Docker decides: healthy, or unhealthy after the check's own
+  // start period and retries. Without one, it only has to keep running.
+  steps.push({ text: u.health ? 'Wait until Docker reports it healthy' : 'Check it\u2019s still running after 10 s' });
   steps.push({ text: u.kind === 'build' ? 'Keep the old image 7 days for Roll back' : `Keep ${u.image} 7 days for Roll back` });
   return steps;
 }

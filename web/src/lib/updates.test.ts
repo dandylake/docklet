@@ -21,9 +21,10 @@ describe('image updates', () => {
       'Pull grafana/grafana:11.3.1',
       'Change the image line in compose.yaml',
       'Recreate grafana (project monitoring)',
-      'Wait until it’s healthy, up to 60 s',
+      'Check it’s still running after 10 s',
       'Keep grafana/grafana:11.2 7 days for Roll back',
     ]);
+    expect(updateSteps({ ...g, health: true })[3].text).toBe('Wait until Docker reports it healthy');
     expect(updateWarning(u({ container: 'postgres', db: 'postgres' }), '/srv/backups')).toBe('Database: Docklet saves a dump to /srv/backups/postgres first.');
   });
 

@@ -338,7 +338,7 @@ function UpdatePanel(p: { host: string; u: ImageUpdate; backups?: string; roll: 
       <label class="updroll">
         <input type="checkbox" checked={p.roll} onChange={(e) => p.onRoll((e.target as HTMLInputElement).checked)} />
         <span>
-          <span>Roll back if it isn’t healthy within 60 s</span>
+          <span>Roll back if it doesn’t come up healthy</span>
           <span class="muted small">Uses the container’s health check, or “still running” if it has none. The old image is kept 7 days.</span>
         </span>
       </label>
@@ -413,7 +413,7 @@ export function useActions(host: string, reload: () => void): Actions {
           confirmLabel={`Update ${plural(list.length, 'container')}`}
           onClose={close}
           onConfirm={() => apply(list, rollback)}
-          note={rollback ? 'Each rolls back on its own if it isn’t healthy within 60 s.' : undefined}
+          note={rollback ? 'Each rolls back on its own if it doesn’t come up healthy.' : undefined}
         >
           <ul class="updconfirm">
             {list.map((u) => (

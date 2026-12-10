@@ -2,8 +2,13 @@
 // memory, keeps crashing, exited or was killed) from the "notices" live topic. Each
 // shows as a warning or an error that stays until dismissed, with View logs.
 // A tab that reconnects catches up from GET /api/notices.
+//
+// The phone's bell lists them with the alerts notices don't cover (a disk almost
+// full, image updates, a failed job, a new sign-in), so whatever Docklet may push is
+// in the bell too.
 import { computed, signal } from '@preact/signals';
 import { get } from './api';
+import type { Alert } from './alerts';
 import { containerHref, currentHost, hosts } from './hosts';
 import { navigate } from './router';
 import { live } from './stream';
@@ -26,8 +31,51 @@ export interface Notice {
   body?: string;
 }
 
-/** The warnings and errors the panel keeps, newest first: the mobile bell's list. */
+/** The warnings and errors the panel keeps, newest first. */
 export const noticeLog = signal<Notice[]>([]);
+
+/**
+ * The alerts rules the bell lists. The others (crash loop, out of memory, unhealthy,
+ * stopped, host offline) are about what notices already say.
+ */
+export const BELL_RULES = ['disk', 'updates', 'jobfailed', 'signin'];
+
+/** Those alerts, newest first, as the panel keeps them (its last 100). */
+export const alertLog = signal<Alert[]>([]);
+
+/** One line of the bell's list. */
+export interface BellItem {
+  key: string;
+  at: number;
+  host?: string;
+  hostName?: string;
+  tone: 'red' | 'amber' | 'blue' | 'green';
+  title: string;
+  body?: string;
+  /** What tapping it opens; none for a host going and coming back. */
+  href?: string;
+}
+
+const KEEP_BELL = 50;
+const TONE: Record<Notice['level'], BellItem['tone']> = { error: 'red', warn: 'amber', info: 'blue' };
+
+/** The bell's list: notices and alerts together, newest first, the last 50. */
+export const bellItems = computed<BellItem[]>(() => {
+  const fromNotices = noticeLog.value.map(
+    (n): BellItem => ({
+      key: `n${n.n}@${n.at}`,
+      at: n.at,
+      host: n.host,
+      hostName: n.hostName,
+      tone: n.kind === 'online' || n.kind === 'healthy' ? 'green' : TONE[n.level],
+      title: n.title,
+      body: n.body,
+      href: n.kind === 'offline' || n.kind === 'online' ? undefined : containerHref(n.id, undefined, n.host),
+    }),
+  );
+  const fromAlerts = alertLog.value.map((a): BellItem => ({ key: 'a' + a.id, at: a.at, host: a.host, hostName: a.hostName, tone: a.tone, title: a.title, body: a.body, href: a.url }));
+  return [...fromNotices, ...fromAlerts].sort((a, b) => b.at - a.at).slice(0, KEEP_BELL);
+});
 
 const SEEN_KEY = 'docklet.noticesSeen';
 function readSeen() {
@@ -40,11 +88,11 @@ function readSeen() {
 /** When the bell's list was last opened, in this browser. By time, not number: the panel numbers notices afresh when it restarts. */
 const seenAt = signal(readSeen());
 
-/** Notices since the bell's list was last opened. */
-export const unseenNotices = computed(() => noticeLog.value.filter((n) => n.at > seenAt.value).length);
+/** What came since the bell's list was last opened. */
+export const unseenNotices = computed(() => bellItems.value.filter((n) => n.at > seenAt.value).length);
 
 export function markNoticesSeen() {
-  const newest = noticeLog.peek()[0]?.at ?? 0;
+  const newest = bellItems.peek()[0]?.at ?? 0;
   if (newest <= seenAt.peek()) return;
   seenAt.value = newest;
   try {
@@ -89,8 +137,32 @@ export function showNotice(n: Notice) {
   });
 }
 
-/** Starts showing notices as they come; returns a stop function. */
+/** Adds or updates alerts the bell lists: an alert held for the digest changes once it's sent. */
+function rememberAlerts(list: Alert[]) {
+  const mine = list.filter((a) => BELL_RULES.includes(a.rule));
+  if (!mine.length) return;
+  const by = new Map(alertLog.peek().map((a) => [a.id, a]));
+  for (const a of mine) by.set(a.id, a);
+  alertLog.value = [...by.values()].sort((a, b) => b.at - a.at).slice(0, KEEP_BELL);
+}
+
+/** Keeps the bell's alerts: the panel's recent ones, then each as it comes. */
+function watchAlerts() {
+  const load = () =>
+    get<Alert[]>('/api/alerts/recent')
+      .then((list) => rememberAlerts(Array.isArray(list) ? list : []))
+      .catch(() => {});
+  const off = live.subscribe('alerts', (m) => {
+    if (m.type === 'resync') return void load();
+    if (m.type === 'alert') rememberAlerts([m.data as Alert]);
+  });
+  load();
+  return off;
+}
+
+/** Starts showing notices as they come, and keeps the bell's alerts; returns a stop function. */
 export function watchNotices() {
+  const stopAlerts = watchAlerts();
   // Until the first list arrives, nothing is known: what's kept from before this tab
   // opened isn't news here.
   let last: number | null = null;
@@ -113,5 +185,8 @@ export function watchNotices() {
     if (m.type === 'notice') seen(m.data as Notice);
   });
   load(false);
-  return off;
+  return () => {
+    off();
+    stopAlerts();
+  };
 }

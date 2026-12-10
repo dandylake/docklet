@@ -3,8 +3,8 @@
 // More is a page (/more) with the pages that don't get a tab.
 import type { ComponentChildren } from 'preact';
 import { useRef } from 'preact/hooks';
-import { type Host, awayHost, containerHref, currentHost, dotTone, hostById, hostLabel, hostStatus, hosts, isAway, manyHosts } from '../lib/hosts';
-import { type Notice, markNoticesSeen, noticeLog, unseenNotices } from '../lib/notices';
+import { type Host, awayHost, currentHost, dotTone, hostById, hostLabel, hostStatus, hosts, isAway, manyHosts } from '../lib/hosts';
+import { type BellItem, bellItems, markNoticesSeen, unseenNotices } from '../lib/notices';
 import { navigate, path } from '../lib/router';
 import { ago } from '../lib/format';
 import { Logo } from './Logo';
@@ -71,45 +71,47 @@ export function MobileHeader() {
 
 // ---- notifications ----
 
-const LEVEL: Record<Notice['level'], string> = { error: 'var(--red)', warn: 'var(--amber)', info: 'var(--blue)' };
-
-/** The warnings and errors the panel has kept (its last 50), newest first. */
+/**
+ * The bell's list, newest first (its last 50): what agents noticed about containers
+ * and hosts, and the alerts on a full disk, image updates, failed jobs and new
+ * sign-ins. Whatever Docklet may push is here too.
+ */
 export function NoticesSheet(props: { onClose: () => void }) {
-  const list = noticeLog.value;
-  const open = (n: Notice) => {
+  const list = bellItems.value;
+  const open = (n: BellItem) => {
     props.onClose();
-    currentHost.value = n.host;
-    navigate(containerHref(n.id, undefined, n.host));
+    if (n.host) currentHost.value = n.host;
+    navigate(n.href!);
   };
   return (
     <Sheet label="Notifications" onClose={props.onClose} class="mlist">
       <h2>Notifications</h2>
-      {!list.length ? <p class="mempty">Nothing yet. Crash loops, out-of-memory kills and failing health checks show up here.</p> : null}
+      {!list.length ? <p class="mempty">Nothing yet. Crash loops, out-of-memory kills, failing health checks, a full disk, image updates, failed jobs and new sign-ins show up here.</p> : null}
       <ul>
         {list.map((n) => {
           const body = (
             <>
-              <i style={`background: ${n.kind === 'online' ? 'var(--green)' : LEVEL[n.level]}`} />
+              <i style={`background: var(--${n.tone})`} />
               <span class="ntext">
                 <b>{n.title}</b>
                 {n.body ? <span>{n.body}</span> : null}
                 <span class="nmeta">
-                  {manyHosts() ? `${n.hostName} · ` : ''}
+                  {manyHosts() && n.hostName ? `${n.hostName} · ` : ''}
                   {ago(n.at)}
                 </span>
               </span>
             </>
           );
           return (
-            <li key={`${n.n}@${n.at}`}>
-              {/* A host's agent going or coming back has no container to open. */}
-              {n.kind === 'offline' || n.kind === 'online' ? (
-                <div class="nrow">{body}</div>
-              ) : (
+            <li key={n.key}>
+              {/* A host's agent going or coming back has nothing to open. */}
+              {n.href ? (
                 <button type="button" class="nrow" onClick={() => open(n)}>
                   {body}
                   <ChevronRight size={16} />
                 </button>
+              ) : (
+                <div class="nrow">{body}</div>
               )}
             </li>
           );

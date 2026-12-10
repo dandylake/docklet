@@ -100,6 +100,18 @@ export function toLabel(u: ImageUpdate) {
   return u.kind === 'build' && u.availableDigest ? `${u.available} · ${shortDigest(u.availableDigest)}` : u.available;
 }
 
+/**
+ * The phone's short pair: the versions, as the board writes them ("16.4 → 16.6").
+ * A new build of an image without a version label reads the same on both sides
+ * ("java17 → java17"), so there the digests say what changed: "java17 · a1f3c29e → 7d2e91b0".
+ */
+export function versionPair(u: ImageUpdate): [string, string] {
+  if (u.kind === 'build' && u.current === u.available && u.currentDigest && u.availableDigest) {
+    return [fromLabel(u), shortDigest(u.availableDigest)];
+  }
+  return [u.current, u.available];
+}
+
 /** "today at 04:00", "tomorrow at 04:00", "yesterday at 04:00", or "2 Dec at 04:00". */
 export function when(t: number, now = new Date()): string {
   const d = dayOrDate(t, now);

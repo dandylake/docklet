@@ -126,20 +126,6 @@ func (s *Store) SetError(host, msg string) error {
 	return s.save()
 }
 
-// LastCheck is when any host was last checked, zero if never.
-func (s *Store) LastCheck() time.Time {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	var last int64
-	for _, c := range s.d.Checks {
-		last = max(last, c.At)
-	}
-	if last == 0 {
-		return time.Time{}
-	}
-	return time.UnixMilli(last)
-}
-
 // skipKey is what a skip matches an update by.
 func skipKey(u Update) (image, to string) {
 	r, err := registry.Parse(u.Image)

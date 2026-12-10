@@ -25,6 +25,10 @@ const UpdatesTopic = "updates"
 // When the daily check runs, in the panel's time zone.
 const updateCheckHour = 4
 
+// How soon after the panel starts it checks every host, so remote agents have
+// time to connect first.
+const startupCheckDelay = 2 * time.Minute
+
 func (s *Server) imageUpdateRoutes() {
 	if s.imgUpdates == nil {
 		return
@@ -349,17 +353,15 @@ func (s *Server) nextUpdateCheck(t time.Time) time.Time {
 }
 
 // RunUpdateChecks checks every host's images each day at 04:00 until ctx ends, and
-// once soon after starting when the last check is more than a day old. It also
-// removes kept images whose week of Roll back is over.
+// once soon after starting: the last check may be from before Docklet itself was
+// updated, and would still offer the update just made, or miss what the new version
+// knows, such as Docklet's own containers. It also removes kept images whose week
+// of Roll back is over.
 func (s *Server) RunUpdateChecks(ctx context.Context) {
 	if s.imgUpdates == nil {
 		return
 	}
-	first := s.nextUpdateCheck(s.now())
-	if last := s.imgUpdates.LastCheck(); s.now().Sub(last) > 24*time.Hour {
-		first = s.now().Add(2 * time.Minute)
-	}
-	t := time.NewTimer(time.Until(first))
+	t := time.NewTimer(startupCheckDelay)
 	defer t.Stop()
 	for {
 		select {

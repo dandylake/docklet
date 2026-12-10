@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type ImageUpdate, groupByProject, toLabel, fromLabel, updateSteps, updateWarning, whyNotChecked } from './updates';
+import { type ImageUpdate, groupByProject, toLabel, fromLabel, updateSteps, versionPair, updateWarning, whyNotChecked } from './updates';
 
 const u = (o: Partial<ImageUpdate>): ImageUpdate => ({ container: 'c', id: 'x', image: 'a:1', kind: 'build', to: 'a:1', toTag: '1', current: '1', available: '1', health: false, ...o });
 
@@ -13,6 +13,13 @@ describe('image updates', () => {
     const b = u({ current: '29.0.8', available: '29.0.9', currentDigest: 'sha256:a1f3c29e00', availableDigest: 'sha256:7d2e91b0ff' });
     expect([fromLabel(b), toLabel(b)]).toEqual(['29.0.8 · a1f3c29e', '29.0.9 · 7d2e91b0']);
     expect(fromLabel({ ...b, kind: 'version' })).toBe('29.0.8');
+  });
+
+  it('pairs versions on a phone, and digests when a build reads the same on both sides', () => {
+    const dig = { currentDigest: 'sha256:a1f3c29e00', availableDigest: 'sha256:7d2e91b0ff' };
+    expect(versionPair(u({ current: '16.4', available: '16.6', ...dig }))).toEqual(['16.4', '16.6']);
+    expect(versionPair(u({ current: 'java17', available: 'java17', ...dig }))).toEqual(['java17 · a1f3c29e', '7d2e91b0']);
+    expect(versionPair(u({ kind: 'version', current: '1', available: '1', ...dig }))).toEqual(['1', '1']);
   });
 
   it('lists what an update does', () => {

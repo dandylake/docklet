@@ -5,7 +5,7 @@ import type { ApiError } from '../../lib/api';
 import { withHost } from '../../lib/hosts';
 import { ago, plural } from '../../lib/format';
 import { setQuery, query } from '../../lib/router';
-import { type ImageUpdate, type UpdatesView, groupByProject, kindSub, updateSteps, updateWarning, when, whyNotChecked } from '../../lib/updates';
+import { type ImageUpdate, type UpdatesView, groupByProject, kindSub, updateSteps, updateWarning, versionPair, when, whyNotChecked } from '../../lib/updates';
 import { ChipRow } from '../../components/ChipRow';
 import { GroupList } from '../../components/GroupList';
 import { MobilePage } from '../../components/MobilePage';
@@ -97,11 +97,7 @@ export function MobileUpdates(p: { host: string; data?: UpdatesView; error?: Api
                     <b>{u.container}</b>
                     <KindPill kind={u.kind} />
                   </span>
-                  <span class="mupdvers mono">
-                    <span class="muted">{u.current}</span>
-                    <span class="faint">→</span>
-                    <span>{u.available}</span>
-                  </span>
+                  <Versions u={u} />
                   <span class="muted small">{r ?? (u.released ? `Released ${ago(u.released)}` : u.image)}</span>
                 </button>
                 <button type="button" class="mupdbtn sm" disabled={!!r} onClick={() => setQuery({ c: u.container })}>
@@ -138,6 +134,17 @@ export function MobileUpdates(p: { host: string; data?: UpdatesView; error?: Api
   );
 }
 
+function Versions({ u, big }: { u: ImageUpdate; big?: boolean }) {
+  const [from, to] = versionPair(u);
+  return (
+    <span class={`mupdvers mono${big ? ' big' : ''}`}>
+      <span class="muted">{from}</span>
+      <span class="faint">→</span>
+      <span>{to}</span>
+    </span>
+  );
+}
+
 function UpdateSheet(p: { host: string; u: ImageUpdate; backups?: string; roll: boolean; onRoll: (v: boolean) => void; actions: Actions; busy?: string }) {
   const { u } = p;
   const notes = useNotes(p.host, u);
@@ -157,11 +164,7 @@ function UpdateSheet(p: { host: string; u: ImageUpdate; backups?: string; roll: 
             <b>Update {u.container}</b>
             <KindPill kind={u.kind} />
           </span>
-          <span class="mupdvers big mono">
-            <span class="muted">{u.current}</span>
-            <span class="faint">→</span>
-            <span>{u.available}</span>
-          </span>
+          <Versions u={u} big />
           <span class="muted small">{kindSub(u)}</span>
         </span>
         <div class="mupdbox">

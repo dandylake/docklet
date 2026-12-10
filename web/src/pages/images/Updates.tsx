@@ -28,6 +28,7 @@ import {
   unskip,
   updateSteps,
   updateWarning,
+  versionPair,
   useUpdates,
   when,
   whyNotChecked,
@@ -284,6 +285,7 @@ export function useNotes(host: string, u: ImageUpdate | undefined) {
 
 function UpdatePanel(p: { host: string; u: ImageUpdate; backups?: string; roll: boolean; onRoll: (v: boolean) => void; actions: Actions; busy?: string; onClose: () => void }) {
   const { u } = p;
+  const [from, to] = versionPair(u);
   const notes = useNotes(p.host, u);
   const warn = updateWarning(u, p.backups);
   useEffect(() => {
@@ -304,9 +306,9 @@ function UpdatePanel(p: { host: string; u: ImageUpdate; backups?: string; roll: 
           </button>
         </span>
         <span class="updvers mono">
-          <span class="muted">{u.current}</span>
+          <span class="muted">{from}</span>
           <ArrowRightIcon size={16} />
-          <span>{u.available}</span>
+          <span>{to}</span>
         </span>
         <span class="muted small">{kindSub(u)}</span>
       </div>

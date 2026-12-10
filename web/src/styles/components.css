@@ -580,6 +580,13 @@ a.btn.row { height: 26px; }
 .supd > span:first-child > span:first-child h2 { font-size: 15px; font-weight: 600; }
 .supd > span:first-child > span:last-child { font-size: 12px; color: var(--muted); }
 .supd > span:nth-child(2) { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-2); }
+.supdrun { flex: 1 1 100%; display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--border); }
+.supdrun > span { font-size: 13px; font-weight: 500; }
+.supdrun ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.supdrun li { display: grid; grid-template-columns: minmax(90px, 160px) minmax(150px, 220px) 1fr; align-items: baseline; gap: 12px; font-size: 13px; }
+.supdrun li > span:first-child { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.supdrun li > span:last-child { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+@media (max-width: 640px) { .supdrun li { grid-template-columns: 1fr auto; } .supdrun li > span:last-child { grid-column: 1 / -1; } }
 .savebar { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 20px; background: var(--hover); border-top: 1px solid var(--border); }
 .savebar > span:first-child { flex: 1; font-weight: 500; }
 .savebar > .alert { flex: 1 1 100%; order: 5; }

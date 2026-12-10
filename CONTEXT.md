@@ -62,6 +62,10 @@ _Avoid_: Minor update
 **Major**:
 A newer tag in a later line (16 → 17, or a new month for calendar versions), which may break things.
 
+**Update Docklet**:
+Moving Docklet itself to its newest image, on every host, from one button: agents first, the panel last. Not an Image update: those never touch Docklet's own containers.
+_Avoid_: Self-update, upgrade (in UI copy)
+
 **Roll back**:
 Putting a container back on the image it ran before an update: on its own when the new one isn't healthy, or by hand for 7 days, while Docklet keeps the old image.
 _Avoid_: Revert, downgrade

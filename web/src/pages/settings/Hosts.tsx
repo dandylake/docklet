@@ -306,7 +306,7 @@ function HostRow(props: { h: Host; renaming: boolean; onRename: (on: boolean) =>
         <span class="mono">{h.status.agentVersion || '—'}</span>
         {h.updateAvailable ? (
           <span style="margin-left: 8px">
-            <Pill tone="amber" title="This agent is older than the panel. Pull the panel's image on that machine and recreate the agent with the same command, minus --token.">
+            <Pill tone="amber" title="This agent is older than the panel. Update Docklet in Settings › General updates it, or pull the panel's image on that machine and recreate the agent with the same command.">
               Update available
             </Pill>
           </span>

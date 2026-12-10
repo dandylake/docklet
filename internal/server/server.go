@@ -63,6 +63,7 @@ type Server struct {
 	offlineSince   offlineSince
 	push           pushKeys
 	links          sync.WaitGroup // agent links' close watchers
+	dupd           dockletUpdates // Update Docklet's run, see docklet_update.go
 	now            func() time.Time
 }
 
@@ -156,6 +157,7 @@ func New(o Options) *Server {
 		}
 		s.watchRegistry()
 	}
+	s.loadDockletRun()
 	s.routes()
 	return s
 }

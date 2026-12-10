@@ -134,7 +134,7 @@ export function whyNotChecked(n: NotChecked): string {
     case 'pinned':
       return 'Pinned by digest, never checked';
     case 'docklet':
-      return 'Part of Docklet: update it on the host with docker compose pull';
+      return n.detail === 'self' ? 'Docklet itself: use Update Docklet in Settings › General' : 'Part of Docklet: update it on the host with docker compose pull';
     case 'local':
       return n.detail ? `${n.detail}, no registry to check` : 'Built locally, no registry to check';
     case 'login':

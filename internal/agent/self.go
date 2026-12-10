@@ -16,7 +16,9 @@ import (
 	"docklet/internal/httpx"
 )
 
-// Docklet doesn't update or stop itself. Each agent (the panel's own included)
+// Docklet doesn't stop itself, or update itself the way it updates other containers
+// (Update Docklet, in self_update.go, is the one way it moves to a new image, with a
+// helper that can put the old one back). Each agent (the panel's own included)
 // guards its own container, and the others in its Compose project (Caddy in front
 // of it, say: stopping that cuts the panel off just the same). The panel can't stop,
 // pause, kill, remove, rename, reconfigure or update them, run console commands in
@@ -45,6 +47,7 @@ type selfFacts struct {
 	Name    string
 	Project string // its Compose project, if any
 	Volume  string // the volume mounted at its state folder, if any
+	Image   string // the image ID it runs
 }
 
 // self returns Docklet's own container, or nil when it isn't in one or Docker
@@ -59,7 +62,7 @@ func (a *Agent) self(ctx context.Context) *selfFacts {
 	if err != nil {
 		return nil
 	}
-	f := &selfFacts{ID: ins.ID, Name: trimSlash(ins.Name), Project: ins.Config.Labels[composeProject]}
+	f := &selfFacts{ID: ins.ID, Name: trimSlash(ins.Name), Project: ins.Config.Labels[composeProject], Image: ins.Image}
 	if dir := a.selfCfg.StateDir; dir != "" {
 		for _, m := range ins.Mounts {
 			if m.Type == "volume" && path.Clean(m.Destination) == path.Clean(dir) {

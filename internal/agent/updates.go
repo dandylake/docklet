@@ -104,7 +104,12 @@ func (a *Agent) CheckUpdates(ctx context.Context) (*UpdateCheck, error) {
 		ref, err := registry.Parse(c.Config.Image)
 		switch {
 		case self != nil && (c.ID == self.ID || self.Project != "" && c.Config.Labels[composeProject] == self.Project):
-			nc.Reason = "docklet" // part of Docklet: updated on the host, never from the panel
+			// Part of Docklet: never updated as a container from the panel. Docklet's own
+			// moves with Update Docklet (Detail "self"); the rest of its project on the host.
+			nc.Reason = "docklet"
+			if c.ID == self.ID {
+				nc.Detail = "self"
+			}
 		case err != nil || strings.HasPrefix(c.Config.Image, "sha256:"):
 			nc.Reason, nc.Detail = "local", "Runs an image by its ID, with no name to check"
 		case ref.Digest != "":

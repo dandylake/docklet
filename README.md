@@ -36,9 +36,11 @@ To skip the setup screen, set `DOCKLET_EMAIL` and `DOCKLET_PASSWORD` in `docker-
 docker compose pull && docker compose up -d
 ```
 
-Docklet never updates itself. Your account and settings are kept in the `docklet_state` volume.
+Or press **Update Docklet** in Settings → General → Updates. It pulls the newest image on every host and restarts Docklet on it, one host at a time: the agents on your other machines first, then the panel. An agent on an exact release tag (the join command's `ghcr.io/dandylake/docklet:0.4.0`) moves to the newest release's tag; a tag that follows a line (`latest`, `0.4`) is pulled again. Each container is swapped by a short-lived helper container, `<name>-update`, started from the image Docklet runs now with only the Docker socket. It keeps the container's settings, mounts and anonymous volumes, waits for Docker's health check, and puts the old container back if the new one isn't healthy. The panel is unreachable for a minute or so while it restarts, and the page reloads once it's back. Docklet must reach Docker through its mounted socket for this; when it can't (a TCP `DOCKER_HOST`, or Docklet run straight on the host), update on the host as above. Agents from before Update Docklet need one update on the host first. If `compose.yaml` names an exact release, change it too, or the next `docker compose up` goes back to that release.
 
-The panel also won't stop, remove or update Docklet's own containers, so it can't cut itself off: the panel's or an agent's, and the rest of their Compose project, such as Caddy from `deploy/compose.https.yml`. It won't change their files or the state volume either. Do those on the host with `docker compose`. Restarting from the panel is fine.
+Your account and settings are kept in the `docklet_state` volume.
+
+Apart from Update Docklet, the panel won't stop, remove or update Docklet's own containers, so it can't cut itself off: the panel's or an agent's, and the rest of their Compose project, such as Caddy from `deploy/compose.https.yml`. It won't change their files or the state volume either. Do those on the host with `docker compose`. Restarting from the panel is fine.
 
 Once a day Docklet asks GitHub whether a newer release exists, and Settings → General shows the answer. It's a single request to GitHub's releases API with the user agent `Docklet`: no version, no install ID, nothing else. Turn off "Check daily for new releases" there and Docklet makes no outside requests of its own (image pulls are Docker's, when you ask for them).
 

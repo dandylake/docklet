@@ -10,6 +10,7 @@ import (
 func (s *Server) updateRoutes() {
 	s.mux.Handle("GET /api/updates", s.authed(s.handleUpdates))
 	s.mux.Handle("POST /api/updates", s.authed(s.handleCheckUpdates))
+	s.dockletUpdateRoutes()
 }
 
 func (s *Server) updateStatus() updates.Status {

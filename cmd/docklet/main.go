@@ -66,6 +66,12 @@ func main() {
 				os.Exit(1)
 			}
 			return
+		case "self-replace": // Update Docklet's helper; not for people
+			if err := runSelfReplace(os.Args[2:]); err != nil {
+				fmt.Fprintln(os.Stderr, "docklet self-replace:", err)
+				os.Exit(1)
+			}
+			return
 		case "version", "--version", "-v":
 			fmt.Println(version.Version)
 			return
@@ -194,6 +200,7 @@ func runPanel() error {
 	go srv.WatchNotices(ctx)
 	go srv.WatchHosts(ctx)
 	go srv.RunUpdateChecks(ctx)
+	go srv.ResumeDockletUpdate(ctx)
 	srv.WireAlerts(ctx)
 	go alertEngine.Run(ctx)
 	errc := make(chan error, 1)

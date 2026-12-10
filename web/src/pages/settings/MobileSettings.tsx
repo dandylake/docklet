@@ -33,6 +33,7 @@ import { CheckIcon, ChevronDown, HostsIcon } from '../../components/icons';
 import { type AboutInfo, HELP, REPO, releaseNotes, systemText } from './About';
 import { useActivity } from './Activity';
 import { type UpdateStatus, updateLine, useUpdates } from './General';
+import { confirmUpdate, hostDetail, hostWords, runHead, showRun, useDockletUpdate } from './UpdateDocklet';
 import { hostConnection, mmss, panelAddress, RevokeHost, useAddHost } from './Hosts';
 import { MIN, NewCodes, Setup2FA, TurnOff2FA, sessionsChanged, useSessions } from './Settings';
 import { noteOf, resultOf, useSignIns } from './SignIns';
@@ -225,6 +226,7 @@ function MobileGeneral() {
   const [ans, setAns] = useState<SettingsAnswer | null>(null);
   const [loadErr, setLoadErr] = useState('');
   const upd = useUpdates();
+  const self = useDockletUpdate();
   const load = () => {
     setLoadErr('');
     loadSettings().then(setAns, (e) => setLoadErr((e as Error).message));
@@ -299,12 +301,21 @@ function MobileGeneral() {
           }
         />
       </GroupList>
-      <GroupList title="Updates" foot="Updating means pulling a new image; Docklet never updates itself.">
+      <GroupList title="Updates" foot="Update Docklet pulls its newest image on every host and restarts on it, the panel last.">
         <SRow label="Docklet" sub={upd.st ? updateLine(upd.st) : undefined} value={upd.st ? updateWord(upd.st)[0] : undefined} valueTone={upd.st ? updateWord(upd.st)[1] : undefined} />
         <SRow label="Check daily for new releases" toggle={{ on: st.checkUpdates, label: 'Check daily for new releases', onChange: (checkUpdates) => quick({ checkUpdates }) }} />
         {upd.st?.state === 'available' && upd.st.notesUrl ? <SRow label="Release notes" href={upd.st.notesUrl} external nav /> : null}
         <SRow label={upd.busy ? 'Checking…' : 'Check now'} onClick={upd.check} disabled={upd.busy} />
+        <SRow label={self.running ? 'Updating…' : 'Update Docklet'} onClick={() => confirmUpdate(upd.st?.latest, self.start)} disabled={self.running} />
       </GroupList>
+      {self.run && (self.away || showRun(self.run)) ? (
+        <GroupList title={runHead(self.run, self.away)}>
+          {self.run.hosts.map((h) => {
+            const [word, tone] = hostWords(h);
+            return <SRow key={h.id} label={h.name} sub={hostDetail(h) || undefined} value={word} valueTone={tone === 'gray' ? 'muted' : tone} />;
+          })}
+        </GroupList>
+      ) : null}
       <GroupList title="History and storage" foot="Metrics and events live in memory and reset when Docklet restarts.">
         <SRow label="Metrics history" value={`${ans.storage.metricsHours} hours`} />
         <SRow label="Events" value={`last ${int(ans.storage.events)}`} />

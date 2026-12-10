@@ -69,6 +69,7 @@ func New(dc *docker.Client, log *slog.Logger) *Agent {
 	a.fileRoutes()
 	a.runRoutes()
 	a.updateRoutes()
+	a.selfUpdateRoutes()
 	a.mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, httpx.Errorf(http.StatusNotFound, "not_found", "No such agent endpoint."))
 	})
@@ -235,6 +236,9 @@ type Status struct {
 	// of them. Empty when there's none.
 	Self        string `json:"self,omitempty"`
 	SelfProject string `json:"selfProject,omitempty"`
+	// SelfImage is the image ID Docklet's own container runs, to tell after Update
+	// Docklet whether the new one took.
+	SelfImage string `json:"selfImage,omitempty"`
 }
 
 // Status pings Docker and returns cached engine info.
@@ -248,7 +252,7 @@ func (a *Agent) Status(ctx context.Context) Status {
 	}
 	st.Reachable = true
 	if s := a.self(ctx); s != nil {
-		st.Self, st.SelfProject = s.ID, s.Project
+		st.Self, st.SelfProject, st.SelfImage = s.ID, s.Project, s.Image
 	}
 	a.infoMu.Lock()
 	defer a.infoMu.Unlock()

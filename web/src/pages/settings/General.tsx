@@ -18,6 +18,7 @@ import { TimeZonePicker } from '../../components/TimeZonePicker';
 import { ConfirmDialog, openDialog } from '../../components/Dialog';
 import { LoadError } from '../../components/States';
 import { notify } from '../../components/Toasts';
+import { UpdateDocklet, UpdateProgress, showRun, useDockletUpdate } from './UpdateDocklet';
 
 interface FieldError {
   field?: string;
@@ -288,6 +289,7 @@ export function useUpdates() {
 
 function UpdatesBox(props: { on: boolean; onChange: (on: boolean) => void }) {
   const { st, busy, check } = useUpdates();
+  const upd = useDockletUpdate();
   return (
     <section class="sbox supd" aria-label="Updates">
       <span>
@@ -300,7 +302,7 @@ function UpdatesBox(props: { on: boolean; onChange: (on: boolean) => void }) {
             </a>
           ) : null}
         </span>
-        <span>{st ? updateLine(st) + '. ' : ''}Updating means pulling a new image; Docklet never updates itself.</span>
+        <span>{st ? updateLine(st) + '. ' : ''}Update Docklet pulls its newest image on every host and restarts on it, the panel last.</span>
       </span>
       <span>
         <span>Check daily for new releases</span>
@@ -309,6 +311,8 @@ function UpdatesBox(props: { on: boolean; onChange: (on: boolean) => void }) {
       <Button onClick={check} busy={busy}>
         Check now
       </Button>
+      <UpdateDocklet primary={st?.state === 'available'} latest={st?.latest} running={upd.running} start={upd.start} />
+      {upd.run && (upd.away || showRun(upd.run)) ? <UpdateProgress run={upd.run} away={upd.away} /> : null}
     </section>
   );
 }

@@ -2,7 +2,8 @@
 //
 // The check is one GET to GitHub's releases API with a plain "Docklet" user agent:
 // no version, no install ID. Turned off, Docklet makes no outside requests of its
-// own. Docklet never updates itself; the result only says whether a newer image exists.
+// own. The check only says whether a newer image exists; Update Docklet (Settings ·
+// General) moves to it, when asked.
 package updates
 
 import (
@@ -256,4 +257,12 @@ func less(a, b semver) bool {
 		return ap[i] < bp[i]
 	}
 	return len(ap) < len(bp)
+}
+
+// Newer says whether release b comes after release a (0.4.0 < 0.5.0-rc.1 < 0.5.0);
+// false when either isn't a version.
+func Newer(a, b string) bool {
+	x, ok := parse(a)
+	y, ok2 := parse(b)
+	return ok && ok2 && less(x, y)
 }

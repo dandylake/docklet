@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"time"
@@ -327,11 +328,23 @@ func (a *Agent) recreateStandalone(ctx context.Context, c *inspected, image stri
 	if h, _ := cfg["Hostname"].(string); len(c.ID) >= 12 && h == c.ID[:12] {
 		delete(cfg, "Hostname") // the old container's ID: the new one gets its own
 	}
+	var old struct{ Config map[string]any }
+	if err := a.dc.JSON(ctx, http.MethodGet, "/images/"+url.PathEscape(c.Image)+"/json", nil, nil, &old); err == nil {
+		dropImageDefaults(cfg, old.Config)
+	}
 	body := map[string]any{}
 	for k, v := range cfg {
 		body[k] = v
 	}
-	body["HostConfig"] = full["HostConfig"]
+	hc, _ := full["HostConfig"].(map[string]any)
+	if hc != nil {
+		var mounts []docker.Mount
+		if b, err := json.Marshal(full["Mounts"]); err == nil {
+			_ = json.Unmarshal(b, &mounts)
+		}
+		keepAnonymousVolumes(hc, mounts)
+	}
+	body["HostConfig"] = hc
 	if ns, ok := full["NetworkSettings"].(map[string]any); ok {
 		eps := map[string]any{}
 		if nets, ok := ns["Networks"].(map[string]any); ok {
@@ -700,4 +713,97 @@ func (a *Agent) handleUpdateSweep(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	httpx.JSON(w, http.StatusOK, map[string][]string{"removed": done})
+}
+
+// dropImageDefaults takes out of a container's settings what it only has because its
+// old image set it: the old image's environment, labels, command, entry point and
+// the like. The new container then gets the new image's own, as a fresh docker run
+// would: postgres:17 shouldn't keep postgres:16's PG_VERSION and PATH, nor an image's
+// version label its old version. What the container set itself stays.
+func dropImageDefaults(cfg, img map[string]any) {
+	if img == nil {
+		return
+	}
+	if env, ok := cfg["Env"].([]any); ok {
+		def := map[string]bool{}
+		if ie, ok := img["Env"].([]any); ok {
+			for _, e := range ie {
+				if s, ok := e.(string); ok {
+					def[s] = true
+				}
+			}
+		}
+		keep := []any{}
+		for _, e := range env {
+			if s, ok := e.(string); !ok || !def[s] {
+				keep = append(keep, e)
+			}
+		}
+		cfg["Env"] = keep
+	}
+	for _, k := range []string{"Labels", "ExposedPorts", "Volumes"} {
+		m, ok := cfg[k].(map[string]any)
+		im, _ := img[k].(map[string]any)
+		if !ok || im == nil {
+			continue
+		}
+		keep := map[string]any{}
+		for key, v := range m {
+			if iv, ok := im[key]; !ok || !reflect.DeepEqual(iv, v) {
+				keep[key] = v
+			}
+		}
+		cfg[k] = keep
+	}
+	same := func(k string) bool { return reflect.DeepEqual(cfg[k], img[k]) }
+	// The image's command goes with its entry point: one set on the container
+	// clears the image's command.
+	if same("Entrypoint") {
+		if same("Cmd") {
+			delete(cfg, "Cmd")
+		}
+		delete(cfg, "Entrypoint")
+	}
+	for _, k := range []string{"WorkingDir", "User", "Healthcheck", "StopSignal", "Shell", "OnBuild"} {
+		if same(k) {
+			delete(cfg, k)
+		}
+	}
+}
+
+// keepAnonymousVolumes adds the container's anonymous volumes (from an image's VOLUME,
+// with nothing mounted there) to its binds by name, so its replacement mounts the
+// same ones rather than fresh, empty volumes: a database run without -v keeps its data.
+func keepAnonymousVolumes(hc map[string]any, mounts []docker.Mount) {
+	covered := map[string]bool{}
+	binds, _ := hc["Binds"].([]any)
+	for _, b := range binds {
+		if s, ok := b.(string); ok {
+			if parts := strings.Split(s, ":"); len(parts) >= 2 {
+				covered[filepath.Clean(parts[1])] = true
+			}
+		}
+	}
+	if ms, ok := hc["Mounts"].([]any); ok {
+		for _, m := range ms {
+			if mm, ok := m.(map[string]any); ok {
+				if t, ok := mm["Target"].(string); ok {
+					covered[filepath.Clean(t)] = true
+				}
+			}
+		}
+	}
+	for _, m := range mounts {
+		if m.Type != "volume" || m.Name == "" || covered[filepath.Clean(m.Destination)] {
+			continue
+		}
+		bind := m.Name + ":" + m.Destination
+		if !m.RW {
+			bind += ":ro"
+		}
+		binds = append(binds, bind)
+	}
+	if len(binds) > 0 {
+		hc["Binds"] = binds
+	}
 }

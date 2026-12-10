@@ -537,15 +537,18 @@ a.btn.row { height: 26px; }
 .checks > .check.bad .glyph { background: rgba(240, 97, 109, 0.16); color: var(--red); }
 .checks > .check.info .glyph, .checks > .check.unknown .glyph { background: var(--raised); color: var(--muted); }
 .signins { gap: 10px; }
-.silist > div { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 12px; padding: 6px 0; border-bottom: 1px solid var(--raised); min-height: 26px; }
-.silist > div > span:first-child { width: 120px; }
-.silist .sires { width: 72px; font-weight: 600; }
+/* One grid for all rows, so the IP column is as wide as the longest IP shown (an IPv6
+   address is far longer than an IPv4 one) and the columns still line up; past 300px an
+   IP wraps rather than running into the note. */
+.silist { display: grid; grid-template-columns: 120px 72px fit-content(300px) minmax(120px, 1fr) auto; column-gap: 12px; }
+.silist > div { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; font-size: 12px; padding: 6px 0; border-bottom: 1px solid var(--raised); min-height: 26px; }
+.silist .sires { font-weight: 600; }
 .silist .sires.green { color: var(--green); }
 .silist .sires.amber { color: var(--amber); }
 .silist .sires.red { color: var(--red); }
 .silist .sires.muted { color: var(--muted); }
-.silist > div > span:nth-child(3) { width: 130px; color: var(--text-2); }
-.silist > div > span:nth-child(4) { flex: 1; }
+.silist > div > span:nth-child(3) { min-width: 130px; color: var(--text-2); overflow-wrap: anywhere; }
+.silist > div > .btn { grid-column: 5; }
 /* Settings · General (board 13) */
 .sgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; align-items: start; }
 .sgrid .field .hint { font-size: 11px; }

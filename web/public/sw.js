@@ -45,8 +45,11 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(a.title || 'Docklet', {
       body: a.body || '',
-      icon: '/icons/icon-192.png',
-      badge: '/icons/icon-192.png',
+      // No large icon: Android already shows the app's icon in the alert's header, and
+      // a large one adds a second copy on the right. The badge is the status bar's small
+      // icon, which Android draws from the image's transparency alone, so it is the
+      // bare whale on a clear background, not the app icon's tile (a white square).
+      badge: '/icons/badge-96.png',
       tag: a.tag || undefined,
       renotify: !!a.tag,
       requireInteraction: a.priority === 'critical',

@@ -13,9 +13,7 @@ import { type Action, ING, isUp, kindLabel, type Kind } from '../../lib/containe
 import { type Inspect, asContainer, healthTest, interval, nameOf, project, restartPolicy, shellJoin } from '../../lib/inspect';
 import type { Point } from '../../lib/useStats';
 import { editorHref, exportUrl, locationHref, mountHref, startDownload } from '../../lib/files';
-import { type Job, jobs } from '../../lib/jobs';
-import { startPull } from '../../lib/images';
-import { redeploy } from '../../lib/run';
+import { pullAndRecreate } from '../../lib/run';
 import { lineLevel } from '../../lib/loglevel';
 import { MobilePage, MobileSearch } from '../../components/MobilePage';
 import { ChipRow } from '../../components/ChipRow';
@@ -181,25 +179,6 @@ function openMore(host: string, ins: Inspect, reload: () => void) {
     },
   );
   openActions({ title: name, label: `${name} actions`, sub: ins.Config.Image, actions });
-}
-
-/** Pulls the image, then redeploys the project so its containers use it. */
-async function pullAndRecreate(host: string, image: string, proj: string) {
-  let job: Job;
-  try {
-    job = await startPull(host, [image]);
-  } catch (e) {
-    notify.err("Couldn't start the pull", (e as ApiError).message);
-    return;
-  }
-  const off = jobs.subscribe((all) => {
-    const j = all[job.id];
-    if (!j || j.state === 'running') return;
-    // After the subscription returns: unsubscribing inside the first call is too early.
-    setTimeout(off);
-    if (j.state !== 'done') return;
-    redeploy(host, proj).catch((e) => notify.err(`Couldn't redeploy ${proj}`, (e as ApiError).message));
-  });
 }
 
 function RenameDialog(props: { host: string; ins: Inspect; onClose: () => void; onDone: () => void }) {

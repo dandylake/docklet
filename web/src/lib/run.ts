@@ -2,9 +2,11 @@
 // deploy as a background job, redeploying a stack, and a job's output (fetched, then
 // followed on the job/{id} topic). Plus the small pure helpers the page draws with.
 import { useEffect, useState } from 'preact/hooks';
-import { get, hostPath, post } from './api';
-import type { Job } from './jobs';
+import { type ApiError, get, hostPath, post } from './api';
+import { type Job, jobs } from './jobs';
+import { startPull } from './images';
 import { live } from './stream';
+import { notify } from '../components/Toasts';
 
 export type Mode = 'run' | 'compose';
 
@@ -71,6 +73,29 @@ export const previewRun = (host: string, req: PreviewRequest, signal?: AbortSign
 export const startRun = (host: string, req: PreviewRequest & { after?: string }) => post<Job>(hostPath(host, 'run'), req);
 
 export const redeploy = (host: string, project: string) => post<Job>(hostPath(host, `stacks/${encodeURIComponent(project)}/redeploy`));
+
+/**
+ * A Compose container's Pull image and recreate: pulls its image, then redeploys its
+ * project so the containers use it. Both run as background jobs with their own toasts.
+ */
+export async function pullAndRecreate(host: string, image: string, project: string) {
+  let job: Job;
+  try {
+    job = await startPull(host, [image]);
+  } catch (e) {
+    notify.err("Couldn't start the pull", (e as ApiError).message);
+    return;
+  }
+  const off = jobs.subscribe((all) => {
+    const j = all[job.id];
+    if (!j || j.state === 'running') return;
+    // After the subscription returns: unsubscribing inside the first call is too early,
+    // and `off` isn't assigned yet when the pull has already finished by then.
+    setTimeout(() => off());
+    if (j.state !== 'done') return;
+    redeploy(host, project).catch((e) => notify.err(`Couldn't redeploy ${project}`, (e as ApiError).message));
+  });
+}
 
 export const jobOutput = (id: string) => get<{ job: Job; lines: Line[] }>(`/api/jobs/${encodeURIComponent(id)}`);
 

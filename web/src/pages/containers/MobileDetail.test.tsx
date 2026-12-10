@@ -10,6 +10,8 @@ import { ContainerDetail } from './Detail';
 import { LogBuffer, startMark, stopMark } from './LogsTab';
 import { SECRET_NAME } from './MobileDetail';
 import { locations } from '../files/Files';
+import { jobs, type Job } from '../../lib/jobs';
+import { pullAndRecreate } from '../../lib/run';
 
 const st = { reachable: true, dockerHost: '', agentVersion: '1.0.0', dockerVersion: '27.3.1' };
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'Content-Type': 'application/json' } });
@@ -188,5 +190,71 @@ describe('container detail on a phone', () => {
     await act(() => root.querySelector<HTMLButtonElement>('[aria-label="More actions for worker"]')!.click());
     const edit = [...root.querySelectorAll<HTMLAnchorElement>('[role=dialog] a.maction')].find((a) => a.textContent?.includes('Edit Compose file'));
     expect(edit?.getAttribute('href')).toBe('/files/edit?t=host%3Astacks&path=%2Fmedia%2Fcompose.yaml');
+  });
+});
+
+describe('container detail on a desktop', () => {
+  beforeEach(() => {
+    narrow.value = false;
+  });
+  afterEach(() => {
+    jobs.value = {};
+  });
+
+  const menu = async (root: HTMLElement) => {
+    await act(() => root.querySelector<HTMLButtonElement>('[aria-label="More actions for worker"]')!.click());
+    return [...document.querySelectorAll<HTMLButtonElement>('.menu [role=menuitem]')];
+  };
+
+  it("pulls a Compose container's image, then redeploys its project", async () => {
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      calls.push(`${init?.method ?? 'GET'} ${url}`);
+      if (url.endsWith('/containers/worker/json')) return json(inspect());
+      if (url.endsWith('/pull')) return json({ id: 'p1', state: 'running' }, 202);
+      return json({});
+    });
+    const root = await mount();
+    const items = await menu(root);
+    expect(items.map((b) => b.textContent)).toEqual(['Copy ID', 'Download logs', 'Download filesystem (.tar)', 'Pull image and recreate', 'Remove…']);
+    await act(async () => items[3].click());
+    await act(() => new Promise((r) => setTimeout(r, 0)));
+    expect(calls).toContain('POST /api/hosts/local/pull');
+    expect(calls.some((c) => c.endsWith('/redeploy'))).toBe(false);
+    // The redeploy waits for the pull to finish.
+    await act(async () => {
+      jobs.value = { p1: { id: 'p1', state: 'done' } as Job };
+    });
+    await act(() => new Promise((r) => setTimeout(r, 0)));
+    expect(calls).toContain('POST /api/hosts/local/stacks/media/redeploy');
+  });
+
+  it("leaves it out for a container that isn't part of a Compose project", async () => {
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url.endsWith('/containers/worker/json')) return json(inspect({ Config: { ...inspect().Config, Labels: {} } }));
+      return json({});
+    });
+    const root = await mount();
+    expect((await menu(root)).map((b) => b.textContent)).toEqual(['Copy ID', 'Download logs', 'Download filesystem (.tar)', 'Remove…']);
+  });
+});
+
+describe('Pull image and recreate', () => {
+  afterEach(() => {
+    jobs.value = {};
+  });
+
+  it('still redeploys when the pull has finished before the request returns', async () => {
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      calls.push(`${init?.method ?? 'GET'} ${url}`);
+      // An image that's already up to date: the job's done event beats the response.
+      if (url.endsWith('/pull')) {
+        jobs.value = { p1: { id: 'p1', state: 'done' } as Job };
+        return json({ id: 'p1', state: 'running' }, 202);
+      }
+      return json({});
+    });
+    await pullAndRecreate('local', 'acme/worker:2.3', 'media');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls).toEqual(['POST /api/hosts/local/pull', 'POST /api/hosts/local/stacks/media/redeploy']);
   });
 });

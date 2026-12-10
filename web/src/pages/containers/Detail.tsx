@@ -10,6 +10,7 @@ import { bytes, clock, duration, memPair, pct, shortId, stamp } from '../../lib/
 import { type Action, ING, isUp, kindLabel, portURL } from '../../lib/containers';
 import { type Inspect, asContainer, classify, healthTest, interval, nameOf, project, restartPolicy, shellJoin } from '../../lib/inspect';
 import { useStats } from '../../lib/useStats';
+import { pullAndRecreate } from '../../lib/run';
 import { Tabs } from '../../components/Tabs';
 import { Pill } from '../../components/Status';
 import { MenuButton } from '../../components/Menu';
@@ -204,6 +205,8 @@ export function ContainerDetail(props: { name: string; tab?: string }) {
                 { label: 'Copy ID', onSelect: () => copyText(ins.Id).then((ok) => ok && notify.ok('Copied the container ID', shortId(ins.Id))) },
                 { label: 'Download logs', onSelect: () => (location.href = hostPath(host, `containers/${encodeURIComponent(ins.Id)}/logs?download=1&tail=all&timestamps=1`)) },
                 { label: 'Download filesystem (.tar)', onSelect: () => startDownload(exportUrl(host, ins.Id), name + '.tar') },
+                // A Compose container only: recreating it means redeploying its project.
+                ...(proj ? ['sep' as const, { label: 'Pull image and recreate', onSelect: () => pullAndRecreate(host, ins.Config.Image, proj) }] : []),
                 'sep',
                 {
                   label: 'Remove…',

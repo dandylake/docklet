@@ -40,7 +40,9 @@ func TestRealDockerHealthWait(t *testing.T) {
 		del := func() { dc.Do(ctx, http.MethodDelete, "/containers/"+name, url.Values{"force": {"1"}}, nil, "") }
 		del()
 		t.Cleanup(del)
-		var made struct{ ID string `json:"Id"` }
+		var made struct {
+			ID string `json:"Id"`
+		}
 		err := dc.JSON(ctx, http.MethodPost, "/containers/create", url.Values{"name": {name}}, map[string]any{
 			"Image": "alpine:3.22",
 			"Cmd":   []string{"sh", "-c", cmd},
@@ -111,7 +113,9 @@ func TestRealDockerSelfGuard(t *testing.T) {
 	del := func() { dc.Do(ctx, http.MethodDelete, "/containers/"+name, url.Values{"force": {"1"}}, nil, "") }
 	del()
 	t.Cleanup(del)
-	var made struct{ ID string `json:"Id"` }
+	var made struct {
+		ID string `json:"Id"`
+	}
 	if err := dc.JSON(ctx, http.MethodPost, "/containers/create", url.Values{"name": {name}}, map[string]any{"Image": "alpine:3.22", "Cmd": []string{"sleep", "600"}}, &made); err != nil {
 		t.Fatal(err)
 	}

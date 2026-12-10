@@ -45,7 +45,8 @@ type NotChecked struct {
 	ID        string `json:"id"`
 	Image     string `json:"image"`
 	Project   string `json:"project,omitempty"`
-	// Reason is pinned, local, login or failed; the panel adds skipped.
+	// Reason is pinned, local, login, failed or docklet (Docklet's own container,
+	// updated on its host); the panel adds skipped.
 	Reason string `json:"reason"`
 	Detail string `json:"detail,omitempty"`
 	// SkippedTo and SkippedAt say which version was skipped, and when.

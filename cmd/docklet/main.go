@@ -137,6 +137,7 @@ func runPanel() error {
 		local = agent.New(dc, log)
 		local.EnableFiles(filesConfig(cfg))
 		local.EnableRun(rc)
+		local.SetSelf(agent.Self{Ref: rc.Self, StateDir: cfg.StateDir})
 		registry.Add(&hosts.Host{ID: hosts.LocalID, Name: "local", Local: true, Transport: hosts.InProcess(local)})
 		if st := local.Status(ctx); st.Reachable {
 			log.Info("docker reachable", "host", cfg.DockerHost, "version", st.DockerVersion, "name", st.Name)
@@ -262,7 +263,7 @@ func runConfig(cfg *config.Config) agent.RunConfig {
 		rc.HostProc = "/proc"
 	}
 	if inContainer {
-		rc.Self, _ = os.Hostname()
+		rc.Self = agent.OwnContainer()
 	}
 	return rc
 }

@@ -74,7 +74,9 @@ func runAgent(args []string) error {
 	a := agent.New(dc, log)
 	fc := filesConfig(cfg)
 	a.EnableFiles(fc)
-	a.EnableRun(runConfig(cfg))
+	rc := runConfig(cfg)
+	a.EnableRun(rc)
+	a.SetSelf(agent.Self{Ref: rc.Self, StateDir: cfg.StateDir})
 	if st := a.Status(ctx); st.Reachable {
 		log.Info("docker reachable", "host", cfg.DockerHost, "version", st.DockerVersion, "name", st.Name)
 	} else {

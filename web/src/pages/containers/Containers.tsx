@@ -4,7 +4,7 @@ import { HostSwitcher } from '../../components/HostSwitcher';
 import { type Signal, useSignal } from '@preact/signals';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { hostPath } from '../../lib/api';
-import { type Host, containerHref, currentHost, hostLabel, hosts, isAway, showingAll, withHost } from '../../lib/hosts';
+import { type Host, DOCKLET_SELF, containerHref, currentHost, hostLabel, hosts, isAway, isDocklet, showingAll, withHost } from '../../lib/hosts';
 import { query, setQuery } from '../../lib/router';
 import { live } from '../../lib/stream';
 import { type HostList, useEachHost, useHostList } from '../../lib/useHostList';
@@ -35,7 +35,7 @@ import { notify } from '../../components/Toasts';
 import { DockerUnreachable, EmptyState, LoadError, NoMatch } from '../../components/States';
 import { locationHref } from '../../lib/files';
 import { navigate } from '../../lib/router';
-import { RemoveDialog } from './RemoveDialog';
+import { RemoveDialog, openRemove } from './RemoveDialog';
 import { pauseActions } from '../../components/OfflineBanner';
 import { narrow } from '../../lib/viewport';
 import { MobileContainers } from './MobileContainers';
@@ -95,7 +95,8 @@ export function useRowTools(host: string, reload: () => Promise<void>): RowTools
     reload();
   };
   const groupAct = async (items: Container[], a: Action, label: string) => {
-    const todo = items.filter((c) => (a === 'stop' ? isUp(c.kind) || c.kind === 'crashloop' : true));
+    // Stop all leaves Docklet running: it can't stop itself.
+    const todo = items.filter((c) => (a === 'stop' ? (isUp(c.kind) || c.kind === 'crashloop') && !isDocklet(host, c.id) : true));
     if (!todo.length) {
       notify.info(`Nothing running in ${label}`);
       return;
@@ -123,6 +124,11 @@ function containerColumns(host: string, t: RowTools, remove: (cs: Container[]) =
           <a href={containerHref(c.name, undefined, host)} style="font-weight: 500">
             {c.name}
           </a>
+          {isDocklet(host, c.id) ? (
+            <span class="chip" style="margin-left: 8px" title={DOCKLET_SELF}>
+              Docklet
+            </span>
+          ) : null}
           <div class="sub">{c.image}</div>
         </>
       ),
@@ -201,6 +207,7 @@ function containerColumns(host: string, t: RowTools, remove: (cs: Container[]) =
       cell: (c) => {
         const up = isUp(c.kind) || c.kind === 'crashloop';
         const a: Action = up ? 'stop' : 'start';
+        const self = isDocklet(host, c.id);
         return (
           <>
             <a class="btn row" href={containerHref(c.name, 'logs', host)}>
@@ -215,7 +222,7 @@ function containerColumns(host: string, t: RowTools, remove: (cs: Container[]) =
                 Files
               </button>
             )}
-            <button type="button" class="btn row" style="min-width: 54px" disabled={!!t.busy[c.id]} onClick={() => t.act(c, a)}>
+            <button type="button" class="btn row" style="min-width: 54px" disabled={!!t.busy[c.id] || (self && up)} title={self && up ? DOCKLET_SELF : undefined} onClick={() => t.act(c, a)}>
               {t.busy[c.id] === a ? <span class="spinner" aria-label={ING[a]} /> : up ? 'Stop' : 'Start'}
             </button>
             <MenuButton
@@ -224,7 +231,7 @@ function containerColumns(host: string, t: RowTools, remove: (cs: Container[]) =
                 { label: 'Restart', onSelect: () => t.act(c, 'restart'), disabled: !!t.busy[c.id] },
                 { label: 'Details', onSelect: () => navigate(containerHref(c.name, 'details', host)) },
                 'sep',
-                { label: 'Remove…', danger: true, onSelect: () => remove([c]) },
+                { label: 'Remove…', danger: true, onSelect: () => remove([c]), disabled: self, title: self ? DOCKLET_SELF : undefined },
               ]}
             />
           </>
@@ -280,7 +287,7 @@ return keys.map((k) => {
 
 /** The selected containers' bulk Start, Stop or Restart; ones already there are skipped. */
 export async function bulkAction(host: string, chosen: Container[], a: Action, setBusy: RowTools['setBusy'], reload: () => unknown) {
-  const todo = chosen.filter((c) => (a === 'start' ? !isUp(c.kind) : a === 'stop' ? isUp(c.kind) || c.kind === 'crashloop' : true));
+  const todo = chosen.filter((c) => (a === 'start' ? !isUp(c.kind) : a === 'stop' ? (isUp(c.kind) || c.kind === 'crashloop') && !isDocklet(host, c.id) : true));
   if (!todo.length) {
     notify.info(a === 'start' ? 'Already running' : a === 'stop' ? 'Already stopped' : 'Nothing to do');
     return;
@@ -337,8 +344,9 @@ function HostContainers() {
 
   const bulk = (a: Action) => bulkAction(host, (all ?? []).filter((c) => selection.value.has(c.id)), a, setBusy, list.reload);
 
-  const remove = (cs: Container[]) =>
-    openDialog((close) => (
+  const remove = (sel: Container[]) =>
+    openRemove(host, sel, (cs) =>
+      openDialog((close) => (
       <RemoveDialog
         host={host}
         containers={cs}
@@ -350,7 +358,8 @@ function HostContainers() {
           list.reload();
         }}
       />
-    ));
+    )),
+  );
 
   const columns = containerColumns(host, tools, remove);
 

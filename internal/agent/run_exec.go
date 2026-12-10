@@ -55,6 +55,10 @@ func (a *Agent) handleRunExec(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, httpx.Errorf(http.StatusNotImplemented, "no_run", "This agent can't run commands."))
 		return
 	}
+	if req.Mode == "compose" && a.isSelfProject(r.Context(), req.Project) {
+		httpx.Fail(w, selfError("deploy over its own Compose project"))
+		return
+	}
 	var p *Preview
 	var err error
 	switch req.Mode {
@@ -114,6 +118,10 @@ func (a *Agent) handleStackUp(w http.ResponseWriter, r *http.Request) {
 	project := r.PathValue("project")
 	if err := run.ValidProject(project); err != nil {
 		httpx.Fail(w, httpx.Errorf(http.StatusBadRequest, "invalid", err.Error()))
+		return
+	}
+	if a.isSelfProject(r.Context(), project) {
+		httpx.Fail(w, selfError("redeploy its own Compose project"))
 		return
 	}
 	stacks, err := a.stacksDir()

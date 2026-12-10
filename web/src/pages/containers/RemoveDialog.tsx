@@ -8,6 +8,7 @@ import { ConfirmDialog } from '../../components/Dialog';
 import { Checkbox } from '../../components/form';
 import { Pill } from '../../components/Status';
 import { notify } from '../../components/Toasts';
+import { DOCKLET_SELF, isDocklet } from '../../lib/hosts';
 
 interface Mount {
   Type: string;
@@ -21,8 +22,18 @@ interface VolUse {
 
 const ANON = /^[0-9a-f]{64}$/;
 
+/**
+ * Opens Remove for a selection, leaving Docklet's own container out: it can't remove
+ * itself. With nothing else selected it says so instead.
+ */
+export function openRemove(host: string, cs: Container[], open: (cs: Container[]) => void) {
+  if (cs.length && cs.every((c) => isDocklet(host, c.id))) notify.info("Docklet can't remove itself", DOCKLET_SELF);
+  else open(cs);
+}
+
 export function RemoveDialog(props: { host: string; containers: Container[]; onClose: () => void; onRemoved?: () => void }) {
-  const list = props.containers;
+  const list = props.containers.filter((c) => !isDocklet(props.host, c.id));
+  const kept = props.containers.filter((c) => isDocklet(props.host, c.id));
   const one = list.length === 1 ? list[0] : null;
   const up = list.filter((c) => isUp(c.kind) || c.kind === 'crashloop');
   const [vols, setVols] = useState<VolUse[] | null>(null);
@@ -93,6 +104,11 @@ export function RemoveDialog(props: { host: string; containers: Container[]; onC
           ? `The container will be ${up.length ? 'stopped and ' : ''}deleted. Its image (${one.image}) stays.`
           : `These containers will be deleted${up.length ? `, stopping the ${up.length} that ${up.length === 1 ? 'is' : 'are'} running first` : ''}. Their images stay.`}
       </p>
+      {kept.length ? (
+        <p class="muted" style="font-size: 12px">
+          {kept.map((c) => c.name).join(', ')} stays: it's Docklet itself, which can't remove itself.
+        </p>
+      ) : null}
       {!one ? (
         <div class="inset" style="max-height: 180px; overflow: auto">
           {list.map((c) => {

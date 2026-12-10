@@ -32,6 +32,9 @@ type Ctr struct {
 	mounts []docker.Mount
 }
 
+// ID is the container's full ID.
+func (c *Ctr) ID() string { return c.id }
+
 // execTimeout bounds one file operation in a container.
 const execTimeout = 30 * time.Second
 

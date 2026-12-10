@@ -30,6 +30,7 @@ describe('image updates', () => {
 
   it('says why an image was not checked', () => {
     expect(whyNotChecked({ container: 'm', id: '', image: '', reason: 'pinned' })).toBe('Pinned by digest, never checked');
+    expect(whyNotChecked({ container: 'docklet', id: '', image: '', reason: 'docklet' })).toBe('Docklet itself: update it on the host with docker compose pull');
     expect(whyNotChecked({ container: 'p', id: '', image: '', reason: 'skipped', skippedTo: '2024.10', skippedAt: Date.now() })).toBe('Skipped 2024.10 today');
   });
 });

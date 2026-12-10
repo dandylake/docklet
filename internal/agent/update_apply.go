@@ -110,6 +110,10 @@ func (a *Agent) handleUpdateApply(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, httpx.Errorf(http.StatusBadRequest, "invalid", "Which container, and which image?"))
 		return
 	}
+	if a.isSelf(r.Context(), req.Container) {
+		httpx.Fail(w, selfError("update its own image"))
+		return
+	}
 	// Finish even if the caller goes away: half an update is worse than a whole one.
 	ctx := context.WithoutCancel(r.Context())
 	lines := make(chan any, 16)
@@ -566,6 +570,10 @@ func (a *Agent) handleUpdateRollback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := context.WithoutCancel(r.Context())
+	if a.isSelf(ctx, req.Container) {
+		httpx.Fail(w, selfError("roll back its own image"))
+		return
+	}
 	c, err := a.inspect(ctx, req.Container)
 	if err != nil {
 		httpx.Fail(w, dockerError(err))
@@ -622,6 +630,10 @@ func (a *Agent) handleUpdateUnpin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
+	if a.isSelf(ctx, req.Container) {
+		httpx.Fail(w, selfError("recreate its own container"))
+		return
+	}
 	c, err := a.inspect(ctx, req.Container)
 	if err != nil {
 		httpx.Fail(w, dockerError(err))

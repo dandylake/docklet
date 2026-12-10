@@ -5,7 +5,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { type ApiError, dockerPath, hostPath, post } from '../../lib/api';
-import { containerHref, withHost } from '../../lib/hosts';
+import { DOCKLET_SELF, containerHref, isDocklet, withHost } from '../../lib/hosts';
 import { navigate } from '../../lib/router';
 import { copyText, useTick } from '../../lib/hooks';
 import { bytes, clock, duration, int, pct, plural, shortId, stamp } from '../../lib/format';
@@ -78,6 +78,7 @@ export function MobileDetail(props: { host: string; name: string; tab: string; i
   };
   const toggle: Action = kind === 'paused' ? 'unpause' : up || kind === 'crashloop' ? 'stop' : 'start';
   const toggleLabel = { stop: 'Stop', start: 'Start', unpause: 'Resume' }[toggle as 'stop' | 'start' | 'unpause'];
+  const self = isDocklet(host, ins.Id);
   const sub = [ins.Config.Image, proj, ins.RestartCount ? plural(ins.RestartCount, 'restart') : ''].filter(Boolean).join(' · ');
 
   const head = (
@@ -104,7 +105,7 @@ export function MobileDetail(props: { host: string; name: string; tab: string; i
           {busy === 'restart' ? <span class="spinner" aria-hidden="true" /> : <RefreshIcon size={16} />}
           Restart
         </button>
-        <button type="button" disabled={!!busy} onClick={() => act(toggle)}>
+        <button type="button" disabled={!!busy || (self && toggle === 'stop')} title={self && toggle === 'stop' ? DOCKLET_SELF : undefined} onClick={() => act(toggle)}>
           {busy === toggle ? <span class="spinner" aria-hidden="true" /> : toggle === 'stop' ? <StopIcon size={16} /> : <PlayIcon size={16} />}
           {toggleLabel}
         </button>
@@ -134,7 +135,15 @@ export function MobileDetail(props: { host: string; name: string; tab: string; i
     <MobilePage title={name} head={head} class={'mctr' + (fill ? ' mfill' : '')}>
       {tab === 'logs' ? <MobileLogs host={host} id={ins.Id} name={name} /> : null}
       {tab === 'stats' ? <MobileStats ins={ins} points={props.points} running={up} /> : null}
-      {tab === 'console' ? <MobileConsole host={host} ins={ins} name={name} kind={kind} running={kind !== 'paused' && up} /> : null}
+      {tab === 'console' && self ? (
+        <div class="mbanner" role="status">
+          <span>
+            <b>No console for Docklet itself</b>
+            <span>A command here could stop Docklet, and with it this page. Run it on the host instead, with docker exec.</span>
+          </span>
+        </div>
+      ) : null}
+      {tab === 'console' && !self ? <MobileConsole host={host} ins={ins} name={name} kind={kind} running={kind !== 'paused' && up} /> : null}
       {tab === 'details' ? <MobileDetails host={host} ins={ins} /> : null}
     </MobilePage>
   );
@@ -156,6 +165,9 @@ function composeFileHref(host: string, ins: Inspect): string | null {
 function openMore(host: string, ins: Inspect, reload: () => void) {
   const name = nameOf(ins);
   const proj = project(ins);
+  // Docklet itself: no recreate, rename or remove from the panel.
+  const self = isDocklet(host, ins.Id);
+  const notSelf = self ? { disabled: true, note: "It's Docklet itself: do that on the host" } : {};
   const edit = composeFileHref(host, ins);
   const actions: SheetAction[] = [];
   if (proj) {
@@ -163,18 +175,19 @@ function openMore(host: string, ins: Inspect, reload: () => void) {
       edit
         ? { label: 'Edit Compose file', icon: <PencilIcon size={18} />, href: edit }
         : { label: 'Edit Compose file', icon: <PencilIcon size={18} />, disabled: true, note: "Its folder isn't one Docklet can open" },
-      { label: 'Pull image and recreate', icon: <DownloadIcon size={18} />, onSelect: () => pullAndRecreate(host, ins.Config.Image, proj) },
     );
+    if (!self) actions.push({ label: 'Pull image and recreate', icon: <DownloadIcon size={18} />, onSelect: () => pullAndRecreate(host, ins.Config.Image, proj) });
   }
   actions.push(
     { label: 'Download logs', icon: <MenuLinesIcon size={18} />, href: hostPath(host, `containers/${encodeURIComponent(ins.Id)}/logs?download=1&tail=all&timestamps=1`) },
     { label: 'Download filesystem (.tar)', icon: <DownloadIcon size={18} />, onSelect: () => startDownload(exportUrl(host, ins.Id), name + '.tar') },
     { label: 'Copy ID', icon: <CopyIcon size={18} />, onSelect: () => copyText(ins.Id).then((ok) => ok && notify.ok('Copied the container ID', shortId(ins.Id))) },
-    { label: 'Rename', icon: <PencilIcon size={18} />, onSelect: () => openDialog((close) => <RenameDialog host={host} ins={ins} onClose={close} onDone={reload} />) },
+    { label: 'Rename', icon: <PencilIcon size={18} />, onSelect: () => openDialog((close) => <RenameDialog host={host} ins={ins} onClose={close} onDone={reload} />), ...notSelf },
     {
       label: 'Remove…',
       icon: <TrashIcon size={18} />,
       danger: true,
+      ...notSelf,
       onSelect: () => openDialog((close) => <RemoveDialog host={host} containers={[asContainer(ins)]} onClose={close} onRemoved={() => navigate(withHost('/containers', host))} />),
     },
   );

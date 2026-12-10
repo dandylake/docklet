@@ -142,6 +142,11 @@ func (a *Agent) handleExec(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, dockerError(err))
 		return
 	}
+	// Its console could stop it (kill 1) or change it.
+	if s := a.self(r.Context()); s != nil && ins.ID == s.ID {
+		httpx.Fail(w, selfError("run console commands in its own container"))
+		return
+	}
 	if !ins.State.Running || ins.State.Paused {
 		httpx.Fail(w, httpx.Errorf(http.StatusConflict, "not_running", "The container isn't running, so it can't run commands."))
 		return

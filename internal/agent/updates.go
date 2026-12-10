@@ -89,6 +89,7 @@ func (a *Agent) CheckUpdates(ctx context.Context) (*UpdateCheck, error) {
 	}
 	out := &UpdateCheck{At: time.Now().UnixMilli(), Updates: []ImageUpdate{}, NotChecked: []UpdateNotCheck{}, Backups: a.backupsDir()}
 	var items []checkItem
+	self := a.self(ctx)
 	for _, s := range list {
 		if s.Labels[HelperLabel] == "true" {
 			continue
@@ -102,6 +103,8 @@ func (a *Agent) CheckUpdates(ctx context.Context) (*UpdateCheck, error) {
 		nc := UpdateNotCheck{Container: strings.TrimPrefix(c.Name, "/"), ID: c.ID, Image: c.Config.Image, Project: c.Config.Labels[composeProject]}
 		ref, err := registry.Parse(c.Config.Image)
 		switch {
+		case self != nil && c.ID == self.ID:
+			nc.Reason = "docklet" // updated on the host, never from the panel
 		case err != nil || strings.HasPrefix(c.Config.Image, "sha256:"):
 			nc.Reason, nc.Detail = "local", "Runs an image by its ID, with no name to check"
 		case ref.Digest != "":

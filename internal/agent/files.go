@@ -177,13 +177,22 @@ func (a *Agent) openLocation(ctx context.Context, t string) (*opened, error) {
 		}
 		return nil, httpx.Errorf(http.StatusNotFound, "no_location", "There's no folder called "+ref.Name+" on this host.")
 	case "vol":
-		return a.openVolume(ctx, ref)
+		o, err := a.openVolume(ctx, ref)
+		// Docklet's state: its account, sessions and hosts' credentials.
+		if s := a.self(ctx); err == nil && s != nil && s.Volume == ref.Name {
+			o.Location = files.Protected(o.Location)
+		}
+		return o, err
 	default:
 		c, err := files.OpenContainer(ctx, a.dc, ref.Name)
 		if err != nil {
 			return nil, fsError(err)
 		}
-		return &opened{Location: c, ref: ref}, nil
+		o := &opened{Location: c, ref: ref}
+		if s := a.self(ctx); s != nil && s.ID == c.ID() {
+			o.Location = files.Protected(c)
+		}
+		return o, nil
 	}
 }
 
@@ -782,6 +791,8 @@ func fsError(err error) error {
 		return e(http.StatusBadRequest, "invalid", "That isn't a valid name or path.")
 	case errors.Is(err, files.ErrRoot):
 		return e(http.StatusBadRequest, "root", "The top of a location can't be renamed or deleted.")
+	case errors.Is(err, files.ErrProtected):
+		return selfError("change its own files")
 	case errors.Is(err, files.ErrReadOnly):
 		return e(http.StatusConflict, "read_only", name+" is on a read-only filesystem.")
 	case errors.Is(err, files.ErrNotRunning):

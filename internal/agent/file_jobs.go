@@ -254,6 +254,9 @@ func (a *Agent) prepareTransfer(ctx context.Context, req FileJobRequest, verb st
 		}
 	}
 	fail := func(err error) (*transfer, func(), error) { done(); return nil, nil, err }
+	if files.IsProtected(dst.Location) || verb == "move" && files.IsProtected(src.Location) {
+		return fail(files.ErrProtected)
+	}
 	if e, err := dst.Stat(ctx, to); err != nil {
 		return fail(err)
 	} else if !e.IsDir() {
@@ -408,6 +411,10 @@ func (a *Agent) prepareDelete(ctx context.Context, req FileJobRequest) (jobRun, 
 	if err != nil {
 		return nil, nil, err
 	}
+	if files.IsProtected(loc.Location) {
+		loc.done()
+		return nil, nil, files.ErrProtected
+	}
 	return func(ctx context.Context, p *jobProgress) (*FileJobResult, error) {
 		// A delete always finishes: half a delete is worse than a whole one.
 		ctx = context.WithoutCancel(ctx)
@@ -544,6 +551,10 @@ func (a *Agent) prepareCompress(ctx context.Context, req FileJobRequest) (jobRun
 	loc, err := a.openLocation(ctx, req.T)
 	if err != nil {
 		return nil, nil, err
+	}
+	if files.IsProtected(loc.Location) {
+		loc.done()
+		return nil, nil, files.ErrProtected
 	}
 	out := path.Join(req.Dir, req.Name)
 	if _, err := loc.Stat(ctx, out); err == nil {

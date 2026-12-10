@@ -22,6 +22,8 @@ export interface HostStatus {
   /** Percent of the whole machine. */
   cpu?: number;
   memUsed?: number;
+  /** Docklet's own container on this machine (the panel, or this host's agent). */
+  self?: string;
 }
 
 /** local for the built-in agent; a remote agent's link otherwise. */
@@ -153,6 +155,19 @@ export function watchHosts() {
 export function hostById(id: string) {
   return hosts.value?.find((h) => h.id === id);
 }
+
+/**
+ * Whether a container is Docklet's own on that host: the panel, or the host's agent.
+ * Docklet never stops, removes or updates itself; its agent refuses, and pages
+ * don't offer it.
+ */
+export function isDocklet(host: string, id: string): boolean {
+  const self = hostById(host)?.status?.self;
+  return !!self && self === id;
+}
+
+/** Why a Docklet container's Stop, Remove and the like are unavailable. */
+export const DOCKLET_SELF = 'This is Docklet itself. Stop, remove or update it on the host, with docker compose.';
 
 /** The name pages show for a host: the one it was given, else its id. */
 export function hostLabel(id: string) {

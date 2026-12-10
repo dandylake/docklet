@@ -45,6 +45,8 @@ type Agent struct {
 	fs      *fileState // see files.go
 	run     *RunConfig // see run.go; nil until EnableRun
 	notices *notices   // see notices.go
+
+	selfState // Docklet's own container, see self.go
 }
 
 // New returns an agent for the given Docker client.
@@ -165,6 +167,10 @@ func (a *Agent) passthrough() http.Handler {
 				return
 			}
 		}
+		if err := a.guardDocker(r, p); err != nil {
+			httpx.Fail(w, err)
+			return
+		}
 		switch {
 		case r.Method == http.MethodGet && containerList.MatchString(p):
 			a.listContainers(w, r)
@@ -224,6 +230,9 @@ type Status struct {
 	Running    int     `json:"running"`
 	CPU        float64 `json:"cpu"`
 	MemUsed    uint64  `json:"memUsed,omitempty"`
+	// Self is Docklet's own container on this machine (the panel's, or this agent's),
+	// which the panel can't stop, remove or update; empty when there's none.
+	Self string `json:"self,omitempty"`
 }
 
 // Status pings Docker and returns cached engine info.
@@ -236,6 +245,9 @@ func (a *Agent) Status(ctx context.Context) Status {
 		return st
 	}
 	st.Reachable = true
+	if s := a.self(ctx); s != nil {
+		st.Self = s.ID
+	}
 	a.infoMu.Lock()
 	defer a.infoMu.Unlock()
 	if time.Since(a.infoAt) > time.Minute || a.info.Name == "" {

@@ -38,6 +38,8 @@ docker compose pull && docker compose up -d
 
 Docklet never updates itself. Your account and settings are kept in the `docklet_state` volume.
 
+The panel also won't stop, remove or update Docklet's own containers, the panel's or an agent's, or change their files or the state volume, so it can't cut itself off. Do those on the host with `docker compose`. Restarting from the panel is fine.
+
 Once a day Docklet asks GitHub whether a newer release exists, and Settings → General shows the answer. It's a single request to GitHub's releases API with the user agent `Docklet`: no version, no install ID, nothing else. Turn off "Check daily for new releases" there and Docklet makes no outside requests of its own (image pulls are Docker's, when you ask for them).
 
 The image tag in `docker-compose.yml` decides which version you get:

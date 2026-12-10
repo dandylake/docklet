@@ -109,6 +109,9 @@ func (a *Agent) createUpload(w http.ResponseWriter, r *http.Request, req UploadR
 		return err
 	}
 	defer loc.done()
+	if files.IsProtected(loc.Location) {
+		return files.ErrProtected
+	}
 	if e, err := loc.Stat(ctx, dir); err != nil {
 		return err
 	} else if !e.IsDir() {

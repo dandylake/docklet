@@ -2,7 +2,7 @@
 // Details tabs, and the health check, ports, mounts, networks and labels sidebar.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ApiError, dockerPath, get, hostPath } from '../../lib/api';
-import { containerHref, currentHost, hostById, hostLabel, manyHosts, withHost } from '../../lib/hosts';
+import { DOCKLET_SELF, containerHref, currentHost, hostById, hostLabel, isDocklet, manyHosts, withHost } from '../../lib/hosts';
 import { live } from '../../lib/stream';
 import { navigate } from '../../lib/router';
 import { copyText, useTick } from '../../lib/hooks';
@@ -138,6 +138,8 @@ export function ContainerDetail(props: { name: string; tab?: string }) {
   const name = nameOf(ins);
   const k = kindLabel(c);
   const proj = project(ins);
+  // Docklet itself: it doesn't stop, remove, update or take console commands from the panel.
+  const self = isDocklet(host, ins.Id);
   const tab = TABS.some((t) => t.key === props.tab) ? props.tab! : 'logs';
   const last = points.length ? points[points.length - 1].s : undefined;
   const limit = ins.HostConfig.Memory ?? 0;
@@ -185,7 +187,7 @@ export function ContainerDetail(props: { name: string; tab?: string }) {
               {busy === 'restart' ? <span class="spinner" aria-hidden="true" /> : null}
               Restart
             </button>
-            <button type="button" class="btn" disabled={!!busy} onClick={() => act(toggle)}>
+            <button type="button" class="btn" disabled={!!busy || (self && toggle === 'stop')} title={self && toggle === 'stop' ? DOCKLET_SELF : undefined} onClick={() => act(toggle)}>
               {busy === toggle ? <span class="spinner" aria-hidden="true" /> : null}
               {toggleLabel}
             </button>
@@ -206,11 +208,13 @@ export function ContainerDetail(props: { name: string; tab?: string }) {
                 { label: 'Download logs', onSelect: () => (location.href = hostPath(host, `containers/${encodeURIComponent(ins.Id)}/logs?download=1&tail=all&timestamps=1`)) },
                 { label: 'Download filesystem (.tar)', onSelect: () => startDownload(exportUrl(host, ins.Id), name + '.tar') },
                 // A Compose container only: recreating it means redeploying its project.
-                ...(proj ? ['sep' as const, { label: 'Pull image and recreate', onSelect: () => pullAndRecreate(host, ins.Config.Image, proj) }] : []),
+                ...(proj && !self ? ['sep' as const, { label: 'Pull image and recreate', onSelect: () => pullAndRecreate(host, ins.Config.Image, proj) }] : []),
                 'sep',
                 {
                   label: 'Remove…',
                   danger: true,
+                  disabled: self,
+                  title: self ? DOCKLET_SELF : undefined,
                   onSelect: () => openDialog((close) => <RemoveDialog host={host} containers={[c]} onClose={close} onRemoved={() => navigate('/containers')} />),
                 },
               ]}
@@ -230,7 +234,12 @@ export function ContainerDetail(props: { name: string; tab?: string }) {
         <section class="tools" aria-label="Container tools">
           <Tabs label="Container tools" current={tab} items={TABS.map((t) => ({ ...t, href: containerHref(props.name, t.key === 'logs' ? undefined : t.key) }))} />
           {tab === 'logs' ? <LogsTab host={host} id={ins.Id} name={name} /> : null}
-          {tab === 'console' ? <ConsoleTab host={host} id={ins.Id} name={name} running={kind !== 'paused' && up} defaultUser={ins.Config.User || 'root'} defaultDir={ins.Config.WorkingDir || '/'} /> : null}
+          {tab === 'console' && self ? (
+            <EmptyState title="No console for Docklet itself">
+              A command here could stop Docklet, and with it this page. Run it on the host instead, with docker exec.
+            </EmptyState>
+          ) : null}
+          {tab === 'console' && !self ? <ConsoleTab host={host} id={ins.Id} name={name} running={kind !== 'paused' && up} defaultUser={ins.Config.User || 'root'} defaultDir={ins.Config.WorkingDir || '/'} /> : null}
           {tab === 'stats' ? <StatsTab points={points} running={up} name={name} memLimit={limit} /> : null}
           {tab === 'details' ? <DetailsTab ins={ins} /> : null}
         </section>

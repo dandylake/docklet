@@ -185,3 +185,63 @@ describe('Containers on a phone', () => {
     expect(root.querySelector('.mgroup')!.querySelector('.mgcard')).toBeNull();
   });
 });
+
+describe('Docklet itself in the list', () => {
+  beforeEach(() => {
+    list.push(ctr('docklet', 'running', 'docklet'));
+    hosts.value = [{ id: 'local', name: 'homelab-01', local: true, state: 'local', status: { ...st, self: 'docklet' } }];
+  });
+  const posts = () => calls.filter((c) => c.startsWith('POST'));
+  const settle = () => act(() => new Promise((r) => setTimeout(r, 0)));
+
+  it("on a phone, doesn't offer to stop, remove or open a console in it", async () => {
+    const root = await mount();
+    const row = [...root.querySelectorAll('.mcrow')].find((r) => r.querySelector('.mcname b')!.textContent === 'docklet')!;
+    expect(row.querySelector('.mcname .pill')!.textContent).toBe('Docklet');
+    await act(() => root.querySelector<HTMLButtonElement>('[aria-label="More actions for docklet"]')!.click());
+    const items = [...root.querySelectorAll<HTMLButtonElement>('[role=dialog] .maction')];
+    const off = items.filter((b) => b.disabled || b.getAttribute('aria-disabled') === 'true').map((b) => b.firstChild!.nextSibling!.firstChild!.textContent);
+    expect(off).toEqual(['Stop', 'Console', 'Remove…']);
+    // Restart is fine: Docker brings it back.
+    expect(items[0].disabled).toBe(false);
+  });
+
+  it('leaves it out of a bulk Stop and Remove', async () => {
+    const root = await mount();
+    await act(() => [...root.querySelectorAll<HTMLButtonElement>('.mhbtn')].find((b) => b.textContent === 'Select')!.click());
+    await act(() => root.querySelector<HTMLButtonElement>('[aria-label="Select docklet"]')!.click());
+    const bar = () => [...root.querySelectorAll<HTMLButtonElement>('.mabrow button')];
+    // Docklet alone: nothing to stop, and Remove opens nothing.
+    await act(async () => bar()[1].click());
+    await settle();
+    expect(posts()).toEqual([]);
+    await act(() => bar()[3].click());
+    expect(root.querySelector('[role=dialog]')).toBeNull();
+    // With another: that one goes, Docklet stays and the dialog says so.
+    await act(() => root.querySelector<HTMLButtonElement>('[aria-label="Select postgres"]')!.click());
+    await act(async () => bar()[1].click());
+    await settle();
+    expect(posts()).toEqual(['POST /api/hosts/local/docker/containers/postgres/stop']);
+    await act(() => bar()[3].click());
+    const dialog = root.querySelector('[role=dialog]')!;
+    expect(dialog.querySelector('h2')!.textContent).toBe('Remove postgres?');
+    expect(dialog.textContent).toContain("docklet stays: it's Docklet itself");
+  });
+
+  it("on a desktop, marks it and doesn't offer Stop or Remove", async () => {
+    narrow.value = false;
+    const root = await mount();
+    const row = [...root.querySelectorAll('tr')].find((r) => r.querySelector('a')?.textContent === 'docklet')!;
+    expect(row.querySelector('.chip')!.textContent).toBe('Docklet');
+    const stop = [...row.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Stop')!;
+    expect(stop.disabled).toBe(true);
+    await act(() => row.querySelector<HTMLButtonElement>('[aria-label="More actions for docklet"]')!.click());
+    const remove = [...document.querySelectorAll<HTMLButtonElement>('.menu [role=menuitem]')].find((b) => b.textContent === 'Remove…')!;
+    expect(remove.disabled).toBe(true);
+    // Its project's Stop all stops nothing: Docklet is all there is.
+    const group = [...root.querySelectorAll('tr')].find((r) => r.textContent?.startsWith('docklet') && r.textContent.includes('Compose project'))!;
+    await act(async () => [...group.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Stop all')!.click());
+    await settle();
+    expect(posts()).toEqual([]);
+  });
+});

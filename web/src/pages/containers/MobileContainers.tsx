@@ -6,7 +6,7 @@
 import { useSignal } from '@preact/signals';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { hostPath } from '../../lib/api';
-import { containerHref, currentHost, hostLabel, withHost } from '../../lib/hosts';
+import { containerHref, currentHost, hostLabel, isDocklet, withHost } from '../../lib/hosts';
 import { query, setQuery } from '../../lib/router';
 import { useHostList } from '../../lib/useHostList';
 import { useTick } from '../../lib/hooks';
@@ -23,7 +23,7 @@ import { openDialog } from '../../components/Dialog';
 import { DockerUnreachable, LoadError } from '../../components/States';
 import { FolderIcon, MenuLinesIcon, PlayIcon, RefreshIcon, StopIcon, TerminalIcon, TrashIcon } from '../../components/icons';
 import { type RowTools, bulkAction, useRowTools } from './Containers';
-import { RemoveDialog } from './RemoveDialog';
+import { RemoveDialog, openRemove } from './RemoveDialog';
 
 const CHIPS: { value: StateFilter; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -111,8 +111,9 @@ export function MobileContainers() {
     else s.delete(c.id);
     selection.value = s;
   };
-  const remove = (cs: Container[]) =>
-    openDialog((close) => (
+  const remove = (sel: Container[]) =>
+    openRemove(host, sel, (cs) =>
+      openDialog((close) => (
       <RemoveDialog
         host={host}
         containers={cs}
@@ -124,7 +125,8 @@ export function MobileContainers() {
           list.reload();
         }}
       />
-    ));
+    )),
+  );
   const chosen = (all ?? []).filter((c) => selection.value.has(c.id));
   const n = chosen.length;
 
@@ -266,18 +268,21 @@ function Row(props: { host: string; c: Container; tools: RowTools; selecting: bo
   const near = up && stats && c.memLimit > 0 && stats.mem / c.memLimit >= 0.8;
   const stop: Action = canStop(c) ? 'stop' : 'start';
   const href = containerHref(c.name, undefined, host);
+  // Docklet itself: it can't stop, remove or run console commands in itself.
+  const self = isDocklet(host, c.id);
+  const notSelf = self ? { disabled: true, note: "It's Docklet itself: do that on the host" } : {};
 
   const actions = (): SheetAction[] => [
     { label: 'Restart', icon: <RefreshIcon size={18} />, disabled: !!tools.busy[c.id], onSelect: () => tools.act(c, 'restart') },
     stop === 'stop'
-      ? { label: 'Stop', icon: <StopIcon size={18} />, disabled: !!tools.busy[c.id], onSelect: () => tools.act(c, 'stop') }
+      ? { label: 'Stop', icon: <StopIcon size={18} />, disabled: !!tools.busy[c.id], onSelect: () => tools.act(c, 'stop'), ...notSelf }
       : { label: 'Start', icon: <PlayIcon size={18} />, disabled: !!tools.busy[c.id], onSelect: () => tools.act(c, 'start') },
     { label: 'Logs', icon: <MenuLinesIcon size={18} />, href: containerHref(c.name, 'logs', host) },
-    { label: 'Console', icon: <TerminalIcon size={18} />, href: containerHref(c.name, 'console', host) },
+    self ? { label: 'Console', icon: <TerminalIcon size={18} />, ...notSelf } : { label: 'Console', icon: <TerminalIcon size={18} />, href: containerHref(c.name, 'console', host) },
     c.state === 'running'
       ? { label: 'Files', icon: <FolderIcon size={18} />, href: locationHref('ctr:' + c.id, '/', host) }
       : { label: 'Files', icon: <FolderIcon size={18} />, disabled: true, note: 'Start it to browse its files' },
-    { label: 'Remove…', icon: <TrashIcon size={18} />, danger: true, onSelect: props.onRemove },
+    { label: 'Remove…', icon: <TrashIcon size={18} />, danger: true, onSelect: props.onRemove, ...notSelf },
   ];
 
   const right = busy ? (
@@ -301,6 +306,7 @@ function Row(props: { host: string; c: Container; tools: RowTools; selecting: bo
       <span class="mctext">
         <span class="mcname">
           <b>{c.name}</b>
+          {self ? <span class="pill gray">Docklet</span> : null}
           {c.kind !== 'running' ? <span class={'pill ' + k.tone}>{c.kind === 'oom' ? 'Out of memory' : k.word}</span> : null}
         </span>
         <span class="mcsub">
@@ -327,7 +333,7 @@ function Row(props: { host: string; c: Container; tools: RowTools; selecting: bo
       actions={[
         { label: 'Restart', icon: <RefreshIcon size={18} />, disabled: !!busy, onSelect: () => tools.act(c, 'restart') },
         stop === 'stop'
-          ? { label: 'Stop', icon: <StopIcon size={18} />, danger: true, disabled: !!busy, onSelect: () => tools.act(c, 'stop') }
+          ? { label: 'Stop', icon: <StopIcon size={18} />, danger: true, disabled: !!busy || self, onSelect: () => tools.act(c, 'stop') }
           : { label: 'Start', icon: <PlayIcon size={18} />, disabled: !!busy, onSelect: () => tools.act(c, 'start') },
       ]}
     >

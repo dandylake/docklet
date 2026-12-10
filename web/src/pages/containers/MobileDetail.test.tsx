@@ -258,3 +258,38 @@ describe('Pull image and recreate', () => {
     expect(calls).toEqual(['POST /api/hosts/local/pull', 'POST /api/hosts/local/stacks/media/redeploy']);
   });
 });
+
+describe("Docklet's own container page", () => {
+  beforeEach(() => {
+    hosts.value = [{ id: 'local', name: 'homelab-01', local: true, state: 'local', status: { ...st, self: 'abc123def4567890' } }];
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url.endsWith('/containers/worker/json')) return json(inspect({ State: { ...inspect().State, Status: 'running', Running: true, Restarting: false } }));
+      return json({});
+    });
+  });
+
+  it("on a desktop, has no Stop, Remove, Pull image and recreate or console", async () => {
+    narrow.value = false;
+    const root = await mount('console');
+    const stop = [...root.querySelectorAll<HTMLButtonElement>('.buttons > button')].find((b) => b.textContent === 'Stop')!;
+    expect(stop.disabled).toBe(true);
+    expect(root.querySelector('.empty h3')!.textContent).toBe('No console for Docklet itself');
+    await act(() => root.querySelector<HTMLButtonElement>('[aria-label="More actions for worker"]')!.click());
+    const items = [...document.querySelectorAll<HTMLButtonElement>('.menu [role=menuitem]')];
+    expect(items.map((b) => b.textContent)).toEqual(['Copy ID', 'Download logs', 'Download filesystem (.tar)', 'Remove…']);
+    expect(items[3].disabled).toBe(true);
+  });
+
+  it('on a phone, the same', async () => {
+    const root = await mount('console');
+    const stop = [...root.querySelectorAll<HTMLButtonElement>('.mdacts > button')].find((b) => b.textContent === 'Stop')!;
+    expect(stop.disabled).toBe(true);
+    expect(root.querySelector('.mbanner b')!.textContent).toBe('No console for Docklet itself');
+    await act(() => root.querySelector<HTMLButtonElement>('[aria-label="More actions for worker"]')!.click());
+    const items = [...root.querySelectorAll<HTMLElement>('[role=dialog] .maction')];
+    const label = (a: HTMLElement) => a.querySelector('.malabel')!.firstChild!.textContent;
+    expect(items.map(label)).not.toContain('Pull image and recreate');
+    const off = items.filter((a) => (a as HTMLButtonElement).disabled).map(label);
+    expect(off).toEqual(expect.arrayContaining(['Rename', 'Remove…']));
+  });
+});

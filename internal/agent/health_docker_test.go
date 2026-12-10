@@ -90,3 +90,49 @@ func TestRealDockerHealthWait(t *testing.T) {
 		}
 	})
 }
+
+// TestRealDockerSelfGuard takes a real container for Docklet's own and checks that
+// the panel's Docker calls can't stop or remove it, by name, ID or ID's start, and
+// that a restart still goes through. Opt in with DOCKLET_TEST_DOCKER=1.
+func TestRealDockerSelfGuard(t *testing.T) {
+	if os.Getenv("DOCKLET_TEST_DOCKER") == "" {
+		t.Skip("set DOCKLET_TEST_DOCKER=1 to run against the local Docker")
+	}
+	host := os.Getenv("DOCKER_HOST")
+	if host == "" {
+		host = "unix:///var/run/docker.sock"
+	}
+	dc, err := docker.New(host)
+	if err != nil || dc.Ping(context.Background()) != nil {
+		t.Fatalf("docker: %v", err)
+	}
+	ctx := context.Background()
+	const name = "docklet-test-self"
+	del := func() { dc.Do(ctx, http.MethodDelete, "/containers/"+name, url.Values{"force": {"1"}}, nil, "") }
+	del()
+	t.Cleanup(del)
+	var made struct{ ID string `json:"Id"` }
+	if err := dc.JSON(ctx, http.MethodPost, "/containers/create", url.Values{"name": {name}}, map[string]any{"Image": "alpine:3.22", "Cmd": []string{"sleep", "600"}}, &made); err != nil {
+		t.Fatal(err)
+	}
+	if err := dc.JSON(ctx, http.MethodPost, "/containers/"+made.ID+"/start", nil, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	a := New(dc, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	a.SetSelf(Self{Ref: made.ID})
+	for _, p := range []string{"/docker/containers/" + name + "/stop", "/docker/v1.43/containers/" + made.ID[:12] + "/kill", "/docker/containers/" + made.ID + "/pause"} {
+		if w := call(t, a, "POST", p, ""); w.Code != 403 || !strings.Contains(w.Body.String(), "docklet_self") {
+			t.Errorf("%s: %d %s", p, w.Code, w.Body)
+		}
+	}
+	if w := call(t, a, "DELETE", "/docker/containers/"+name+"?force=1", ""); w.Code != 403 {
+		t.Errorf("remove: %d %s", w.Code, w.Body)
+	}
+	if w := call(t, a, "POST", "/docker/containers/"+name+"/restart?t=0", ""); w.Code != 204 {
+		t.Errorf("restart: %d %s", w.Code, w.Body)
+	}
+	ins, err := dc.Inspect(ctx, made.ID)
+	if err != nil || !ins.State.Running {
+		t.Fatalf("it should still be running: %v", err)
+	}
+}

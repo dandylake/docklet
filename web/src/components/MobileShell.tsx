@@ -4,14 +4,15 @@
 import type { ComponentChildren } from 'preact';
 import { useRef } from 'preact/hooks';
 import { type Host, awayHost, currentHost, dotTone, hostById, hostLabel, hostStatus, hosts, isAway, manyHosts } from '../lib/hosts';
-import { type BellItem, bellItems, markNoticesSeen, unseenNotices } from '../lib/notices';
-import { navigate, path } from '../lib/router';
+import { markNoticesSeen, unseenNotices } from '../lib/notices';
+import { path } from '../lib/router';
 import { ago } from '../lib/format';
 import { Logo } from './Logo';
 import { hostMeta, switchHost } from './HostSwitcher';
 import { openDialog } from './Dialog';
 import { Sheet } from './Sheet';
-import { BellIcon, BoxIcon, CheckIcon, ChevronDown, ChevronRight, FolderIcon, HomeIcon, MoreIcon, PlusIcon, SearchIcon } from './icons';
+import { BellList, openBellItem } from './Bell';
+import { BellIcon, BoxIcon, CheckIcon, ChevronDown, FolderIcon, HomeIcon, MoreIcon, PlusIcon, SearchIcon } from './icons';
 
 // ---- top bar ----
 
@@ -71,52 +72,17 @@ export function MobileHeader() {
 
 // ---- notifications ----
 
-/**
- * The bell's list, newest first (its last 50): what agents noticed about containers
- * and hosts, and the alerts on a full disk, image updates, failed jobs and new
- * sign-ins. Whatever Docklet may push is here too.
- */
+/** The bell's list as a sheet; see Bell.tsx. */
 export function NoticesSheet(props: { onClose: () => void }) {
-  const list = bellItems.value;
-  const open = (n: BellItem) => {
-    props.onClose();
-    if (n.host) currentHost.value = n.host;
-    navigate(n.href!);
-  };
   return (
     <Sheet label="Notifications" onClose={props.onClose} class="mlist">
       <h2>Notifications</h2>
-      {!list.length ? <p class="mempty">Nothing yet. Crash loops, out-of-memory kills, failing health checks, a full disk, image updates, failed jobs and new sign-ins show up here.</p> : null}
-      <ul>
-        {list.map((n) => {
-          const body = (
-            <>
-              <i style={`background: var(--${n.tone})`} />
-              <span class="ntext">
-                <b>{n.title}</b>
-                {n.body ? <span>{n.body}</span> : null}
-                <span class="nmeta">
-                  {manyHosts() && n.hostName ? `${n.hostName} · ` : ''}
-                  {ago(n.at)}
-                </span>
-              </span>
-            </>
-          );
-          return (
-            <li key={n.key}>
-              {/* A host's agent going or coming back has nothing to open. */}
-              {n.href ? (
-                <button type="button" class="nrow" onClick={() => open(n)}>
-                  {body}
-                  <ChevronRight size={16} />
-                </button>
-              ) : (
-                <div class="nrow">{body}</div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      <BellList
+        onOpen={(n) => {
+          props.onClose();
+          openBellItem(n);
+        }}
+      />
     </Sheet>
   );
 }

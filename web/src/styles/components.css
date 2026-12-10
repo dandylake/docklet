@@ -222,6 +222,20 @@ a.btn.row { height: 26px; }
 .menu button:disabled { opacity: .45; cursor: default; }
 .menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
 
+/* The header's bell and its panel: the phone's notification list, under the bell. */
+.bellbtn { position: relative; }
+.bellbtn .mnew { top: 5px; right: 5px; width: 7px; height: 7px; box-shadow: 0 0 0 2px var(--panel); }
+.bellpop { position: fixed; z-index: 60; width: 380px; max-width: calc(100vw - 16px); max-height: min(560px, calc(100vh - 80px)); overflow-y: auto; background: var(--hover); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px 4px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45); }
+.bellpop ul { list-style: none; margin: 0; padding: 0; }
+.bellhead { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 6px; }
+.bellhead h2 { font-size: 13px; font-weight: 600; }
+.bellhead a { font-size: 12px; color: var(--blue); }
+.bellpop .nrow { padding: 10px 0; gap: 10px; }
+.bellpop li:first-child .nrow { border-top: 0; }
+.bellpop .nrow:is(button):hover .ntext b { color: var(--blue); }
+.bellpop .ntext b { font-size: 13px; }
+.bellpop .mempty { padding: 4px 0 12px; }
+
 /* Toasts: bottom right, newest on top. The stack stops at the window's top and scrolls
    from there, so the newest (first) stays in view. Its padding is room for the toasts'
    shadows, which the scrolling would clip; it lets clicks through to the page.

@@ -1,7 +1,8 @@
-// The fixed app header: logo, page tabs, search, Run… and Settings.
+// The fixed app header: logo, page tabs, search, Run…, the bell and Settings.
 import { path } from '../lib/router';
 import { awayHost } from '../lib/hosts';
 import { Logo } from './Logo';
+import { DesktopBell } from './Bell';
 import { GlobalSearch } from './GlobalSearch';
 import { GearIcon, PlusIcon } from './icons';
 
@@ -50,6 +51,7 @@ export function Header() {
           Run…
         </a>
       )}
+      <DesktopBell />
       <a href="/settings/security" class="btn icon" aria-label="Settings" aria-current={p.startsWith('/settings') ? 'page' : undefined}>
         <GearIcon />
       </a>

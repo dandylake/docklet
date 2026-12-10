@@ -7,6 +7,7 @@ import { currentHost } from './hosts';
 import { location$, navigate } from './router';
 import { dismiss, toasts } from '../components/Toasts';
 import { NoticesSheet } from '../components/MobileShell';
+import { DesktopBell } from '../components/Bell';
 
 const notice = (n: number, at: number) => ({ n, at, host: 'local', hostName: 'homelab-01', kind: 'oom', level: 'error', id: 'c' + n, name: 'c' + n, title: `c${n} ran out of memory` });
 const alert = (id: string, rule: string, at: number, extra: object = {}) => ({ id, rule, at, priority: 'normal', tone: 'amber', title: `${rule} ${id}`, sent: [], ...extra });
@@ -95,6 +96,47 @@ describe("the bell's list", () => {
     expect(onClose).toHaveBeenCalled();
     expect(currentHost.value).toBe('nas');
     expect(location$.value).toEqual({ path: '/', search: '?host=nas' });
+    render(null, root);
+  });
+});
+
+describe('the bell on a desktop', () => {
+  it('shows a dot for new ones, opens the list under it, and goes where an item points', async () => {
+    served.alerts = [alert('s1', 'signin', Date.now(), { url: '/settings/security' })];
+    const stop = watchNotices();
+    await tick();
+    stop();
+    navigate('/containers');
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    await act(async () => render(<DesktopBell />, root));
+    const bell = root.querySelector<HTMLButtonElement>('.bellbtn')!;
+    expect(bell.getAttribute('aria-label')).toBe('Notifications, 1 new');
+    expect(bell.querySelector('.mnew')).not.toBeNull();
+
+    await act(() => bell.click());
+    const panel = root.querySelector('.bellpop')!;
+    expect(panel.getAttribute('role')).toBe('dialog');
+    expect(panel.querySelector('.bellhead a')!.getAttribute('href')).toBe('/settings/notifications');
+    // Opening it marks them seen.
+    expect(bell.getAttribute('aria-label')).toBe('Notifications');
+    expect(bell.querySelector('.mnew')).toBeNull();
+
+    // Esc closes it; a click elsewhere too.
+    await act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(root.querySelector('.bellpop')).toBeNull();
+    await act(() => bell.click());
+    await act(() => {
+      document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    });
+    expect(root.querySelector('.bellpop')).toBeNull();
+
+    await act(() => bell.click());
+    await act(() => root.querySelector<HTMLButtonElement>('.bellpop button.nrow')!.click());
+    expect(location$.value.path).toBe('/settings/security');
+    expect(root.querySelector('.bellpop')).toBeNull();
     render(null, root);
   });
 });

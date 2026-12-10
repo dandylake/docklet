@@ -189,7 +189,7 @@ func (a *Agent) openLocation(ctx context.Context, t string) (*opened, error) {
 			return nil, fsError(err)
 		}
 		o := &opened{Location: c, ref: ref}
-		if s := a.self(ctx); s != nil && s.ID == c.ID() {
+		if _, ok := a.partOf(ctx, c.ID()); ok {
 			o.Location = files.Protected(c)
 		}
 		return o, nil
@@ -792,7 +792,7 @@ func fsError(err error) error {
 	case errors.Is(err, files.ErrRoot):
 		return e(http.StatusBadRequest, "root", "The top of a location can't be renamed or deleted.")
 	case errors.Is(err, files.ErrProtected):
-		return selfError("change its own files")
+		return httpx.Errorf(http.StatusForbidden, "docklet_self", "These files belong to Docklet, which can't change them from the panel. Do it on the host.")
 	case errors.Is(err, files.ErrReadOnly):
 		return e(http.StatusConflict, "read_only", name+" is on a read-only filesystem.")
 	case errors.Is(err, files.ErrNotRunning):

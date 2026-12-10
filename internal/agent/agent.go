@@ -231,8 +231,10 @@ type Status struct {
 	CPU        float64 `json:"cpu"`
 	MemUsed    uint64  `json:"memUsed,omitempty"`
 	// Self is Docklet's own container on this machine (the panel's, or this agent's),
-	// which the panel can't stop, remove or update; empty when there's none.
-	Self string `json:"self,omitempty"`
+	// and SelfProject its Compose project: the panel can't stop, remove or update any
+	// of them. Empty when there's none.
+	Self        string `json:"self,omitempty"`
+	SelfProject string `json:"selfProject,omitempty"`
 }
 
 // Status pings Docker and returns cached engine info.
@@ -246,7 +248,7 @@ func (a *Agent) Status(ctx context.Context) Status {
 	}
 	st.Reachable = true
 	if s := a.self(ctx); s != nil {
-		st.Self = s.ID
+		st.Self, st.SelfProject = s.ID, s.Project
 	}
 	a.infoMu.Lock()
 	defer a.infoMu.Unlock()

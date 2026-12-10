@@ -268,9 +268,9 @@ function Row(props: { host: string; c: Container; tools: RowTools; selecting: bo
   const near = up && stats && c.memLimit > 0 && stats.mem / c.memLimit >= 0.8;
   const stop: Action = canStop(c) ? 'stop' : 'start';
   const href = containerHref(c.name, undefined, host);
-  // Docklet itself: it can't stop, remove or run console commands in itself.
-  const self = isDocklet(host, c.id);
-  const notSelf = self ? { disabled: true, note: "It's Docklet itself: do that on the host" } : {};
+  // Part of Docklet: it can't stop, remove or run console commands in its own containers.
+  const self = isDocklet(host, c);
+  const notSelf = self ? { disabled: true, note: 'Part of Docklet: do that on the host' } : {};
 
   const actions = (): SheetAction[] => [
     { label: 'Restart', icon: <RefreshIcon size={18} />, disabled: !!tools.busy[c.id], onSelect: () => tools.act(c, 'restart') },

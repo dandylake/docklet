@@ -188,8 +188,8 @@ describe('Containers on a phone', () => {
 
 describe('Docklet itself in the list', () => {
   beforeEach(() => {
-    list.push(ctr('docklet', 'running', 'docklet'));
-    hosts.value = [{ id: 'local', name: 'homelab-01', local: true, state: 'local', status: { ...st, self: 'docklet' } }];
+    list.push(ctr('docklet', 'running', 'docklet'), ctr('docklet-caddy-1', 'running', 'docklet'));
+    hosts.value = [{ id: 'local', name: 'homelab-01', local: true, state: 'local', status: { ...st, self: 'docklet', selfProject: 'docklet' } }];
   });
   const posts = () => calls.filter((c) => c.startsWith('POST'));
   const settle = () => act(() => new Promise((r) => setTimeout(r, 0)));
@@ -225,7 +225,7 @@ describe('Docklet itself in the list', () => {
     await act(() => bar()[3].click());
     const dialog = root.querySelector('[role=dialog]')!;
     expect(dialog.querySelector('h2')!.textContent).toBe('Remove postgres?');
-    expect(dialog.textContent).toContain("docklet stays: it's Docklet itself");
+    expect(dialog.textContent).toContain('docklet stays: part of Docklet');
   });
 
   it("on a desktop, marks it and doesn't offer Stop or Remove", async () => {
@@ -238,7 +238,11 @@ describe('Docklet itself in the list', () => {
     await act(() => row.querySelector<HTMLButtonElement>('[aria-label="More actions for docklet"]')!.click());
     const remove = [...document.querySelectorAll<HTMLButtonElement>('.menu [role=menuitem]')].find((b) => b.textContent === 'Remove…')!;
     expect(remove.disabled).toBe(true);
-    // Its project's Stop all stops nothing: Docklet is all there is.
+    // Caddy, in Docklet's project, is guarded the same way.
+    const caddy = [...root.querySelectorAll('tr')].find((r) => r.querySelector('a')?.textContent === 'docklet-caddy-1')!;
+    expect(caddy.querySelector('.chip')!.textContent).toBe('Docklet');
+    expect([...caddy.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Stop')!.disabled).toBe(true);
+    // Its project's Stop all stops nothing: all of it is Docklet's.
     const group = [...root.querySelectorAll('tr')].find((r) => r.textContent?.startsWith('docklet') && r.textContent.includes('Compose project'))!;
     await act(async () => [...group.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Stop all')!.click());
     await settle();

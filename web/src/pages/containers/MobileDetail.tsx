@@ -78,7 +78,7 @@ export function MobileDetail(props: { host: string; name: string; tab: string; i
   };
   const toggle: Action = kind === 'paused' ? 'unpause' : up || kind === 'crashloop' ? 'stop' : 'start';
   const toggleLabel = { stop: 'Stop', start: 'Start', unpause: 'Resume' }[toggle as 'stop' | 'start' | 'unpause'];
-  const self = isDocklet(host, ins.Id);
+  const self = isDocklet(host, { id: ins.Id, project: project(ins) });
   const sub = [ins.Config.Image, proj, ins.RestartCount ? plural(ins.RestartCount, 'restart') : ''].filter(Boolean).join(' · ');
 
   const head = (
@@ -138,8 +138,8 @@ export function MobileDetail(props: { host: string; name: string; tab: string; i
       {tab === 'console' && self ? (
         <div class="mbanner" role="status">
           <span>
-            <b>No console for Docklet itself</b>
-            <span>A command here could stop Docklet, and with it this page. Run it on the host instead, with docker exec.</span>
+            <b>No console for Docklet's containers</b>
+            <span>A command here could stop Docklet or cut this page off. Run it on the host instead, with docker exec.</span>
           </span>
         </div>
       ) : null}
@@ -165,9 +165,9 @@ function composeFileHref(host: string, ins: Inspect): string | null {
 function openMore(host: string, ins: Inspect, reload: () => void) {
   const name = nameOf(ins);
   const proj = project(ins);
-  // Docklet itself: no recreate, rename or remove from the panel.
-  const self = isDocklet(host, ins.Id);
-  const notSelf = self ? { disabled: true, note: "It's Docklet itself: do that on the host" } : {};
+  // Part of Docklet: no recreate, rename or remove from the panel.
+  const self = isDocklet(host, { id: ins.Id, project: project(ins) });
+  const notSelf = self ? { disabled: true, note: 'Part of Docklet: do that on the host' } : {};
   const edit = composeFileHref(host, ins);
   const actions: SheetAction[] = [];
   if (proj) {

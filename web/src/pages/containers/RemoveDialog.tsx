@@ -27,13 +27,13 @@ const ANON = /^[0-9a-f]{64}$/;
  * itself. With nothing else selected it says so instead.
  */
 export function openRemove(host: string, cs: Container[], open: (cs: Container[]) => void) {
-  if (cs.length && cs.every((c) => isDocklet(host, c.id))) notify.info("Docklet can't remove itself", DOCKLET_SELF);
+  if (cs.length && cs.every((c) => isDocklet(host, c))) notify.info("Docklet can't remove its own containers", DOCKLET_SELF);
   else open(cs);
 }
 
 export function RemoveDialog(props: { host: string; containers: Container[]; onClose: () => void; onRemoved?: () => void }) {
-  const list = props.containers.filter((c) => !isDocklet(props.host, c.id));
-  const kept = props.containers.filter((c) => isDocklet(props.host, c.id));
+  const list = props.containers.filter((c) => !isDocklet(props.host, c));
+  const kept = props.containers.filter((c) => isDocklet(props.host, c));
   const one = list.length === 1 ? list[0] : null;
   const up = list.filter((c) => isUp(c.kind) || c.kind === 'crashloop');
   const [vols, setVols] = useState<VolUse[] | null>(null);
@@ -106,7 +106,7 @@ export function RemoveDialog(props: { host: string; containers: Container[]; onC
       </p>
       {kept.length ? (
         <p class="muted" style="font-size: 12px">
-          {kept.map((c) => c.name).join(', ')} stays: it's Docklet itself, which can't remove itself.
+          {kept.map((c) => c.name).join(', ')} {kept.length === 1 ? 'stays' : 'stay'}: part of Docklet, which can't remove its own containers.
         </p>
       ) : null}
       {!one ? (

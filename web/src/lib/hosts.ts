@@ -22,8 +22,9 @@ export interface HostStatus {
   /** Percent of the whole machine. */
   cpu?: number;
   memUsed?: number;
-  /** Docklet's own container on this machine (the panel, or this host's agent). */
+  /** Docklet's own container on this machine (the panel, or this host's agent), and its Compose project. */
   self?: string;
+  selfProject?: string;
 }
 
 /** local for the built-in agent; a remote agent's link otherwise. */
@@ -157,17 +158,18 @@ export function hostById(id: string) {
 }
 
 /**
- * Whether a container is Docklet's own on that host: the panel, or the host's agent.
- * Docklet never stops, removes or updates itself; its agent refuses, and pages
+ * Whether a container is part of Docklet on that host: its own container (the panel,
+ * or the host's agent) or another in its Compose project, such as Caddy in front of
+ * it. Docklet never stops, removes or updates those; its agent refuses, and pages
  * don't offer it.
  */
-export function isDocklet(host: string, id: string): boolean {
-  const self = hostById(host)?.status?.self;
-  return !!self && self === id;
+export function isDocklet(host: string, c: { id: string; project?: string }): boolean {
+  const st = hostById(host)?.status;
+  return !!st?.self && (st.self === c.id || (!!st.selfProject && st.selfProject === c.project));
 }
 
-/** Why a Docklet container's Stop, Remove and the like are unavailable. */
-export const DOCKLET_SELF = 'This is Docklet itself. Stop, remove or update it on the host, with docker compose.';
+/** Why Stop, Remove and the like are unavailable on one of Docklet's containers. */
+export const DOCKLET_SELF = 'Part of Docklet. Stop, remove or update it on the host, with docker compose.';
 
 /** The name pages show for a host: the one it was given, else its id. */
 export function hostLabel(id: string) {

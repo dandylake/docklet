@@ -273,7 +273,7 @@ describe("Docklet's own container page", () => {
     const root = await mount('console');
     const stop = [...root.querySelectorAll<HTMLButtonElement>('.buttons > button')].find((b) => b.textContent === 'Stop')!;
     expect(stop.disabled).toBe(true);
-    expect(root.querySelector('.empty h3')!.textContent).toBe('No console for Docklet itself');
+    expect(root.querySelector('.empty h3')!.textContent).toBe("No console for Docklet's containers");
     await act(() => root.querySelector<HTMLButtonElement>('[aria-label="More actions for worker"]')!.click());
     const items = [...document.querySelectorAll<HTMLButtonElement>('.menu [role=menuitem]')];
     expect(items.map((b) => b.textContent)).toEqual(['Copy ID', 'Download logs', 'Download filesystem (.tar)', 'Remove…']);
@@ -284,12 +284,22 @@ describe("Docklet's own container page", () => {
     const root = await mount('console');
     const stop = [...root.querySelectorAll<HTMLButtonElement>('.mdacts > button')].find((b) => b.textContent === 'Stop')!;
     expect(stop.disabled).toBe(true);
-    expect(root.querySelector('.mbanner b')!.textContent).toBe('No console for Docklet itself');
+    expect(root.querySelector('.mbanner b')!.textContent).toBe("No console for Docklet's containers");
     await act(() => root.querySelector<HTMLButtonElement>('[aria-label="More actions for worker"]')!.click());
     const items = [...root.querySelectorAll<HTMLElement>('[role=dialog] .maction')];
     const label = (a: HTMLElement) => a.querySelector('.malabel')!.firstChild!.textContent;
     expect(items.map(label)).not.toContain('Pull image and recreate');
     const off = items.filter((a) => (a as HTMLButtonElement).disabled).map(label);
     expect(off).toEqual(expect.arrayContaining(['Rename', 'Remove…']));
+  });
+
+  it("treats another container in Docklet's project, like Caddy, the same", async () => {
+    narrow.value = false;
+    // worker is in project media; say Docklet's own container is elsewhere in it.
+    hosts.value = [{ id: 'local', name: 'homelab-01', local: true, state: 'local', status: { ...st, self: 'f00', selfProject: 'media' } }];
+    const root = await mount();
+    const stop = [...root.querySelectorAll<HTMLButtonElement>('.buttons > button')].find((b) => b.textContent === 'Stop')!;
+    expect(stop.disabled).toBe(true);
+    expect(stop.title).toBe('Part of Docklet. Stop, remove or update it on the host, with docker compose.');
   });
 });

@@ -138,8 +138,8 @@ export function ContainerDetail(props: { name: string; tab?: string }) {
   const name = nameOf(ins);
   const k = kindLabel(c);
   const proj = project(ins);
-  // Docklet itself: it doesn't stop, remove, update or take console commands from the panel.
-  const self = isDocklet(host, ins.Id);
+  // Part of Docklet: it doesn't stop, remove, update or take console commands from the panel.
+  const self = isDocklet(host, { id: ins.Id, project: project(ins) });
   const tab = TABS.some((t) => t.key === props.tab) ? props.tab! : 'logs';
   const last = points.length ? points[points.length - 1].s : undefined;
   const limit = ins.HostConfig.Memory ?? 0;
@@ -235,8 +235,8 @@ export function ContainerDetail(props: { name: string; tab?: string }) {
           <Tabs label="Container tools" current={tab} items={TABS.map((t) => ({ ...t, href: containerHref(props.name, t.key === 'logs' ? undefined : t.key) }))} />
           {tab === 'logs' ? <LogsTab host={host} id={ins.Id} name={name} /> : null}
           {tab === 'console' && self ? (
-            <EmptyState title="No console for Docklet itself">
-              A command here could stop Docklet, and with it this page. Run it on the host instead, with docker exec.
+            <EmptyState title="No console for Docklet's containers">
+              A command here could stop Docklet or cut this page off. Run it on the host instead, with docker exec.
             </EmptyState>
           ) : null}
           {tab === 'console' && !self ? <ConsoleTab host={host} id={ins.Id} name={name} running={kind !== 'paused' && up} defaultUser={ins.Config.User || 'root'} defaultDir={ins.Config.WorkingDir || '/'} /> : null}

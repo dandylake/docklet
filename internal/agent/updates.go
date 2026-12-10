@@ -103,8 +103,8 @@ func (a *Agent) CheckUpdates(ctx context.Context) (*UpdateCheck, error) {
 		nc := UpdateNotCheck{Container: strings.TrimPrefix(c.Name, "/"), ID: c.ID, Image: c.Config.Image, Project: c.Config.Labels[composeProject]}
 		ref, err := registry.Parse(c.Config.Image)
 		switch {
-		case self != nil && c.ID == self.ID:
-			nc.Reason = "docklet" // updated on the host, never from the panel
+		case self != nil && (c.ID == self.ID || self.Project != "" && c.Config.Labels[composeProject] == self.Project):
+			nc.Reason = "docklet" // part of Docklet: updated on the host, never from the panel
 		case err != nil || strings.HasPrefix(c.Config.Image, "sha256:"):
 			nc.Reason, nc.Detail = "local", "Runs an image by its ID, with no name to check"
 		case ref.Digest != "":

@@ -45,11 +45,24 @@ func TestSelfDockerCalls(t *testing.T) {
 			t.Errorf("%s %s: %d %s, want it refused", c.method, c.path, got, why)
 		}
 	}
-	// Docker brings it back from a restart; other containers are untouched.
-	for _, p := range []string{"/docker/containers/postgres/restart", "/docker/containers/redis/stop", "/docker/networks/cloud_default/disconnect"} {
+	// The rest of its Compose project (Caddy in front of Docklet, say) is guarded too,
+	// and named.
+	w0, m := req(t, a, "POST", "/docker/containers/redis/stop", "")
+	if w0.Code != 403 || m["error"] != "Docklet can't stop redis: it's part of Docklet's Compose project. Do it on the host, with docker or docker compose." {
+		t.Errorf("companion: %d %v", w0.Code, m)
+	}
+	_, m = req(t, a, "POST", "/docker/containers/postgres/stop", "")
+	if m["error"] != "Docklet can't stop its own container. Do it on the host, with docker or docker compose." {
+		t.Errorf("own: %v", m)
+	}
+	if got, why := code(t, a, "POST", "/containers/redis/exec", `{"cmd":"ls"}`); got != 403 || why != "docklet_self" {
+		t.Errorf("companion console: %d %s", got, why)
+	}
+	// Docker brings it back from a restart; other projects' containers are untouched.
+	for _, p := range []string{"/docker/containers/postgres/restart", "/docker/containers/redis/restart", "/docker/containers/grafana/stop", "/docker/networks/monitoring_default/disconnect"} {
 		body := ""
 		if strings.HasSuffix(p, "disconnect") {
-			body = `{"Container":"redis"}`
+			body = `{"Container":"grafana"}`
 		}
 		if _, why := code(t, a, "POST", p, body); why == "docklet_self" {
 			t.Errorf("%s was refused", p)
@@ -57,8 +70,8 @@ func TestSelfDockerCalls(t *testing.T) {
 	}
 	w := call(t, a, "GET", "/status", "")
 	var st Status
-	if json.Unmarshal(w.Body.Bytes(), &st); st.Self != ins.ID {
-		t.Errorf("status self %q, want %q", st.Self, ins.ID)
+	if json.Unmarshal(w.Body.Bytes(), &st); st.Self != ins.ID || st.SelfProject != "cloud" {
+		t.Errorf("status self %q %q, want %q cloud", st.Self, st.SelfProject, ins.ID)
 	}
 }
 
@@ -105,8 +118,11 @@ func TestSelfFiles(t *testing.T) {
 	if got, why := code(t, a, "POST", "/fs/copy", `{"t":"vol:pg_data","dir":"/","names":["PG_VERSION"],"to":{"t":"host:files","dir":"/"}}`); why == "docklet_self" {
 		t.Errorf("copy out: %d %s", got, why)
 	}
-	// Another volume is writable.
-	if got, why := code(t, a, "POST", "/fs/newfile?t=ctr:redis&path=/tmp/x", ""); why == "docklet_self" {
+	// A companion's files are read-only too; another project's aren't.
+	if got, why := code(t, a, "POST", "/fs/newfile?t=ctr:redis&path=/tmp/x", ""); got != 403 || why != "docklet_self" {
+		t.Errorf("companion's files: %d %s", got, why)
+	}
+	if got, why := code(t, a, "POST", "/fs/newfile?t=ctr:grafana&path=/tmp/x", ""); why == "docklet_self" {
 		t.Errorf("another container: %d %s", got, why)
 	}
 }
@@ -115,6 +131,7 @@ func TestSelfUpdatesAndDeploys(t *testing.T) {
 	a := selfAgent(t)
 	for _, c := range []struct{ path, body string }{
 		{"/updates/apply", `{"container":"postgres","to":"postgres:17"}`},
+		{"/updates/apply", `{"container":"redis","to":"redis:8-alpine"}`},
 		{"/updates/rollback", `{"container":"postgres","from":"postgres:16"}`},
 		{"/updates/unpin", `{"container":"postgres"}`},
 		{"/stacks/cloud/up", ""},
@@ -138,12 +155,20 @@ func TestSelfNotChecked(t *testing.T) {
 			t.Fatal("Docklet's own container is offered an update")
 		}
 	}
-	found := false
+	// Docklet and the rest of its project (redis and nextcloud here) aren't checked.
+	reasons := map[string]string{}
 	for _, n := range res.NotChecked {
-		found = found || n.Container == "postgres" && n.Reason == "docklet"
+		reasons[n.Container] = n.Reason
 	}
-	if !found {
-		t.Errorf("not checked: %+v", res.NotChecked)
+	for _, u := range res.Updates {
+		if u.Project == "cloud" {
+			t.Errorf("%s, in Docklet's project, is offered an update", u.Container)
+		}
+	}
+	for _, c := range []string{"postgres", "redis", "nextcloud"} {
+		if reasons[c] != "docklet" {
+			t.Errorf("%s: %q, want docklet", c, reasons[c])
+		}
 	}
 }
 

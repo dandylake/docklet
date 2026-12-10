@@ -143,8 +143,8 @@ func (a *Agent) handleExec(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Its console could stop it (kill 1) or change it.
-	if s := a.self(r.Context()); s != nil && ins.ID == s.ID {
-		httpx.Fail(w, selfError("run console commands in its own container"))
+	if pt, ok := a.partByFacts(r.Context(), ins.ID, ins.Name, ins.Config.Labels); ok {
+		httpx.Fail(w, pt.refuse("run console commands in %s"))
 		return
 	}
 	if !ins.State.Running || ins.State.Paused {

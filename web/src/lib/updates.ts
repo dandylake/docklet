@@ -42,7 +42,7 @@ export interface NotChecked {
   id: string;
   image: string;
   project?: string;
-  /** docklet: Docklet's own container, which it never updates. */
+  /** docklet: Docklet's own container or another in its Compose project, which it never updates. */
   reason: 'skipped' | 'pinned' | 'local' | 'login' | 'failed' | 'docklet';
   detail?: string;
   skippedTo?: string;
@@ -122,7 +122,7 @@ export function whyNotChecked(n: NotChecked): string {
     case 'pinned':
       return 'Pinned by digest, never checked';
     case 'docklet':
-      return 'Docklet itself: update it on the host with docker compose pull';
+      return 'Part of Docklet: update it on the host with docker compose pull';
     case 'local':
       return n.detail ? `${n.detail}, no registry to check` : 'Built locally, no registry to check';
     case 'login':

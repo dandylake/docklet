@@ -96,7 +96,7 @@ export function useRowTools(host: string, reload: () => Promise<void>): RowTools
   };
   const groupAct = async (items: Container[], a: Action, label: string) => {
     // Stop all leaves Docklet running: it can't stop itself.
-    const todo = items.filter((c) => (a === 'stop' ? (isUp(c.kind) || c.kind === 'crashloop') && !isDocklet(host, c.id) : true));
+    const todo = items.filter((c) => (a === 'stop' ? (isUp(c.kind) || c.kind === 'crashloop') && !isDocklet(host, c) : true));
     if (!todo.length) {
       notify.info(`Nothing running in ${label}`);
       return;
@@ -124,7 +124,7 @@ function containerColumns(host: string, t: RowTools, remove: (cs: Container[]) =
           <a href={containerHref(c.name, undefined, host)} style="font-weight: 500">
             {c.name}
           </a>
-          {isDocklet(host, c.id) ? (
+          {isDocklet(host, c) ? (
             <span class="chip" style="margin-left: 8px" title={DOCKLET_SELF}>
               Docklet
             </span>
@@ -207,7 +207,7 @@ function containerColumns(host: string, t: RowTools, remove: (cs: Container[]) =
       cell: (c) => {
         const up = isUp(c.kind) || c.kind === 'crashloop';
         const a: Action = up ? 'stop' : 'start';
-        const self = isDocklet(host, c.id);
+        const self = isDocklet(host, c);
         return (
           <>
             <a class="btn row" href={containerHref(c.name, 'logs', host)}>
@@ -287,7 +287,7 @@ return keys.map((k) => {
 
 /** The selected containers' bulk Start, Stop or Restart; ones already there are skipped. */
 export async function bulkAction(host: string, chosen: Container[], a: Action, setBusy: RowTools['setBusy'], reload: () => unknown) {
-  const todo = chosen.filter((c) => (a === 'start' ? !isUp(c.kind) : a === 'stop' ? (isUp(c.kind) || c.kind === 'crashloop') && !isDocklet(host, c.id) : true));
+  const todo = chosen.filter((c) => (a === 'start' ? !isUp(c.kind) : a === 'stop' ? (isUp(c.kind) || c.kind === 'crashloop') && !isDocklet(host, c) : true));
   if (!todo.length) {
     notify.info(a === 'start' ? 'Already running' : a === 'stop' ? 'Already stopped' : 'Nothing to do');
     return;

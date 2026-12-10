@@ -109,19 +109,28 @@ func TestRealDockerSelfGuard(t *testing.T) {
 		t.Fatalf("docker: %v", err)
 	}
 	ctx := context.Background()
+	// Docklet and Caddy in one Compose project, as deploy/compose.https.yml has them.
+	run := func(name string) string {
+		del := func() { dc.Do(ctx, http.MethodDelete, "/containers/"+name, url.Values{"force": {"1"}}, nil, "") }
+		del()
+		t.Cleanup(del)
+		var made struct {
+			ID string `json:"Id"`
+		}
+		if err := dc.JSON(ctx, http.MethodPost, "/containers/create", url.Values{"name": {name}}, map[string]any{
+			"Image": "alpine:3.22", "Cmd": []string{"sleep", "600"}, "Labels": map[string]string{composeProject: "docklet-test"},
+		}, &made); err != nil {
+			t.Fatal(err)
+		}
+		if err := dc.JSON(ctx, http.MethodPost, "/containers/"+made.ID+"/start", nil, nil, nil); err != nil {
+			t.Fatal(err)
+		}
+		return made.ID
+	}
 	const name = "docklet-test-self"
-	del := func() { dc.Do(ctx, http.MethodDelete, "/containers/"+name, url.Values{"force": {"1"}}, nil, "") }
-	del()
-	t.Cleanup(del)
-	var made struct {
-		ID string `json:"Id"`
-	}
-	if err := dc.JSON(ctx, http.MethodPost, "/containers/create", url.Values{"name": {name}}, map[string]any{"Image": "alpine:3.22", "Cmd": []string{"sleep", "600"}}, &made); err != nil {
-		t.Fatal(err)
-	}
-	if err := dc.JSON(ctx, http.MethodPost, "/containers/"+made.ID+"/start", nil, nil, nil); err != nil {
-		t.Fatal(err)
-	}
+	var made struct{ ID string }
+	made.ID = run(name)
+	caddy := run("docklet-test-caddy")
 	a := New(dc, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	a.SetSelf(Self{Ref: made.ID})
 	for _, p := range []string{"/docker/containers/" + name + "/stop", "/docker/v1.43/containers/" + made.ID[:12] + "/kill", "/docker/containers/" + made.ID + "/pause"} {
@@ -131,6 +140,9 @@ func TestRealDockerSelfGuard(t *testing.T) {
 	}
 	if w := call(t, a, "DELETE", "/docker/containers/"+name+"?force=1", ""); w.Code != 403 {
 		t.Errorf("remove: %d %s", w.Code, w.Body)
+	}
+	if w := call(t, a, "POST", "/docker/containers/"+caddy[:12]+"/stop", ""); w.Code != 403 || !strings.Contains(w.Body.String(), "docklet-test-caddy: it's part of Docklet's Compose project") {
+		t.Errorf("caddy: %d %s", w.Code, w.Body)
 	}
 	if w := call(t, a, "POST", "/docker/containers/"+name+"/restart?t=0", ""); w.Code != 204 {
 		t.Errorf("restart: %d %s", w.Code, w.Body)
